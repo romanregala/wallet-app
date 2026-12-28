@@ -1,10 +1,20 @@
 {
-  "code": 16,
-  "name": "1.16",
-  "news": "Help inside Wallet: tap a small ? for steps and an example, or open Help in Settings. On the phone: a number on Wallet’s icon for payments that are due today or late. Turn it off under Reminders. In 1.15: Records you add on one device show up on the other by themselves, usually within a minute while both are open. Choose how often Wallet looks for changes, under Google Drive in Settings. On a computer: lock Wallet with a PIN, under Security in Settings. In 1.14: Tapping beside an open window only closes it, and no longer opens what is behind it.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-16.apk",
-  "sha256": "0d2b0e57616586cf8a555c578fe9928182daaf9990913566b1c3d942929fcfb3",
+  "code": 17,
+  "name": "1.17",
+  "news": "Credit cards: Planned shows only what’s due on the statement, with the total debt beside it. Pay the statement, the minimum or everything. Enter a card’s statement once a month for exact amounts, or let Wallet estimate it. On the phone: select an account on Home and Details and Records appear by your right thumb. In 1.16: Help inside Wallet: tap a small ? for steps and an example, or open Help in Settings. On the phone: a number on Wallet’s icon for payments that are due today or late. Turn it off under Reminders. In 1.15: Records you add on one device show up on the other by themselves, usually within a minute while both are open. Choose how often Wallet looks for changes, under Google Drive in Settings. On a computer: lock Wallet with a PIN, under Security in Settings.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-17.apk",
+  "sha256": "6e481f2e19462662bc4eaa4922b96c83794d0b8d3f5959768240130a8d94358e",
   "log": [
+    {
+      "code": 17,
+      "name": "1.17",
+      "date": "2026-12-29",
+      "news": [
+        "Credit cards: Planned shows only what’s due on the statement, with the total debt beside it. Pay the statement, the minimum or everything",
+        "Enter a card’s statement once a month for exact amounts, or let Wallet estimate it",
+        "On the phone: select an account on Home and Details and Records appear by your right thumb"
+      ]
+    },
     {
       "code": 16,
       "name": "1.16",

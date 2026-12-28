@@ -2,6 +2,8 @@
 
 /* What changed in the app, newest first. Add a line here with every update worth knowing. */
 const NEWS = [
+  ['bill', '2026-12-29', 'Pay only a card’s statement', 'Planned shows what’s due, with the card’s total debt beside it. Enter the statement once a month for exact amounts.'],
+  ['thumb', '2026-12-29', 'Account buttons by your thumb', 'On a phone, select an account on Home and its Details and Records appear above the + button.'],
   ['help', '2026-12-28', 'Help inside Wallet', 'Tap a small ? for steps and an example. All of it is in Settings, Help, with a search.'],
   ...(window.Phone?.native ? [['upd', '2026-12-28', 'Clearer updates', 'Settings, App updates lists everything that changed since your version.']] : []),
   ['plus', '2026-12-28', 'A tidier + button', 'Everything you can add is now in one panel, with the most used closest to your thumb.'],

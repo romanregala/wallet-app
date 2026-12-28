@@ -8,11 +8,11 @@ let PY = null; // what is being checked: { id, amt, acct, date, keep }
 function planSheet(id) {
   const p = plans().find(x => x.id === id); if (!p) return closeSheet();
   PY = { id, amt: planAmt(p) ? String(r2(planAmt(p))) : '', acct: acct(p.acct) ? p.acct : '', date: today(), keep: false };
-  const inn = planIn(p), at = `data-id="${esc(id)}"`, to = p.type === 'transfer' && acct(p.to), cur = p.cur || 'PHP';
+  const cc = isVaryCard(p), ci = cc && cardInfo(cc), inn = planIn(p), at = `data-id="${esc(id)}"`, to = p.type === 'transfer' && acct(p.to), cur = p.cur || 'PHP';
   const pct = to ? acctIc(to) : p.cat ? catIc(p.cat) : `<span class="ic" style="--c:#5a4fcf">${icon('ppl')}</span>`;
   const what = to ? 'To ' + to.name : p.cat || (p.person ? (inn ? 'From ' : 'For ') + p.person : '');
-  openSheet(p.name, `<div class="pyh">${pct}<div><b class="num${p.days < 0 && !inn ? ' out' : ''}">${p.php > 0 ? money(planAmt(p), cur) : 'Amount varies'}</b><span class="small"><span class="${p.days < 0 ? 'out' : 'mut'}">${dueTxt(p.days)}</span><span class="mut">, ${esc(fdate(p.next, { weekday: 'short', month: 'short', day: 'numeric' }))}. ${esc(everyTxt(p))}.</span></span>${what ? `<span class="small mut">${esc(what)}</span>` : ''}</div></div>
-   <div class="panel pyb">
+  openSheet(p.name, `<div class="pyh">${pct}<div><b class="num${p.days < 0 && !inn ? ' out' : ''}">${p.php > 0 ? money(planAmt(p), cur) : cc ? ci.owed > .5 ? 'Statement paid' : 'Nothing owed' : 'Amount varies'}</b><span class="small"><span class="${p.days < 0 ? 'out' : 'mut'}">${dueTxt(p.days)}</span><span class="mut">, ${esc(fdate(p.next, { weekday: 'short', month: 'short', day: 'numeric' }))}. ${esc(everyTxt(p))}.</span></span>${what ? `<span class="small mut">${esc(what)}</span>` : ''}${cc && ci.owed > planAmt(p) + .5 ? `<span class="small mut">Total debt on this card: <b>${money(ci.owed, cc.cur)}</b></span>` : ''}</div></div>
+   <div class="panel pyb">${cc ? cardPicks(cc) : ''}
     <label>${inn ? 'Receive it in' : 'Pay from'}<select id="pyA">${PY.acct ? '' : '<option value="">Choose an account</option>'}${acctOpts(PY.acct)}</select></label>
     <label class="ck" id="pyK" hidden><input type="checkbox" role="switch" id="pyKeep"> Use this account every time</label>
     <div class="g2"><label>Amount (${esc(cur)})<input id="pyV" inputmode="decimal" autocomplete="off" maxlength="40" placeholder="0.00" value="${esc(PY.amt)}"></label>
@@ -41,7 +41,7 @@ function pastPick(id) {
   d.onclick = e => { e.stopPropagation(); const b = e.target.closest('button'), k = b?.dataset.k; if (e.target === d || b?.dataset.a) return d.close(); if (k) { on.has(k) ? on.delete(k) : on.add(k); b.setAttribute('aria-pressed', on.has(k)) } if (b?.dataset.ok) { d.close(); p.past = [...on]; saveS(); planSheet(id) } }; d.showModal();
 }
 function pySync() { // the button says what will happen
-  const p = byId('plans', PY.id), v = calc(PY.amt), b = $('#pyGo'), same = p.type === 'transfer' && PY.acct === p.to; if (!b) return;
+  cardWaySync(); const p = byId('plans', PY.id), v = calc(PY.amt), b = $('#pyGo'), same = p.type === 'transfer' && PY.acct === p.to; if (!b) return;
   $('#pyD').textContent = PY.date === today() ? 'Today' : fdate(PY.date, { month: 'short', day: 'numeric' });
   $('#pyK').hidden = !PY.acct || PY.acct === p.acct || same; if ($('#pyK').hidden) PY.keep = $('#pyKeep').checked = false;
   b.disabled = !(v > 0) || !acct(PY.acct) || same;

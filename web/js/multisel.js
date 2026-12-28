@@ -7,11 +7,13 @@ const selMany = () => { const l = tab === 'home' && !S.home?.off?.includes('acco
 const hits = (t, a) => a.ids ? a.ids.has(t.acct) || a.ids.has(t.to) : touches(t, a.id);
 function manySet(ids) { homeMany = ids.length > 1 ? ids : []; homeSel = ids.length === 1 ? ids[0] : ''; render(); if (ids.length > 1 && !local.get('pl2-held')) { local.set('pl2-held', 1); toast('Now tap accounts to add or take them out') } }
 function manyToggle(id) { const now = homeMany.length ? homeMany : homeSel ? [homeSel] : []; manySet(now.includes(id) ? now.length > 1 ? now.filter(x => x !== id) : now : [...now, id]) }
+/* Adds the rest of the kind picked last, while some are left */
+const manyMore = m => { const g = acctGroup(m.l[m.l.length - 1]); return live().some(a => acctGroup(a) === g && !m.ids.has(a.id)) ? `<button class="b s" data-a="manyKind" data-v="${esc(g)}">All ${KINDS.find(k => k[0] === g)[1].toLowerCase()}</button>` : '' };
 function manyBox(m) {
-  const v = m.l.map(balPhp), has = r2(v.reduce((s, x) => s + Math.max(0, x), 0)), owe = r2(v.reduce((s, x) => s + Math.max(0, -x), 0)), t = r2(has - owe), g = acctGroup(m.l[m.l.length - 1]), more = live().some(a => acctGroup(a) === g && !m.ids.has(a.id)), kind = KINDS.find(k => k[0] === g)[1].toLowerCase();
+  const v = m.l.map(balPhp), has = r2(v.reduce((s, x) => s + Math.max(0, x), 0)), owe = r2(v.reduce((s, x) => s + Math.max(0, -x), 0)), t = r2(has - owe);
   return `<div class="panel net selb manyb" aria-live="polite"><div class="row"><span class="mbs">${m.l.slice(0, 4).map(badge).join('')}</span><b>${m.name}</b>${has < .5 && owe > .5 ? '<span class="tag">You owe</span>' : ''}</div><span class="big num${t < -.5 ? ' out' : ''}">${has < .5 && owe > .5 ? money(owe) : money(t)}</span>
    <span class="gross manyn">${has > .5 && owe > .5 ? `Have <b class="num">${money(has)}</b>, owe <b class="num">${money(owe)}</b>` : m.l.map(a => esc(a.name)).join(', ')}</span>
-   <div class="selr">${more ? `<button class="b s" data-a="manyKind" data-v="${esc(g)}">All ${kind}</button>` : ''}<button class="b s" data-a="pickAcct">Clear</button></div></div>`;
+   <div class="selr">${manyMore(m)}<button class="b s" data-a="pickAcct">Clear</button></div>${flowBox(m.l)}</div>`;
 }
 const manyTip = () => local.get('pl2-held') ? '' : 'Hold another account to add them up'; // until it has been used once
 const pickOne = ACT.pickAcct;
