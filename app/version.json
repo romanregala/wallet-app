@@ -1,10 +1,22 @@
 {
-  "code": 20,
-  "name": "1.20",
-  "news": "Sliding a record to clone or delete it no longer moves or stretches the page around it. In 1.19: Check another app without unlocking Wallet again: under Security in Settings, choose how long you can be away, from 30 seconds to 15 minutes. Hidden amounts follow the same choice, so they stay as you left them. In 1.18: Going back from an account’s records on Home returns to Home, instead of opening the account’s details.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-20.apk",
-  "sha256": "a523c9f3f240d25b4c320a196c9b75fdef509eba7142284fc75f7c67e951ef86",
+  "code": 21,
+  "name": "1.21",
+  "news": "Tell understands full sentences better, such as “borrowed 50 from Ana and deposit to BPI, bought ice cream 50 using cash”, also with small typos. Tell also reads shortcuts, such as “tf 500 bpi to gcash” or “wb” for Wallet - Bills, and small grammar mistakes. Tell fills in the note you usually write, from your past records. Tell learns: correct a card before saving, and it remembers next time. See or remove what it learned in Settings, Tell. What it learned syncs through your Google Drive to your other devices. In 1.20: Sliding a record to clone or delete it no longer moves or stretches the page around it. In 1.19: Check another app without unlocking Wallet again: under Security in Settings, choose how long you can be away, from 30 seconds to 15 minutes. Hidden amounts follow the same choice, so they stay as you left them.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-21.apk",
+  "sha256": "37fb9a83d791da0621dfb237dc9120449a07887de13f0f3aa3721b2e821a3561",
   "log": [
+    {
+      "code": 21,
+      "name": "1.21",
+      "date": "2026-12-29",
+      "news": [
+        "Tell understands full sentences better, such as “borrowed 50 from Ana and deposit to BPI, bought ice cream 50 using cash”, also with small typos",
+        "Tell also reads shortcuts, such as “tf 500 bpi to gcash” or “wb” for Wallet - Bills, and small grammar mistakes",
+        "Tell fills in the note you usually write, from your past records",
+        "Tell learns: correct a card before saving, and it remembers next time. See or remove what it learned in Settings, Tell",
+        "What it learned syncs through your Google Drive to your other devices"
+      ]
+    },
     {
       "code": 20,
       "name": "1.20",

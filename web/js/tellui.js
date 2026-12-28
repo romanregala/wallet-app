@@ -52,7 +52,7 @@ const guide = () => `<details class="sec"><summary class="small mut">More you ca
 /* the note under the box: what to write, with examples to tap. Accounts come from the person's own list. */
 const tellNote = () => {
   const e = examples(), [a, b] = live().filter(x => !isCard(x) && x.kind !== 'Cash').map(x => x.name);
-  const l = [['One expense', e[0]], e[1] && ['Several at once', e.slice(0, 2).join(', ')], cashOf().bill && ['Paid with a bigger bill', 'bus 260 paid 500'], b && ['Move money', `transfer 1000 ${a} to ${b}`], ['Top up your accounts', 'top up my accounts'], ['Someone owes you', 'lent Ana 500'], ['Ask a question', 'how much did I spend on food last month?']].filter(Boolean);
+  const l = [['One expense', e[0]], e[1] && ['Several at once', e.slice(0, 2).join(', ')], cashOf().bill && ['Paid with a bigger bill', 'bus 260 paid 500'], b && ['Move money', `transfer 1000 ${a} to ${b}`], ['Top up your accounts', 'top up my accounts'], ['Someone owes you', 'lent Ana 500'], a && ['You borrowed', `borrowed 500 from Ana and deposit to ${a}`], ['Ask a question', 'how much did I spend on food last month?']].filter(Boolean);
   return `<div class="tlg"><p><b>Type what it was, the amount and the account.</b> ${S.tellSave ? 'Clear ones save right away. You check the rest first.' : 'You check it before it’s saved.'}</p><p class="small mut">Tap an example to use it, then change the details:</p>${l.map(([n, v]) => `<button type="button" data-a="tlText" data-v="${esc(v)}"><span class="small mut">${n}</span><span>${esc(v)}</span></button>`).join('')}</div>`;
 };
 function drawTell() {
@@ -87,6 +87,7 @@ async function askEntries(me, byHand) { // the offline cards stay on screen unti
 }
 /* A card changed by hand is trusted for that field. */
 function setCard(c, k, v) {
+  const all = c.taught || []; if (c.kind === 'entry' && !['amt', 'date', 'kind'].includes(k)) c.taught = [...new Set([...all, k === 'gift' ? 'type' : k])];
   if (k === 'kind') { const n = v === 'entry' ? readEntry(c.raw) : readAct(v, c.raw); for (const x in c) delete c[x]; Object.assign(c, n, { open: 1 }); return }
   if (k === 'gift') { if (v === 'loan') { c.type = 'person'; c.dir = 'out' } else { c.type = 'expense'; c.cat = v === 'gift' ? 'Gifts & giving' : 'Family support'; if (!S.cats.expense.includes(c.cat)) c.cat = ''; c.note = c.note || (v === 'gift' ? 'Gift for ' : 'Allowance to ') + c.person } c.weak = c.weak.filter(x => x !== 'kind') }
   else if (k === 'type') { const [t, d] = v.split(':'); c.type = t; if (d) c.dir = d; c.split = t === 'expense' ? c.split : []; if (S.cats[t] && !S.cats[t].includes(c.cat)) c.cat = guessCat(t, c.note) || ''; delete c.plan; c.weak = [] }
@@ -100,7 +101,7 @@ function setCard(c, k, v) {
 /* ---- saving: each card returns its own undo ---- */
 function saveCard(c) {
   const was = k => { const o = clone(S[k]); return () => { S[k] = o; saveS() } };
-  if (c.kind === 'entry') { const f = { fee: '', chg: String(tellChg(c) ? coinPart(tellChg(c)) || '' : ''), ...c, amt: String(c.amt), fee: String(c.fee || ''), src: 'tell', by: c.by, rate: c.rate || rate(c.cur) }, k = c.type + ':' + same(norm(words(c.raw).length ? readEntry(c.raw).note : c.note)); if (c.recat) { S.tellFix = { ...S.tellFix, [c.type + ':' + same(norm(c.note))]: c.cat, [k]: c.cat }; saveS() } return commit(f, null, build(f, null)) }
+  if (c.kind === 'entry') { const nk = newNick(c), was2 = [S.nick, S.tellLearn, S.tellFix]; if (nk) { S.nick = { ...S.nick, [nk]: acct(c.acct).name }; c.nick = nk; saveS() } learn(c); const f = { fee: '', chg: String(tellChg(c) ? coinPart(tellChg(c)) || '' : ''), ...c, amt: String(c.amt), fee: String(c.fee || ''), src: 'tell', by: c.by, rate: c.rate || rate(c.cur) }, k = c.type + ':' + same(norm(words(c.raw).length ? readEntry(c.raw).note : c.note)); if (c.recat) { S.tellFix = { ...S.tellFix, [c.type + ':' + same(norm(c.note))]: c.cat, [k]: c.cat }; saveS() } const u = commit(f, null, build(f, null)); return () => { u?.(); if (c.taught?.length) { [S.nick, S.tellLearn, S.tellFix] = was2; saveS() } } }
   if (c.kind === 'balance') { const d = r2(c.v - balances()[c.acct]), a = acct(c.acct); if (Math.abs(d) < .005) return () => { }; const t = { id: uid(), type: 'adjust', dir: d > 0 ? 'in' : 'out', amt: Math.abs(d), cur: a.cur || 'PHP', php: r2(Math.abs(d) * rate(a.cur)), acct: a.id, date: today(), ts: Date.now(), note: 'Counted balance', src: 'tell', by: c.by }; putTx(t); return () => delTx(t.id) }
   if (c.kind === 'del') { const t = T.get(c.id), l = [t, ...(t.g ? [...T.values()].filter(x => x.g === t.g && x.id !== t.id) : [])].map(clone); delTx(l.map(x => x.id)); return () => putTx(l) }
   if (c.kind === 'fix') { const o = clone(T.get(c.id)), n = clone(o), a = calc(c.amt), to = c.acct && acct(c.acct); if (a > 0) { n.php = r2(o.php * a / o.amt); n.amt = a; if (o.amt2) n.amt2 = r2(o.amt2 * a / o.amt); delete n.total } if (to) { n.acct = to.id } if (c.cat && S.cats[n.type]?.includes(c.cat)) n.cat = c.cat; putTx(n); return () => putTx(o) }
@@ -114,7 +115,7 @@ function saveTell() {
   if (bad >= 0) { drawTell(); const e = $$('.card')[bad]; e?.scrollIntoView({ block: 'center' }); e?.querySelector('.need')?.focus(); return toast(LACK[l[bad].miss[0]] || 'Say what to change') }
   for (const c of l) if (c.kind === 'entry') try { build({ ...c, amt: String(c.amt), fee: String(c.fee || ''), chg: '', rate: c.rate || rate(c.cur) }, null) } catch (e) { return toast(e.message) } // all or nothing
   const undo = l.map(saveCard); closeSheet(); TL = null;
-  const c = l[0]; toast(l.length > 1 ? `${l.length} saved` : c.kind === 'entry' ? `${c.note || c.cat || c.person || 'Transfer'} ${money(calc(c.amt), c.cur)} saved` : c.kind === 'del' ? 'Deleted' : 'Saved', () => undo.reverse().forEach(u => u()));
+  const c = l[0], nk = l.find(x => x.nick); toast(nk ? `Saved. “${nk.nick}” now means ${acct(nk.acct).name}` : l.length > 1 ? `${l.length} saved` : c.kind === 'entry' ? `${c.note || c.cat || c.person || 'Transfer'} ${money(calc(c.amt), c.cur)} saved` : c.kind === 'del' ? 'Deleted' : 'Saved', () => undo.reverse().forEach(u => u()));
 }
 
 Object.assign(ACT, {
@@ -134,7 +135,11 @@ const tellSettings = () => `<div class="panel" data-fold="set-tell"><h2>✨ Tell
   <label class="ck swl"><input type="checkbox" role="switch" id="tellSure"${S.tellSave ? ' checked' : ''}> <span>Save right away when it’s sure<span class="small mut">When off, you check every entry first</span></span></label>
   <h3 style="margin:16px 0 2px">Nicknames</h3><p class="small mut" style="margin-bottom:10px">Short names for an account or a place on your rides.</p>
   <div class="chips">${Object.entries(S.nick || {}).map(([k, v]) => `<button type="button" class="chip" data-a="nickEdit" data-v="${esc(k)}">${esc(k)} <small>for ${esc(v)}</small></button>`).join('')}${addBtn('Add nickname', 'data-a="nickEdit"')}</div>
+  ${learnedPart()}
   <details class="why" data-fold="tell-why"${window.Phone ? ' hidden' : ''}${local.get('pl2-fold')?.['tell-why'] ? ' open' : ''}><summary>What Claude gets when asked<span class="sp"></span><span class="chev">${icon('chev')}</span></summary><p class="small mut">Your sentence, account names, categories, people’s names and a short summary of your usual entries. For a question it also gets balances, budgets, upcoming payments, monthly totals and matching records.</p></details></div>`;
+/* what the corrections taught it: tap one to forget it */
+const learned = () => [...Object.entries(S.tellLearn || {}).map(([k, l]) => ({ k, at: l.at, s: [l.set.type && { expense: 'money out', income: 'money in', transfer: 'between accounts', person: l.set.dir === 'in' ? 'from ' + (l.set.person || 'someone') : 'for ' + (l.set.person || 'someone') }[l.set.type], l.set.cat, acct(l.set.acct)?.name, l.set.to && 'to ' + acct(l.set.to)?.name, l.set.note && `“${l.set.note}”`].filter(Boolean).join(', ') })), ...Object.entries(S.tellFix || {}).filter(([k]) => !S.tellLearn?.[k.slice(k.indexOf(':') + 1)]?.set.cat).map(([k, v]) => ({ k: k.slice(k.indexOf(':') + 1), f: k, at: 0, s: v }))].filter(x => x.k && x.s).sort((a, b) => b.at - a.at);
+const learnedPart = () => { const l = learned(); return `<details class="why" data-fold="tell-learn"${local.get('pl2-fold')?.['tell-learn'] ? ' open' : ''}><summary>What it learned from you${l.length ? ' (' + l.length + ')' : ''}<span class="sp"></span><span class="chev">${icon('chev')}</span></summary><p class="small mut" style="margin:8px 0">${l.length ? 'Tap one to forget it.' : 'Nothing yet. When you change a card before saving it, Tell remembers that for next time.'}</p>${l.slice(0, 60).map(x => `<button type="button" class="line lrn" data-a="tellForget" data-v="${esc(x.f || x.k)}" data-f="${x.f ? 1 : ''}"><span><span class="t">${esc(x.k)}</span><span class="small mut">${esc(x.s)}</span></span></button>`).join('')}</details>` };
 function nickForm(k) {
   const drop = () => { const was = S.nick; S.nick = Object.fromEntries(Object.entries(was).filter(x => x[0] !== k)); saveS(); closeSheet(); toast('Nickname removed', () => { S.nick = was; saveS() }) };
   ask(k ? 'Nickname' : 'New nickname', [['n', 'When I type', k, { ph: 'ub' }], ['v', 'It means', k ? S.nick[k] : '', { ph: 'Unionbank', list: 'nkL' }], ['', '', '', { html: `<datalist id="nkL">${live().map(a => `<option value="${esc(a.name)}">`).join('')}</datalist><p class="small mut sec">Use the full name of an account, or a place such as Main Street.</p>` }]], f => {
@@ -142,4 +147,4 @@ function nickForm(k) {
     S.nick = Object.fromEntries([...Object.entries(S.nick || {}).filter(x => x[0] !== k && norm(x[0]) !== norm(n)), [n, v]]); saveS(); closeSheet(); toast('Nickname saved');
   }, k && (() => sure('Remove this nickname?', `${k}, for ${S.nick[k]}. Your records stay as they are.`, 'Yes, remove', drop)), 'Remove');
 }
-Object.assign(ACT, { tellMode: d => { S.tell = d.v; saveS() }, nickEdit: d => nickForm(d.v) });
+Object.assign(ACT, { tellForget: d => sure('Forget this?', `Tell won’t use what it learned from “${d.f ? d.v.slice(d.v.indexOf(':') + 1) : d.v}”. Your records stay as they are.`, 'Yes, forget', () => { const k = d.f ? 'tellFix' : 'tellLearn', was = S[k]; S[k] = Object.fromEntries(Object.entries(was || {}).filter(x => x[0] !== d.v)); saveS(); render(); toast('Forgotten', () => { S[k] = was; saveS(); render() }) }), tellMode: d => { S.tell = d.v; saveS() }, nickEdit: d => nickForm(d.v) });
