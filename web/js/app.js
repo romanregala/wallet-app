@@ -2,10 +2,14 @@
 let toastT;
 function toast(m, undo, label) { const e = $('#toast'); e.hidden = false; e.firstChild.textContent = m; const b = e.querySelector('button'); b.hidden = !undo; b.textContent = label || 'Undo'; b.onclick = () => { e.hidden = true; undo() }; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, label ? 10000 : undo ? 7000 : 3500) }
 function showSync() { for (const id of ['sync1', 'sync2']) { const e = $('#' + id); e.innerHTML = `<i class="${syncState[0]}"></i><span></span>`; e.lastChild.textContent = syncState[1] } const n = $('#netNote'); n.textContent = netNote(); n.hidden = !n.textContent }
+const BAR = ['home', 'records', 'accounts', 'planned']; // the rest is under More
+const tabBar = on => { // on: More's panel is open
+  const more = on || !BAR.includes(tab), at = (c, v) => `style="--c:${c}"${v ? ' aria-current="page"' : ''}`;
+  return `${TABS.filter(t => BAR.includes(t[0])).map(([k, n, i, c]) => `<button data-go="${k}" aria-label="${n}" ${at(c, !more && tab === k)}>${icon(i)}${n}</button>`).join('')}<button data-a="more" aria-label="${on ? 'Close more' : 'More'}" ${at('#c02a6b', more)}>${icon('more')}More</button>`;
+};
 const nav = () => {
-  $('#nav').innerHTML = TABS.map(([k, n, i]) => `<button data-go="${k}"${tab === k ? ' aria-current="page"' : ''}>${icon(i)}${n}</button>`).join('');
-  const more = !['home', 'records', 'accounts', 'planned'].includes(tab);
-  $('#tabs').innerHTML = `${TABS.filter(t => ['home', 'records', 'accounts', 'planned'].includes(t[0])).map(([k, n, i]) => `<button data-go="${k}" aria-label="${n}"${tab === k ? ' aria-current="page"' : ''}>${icon(i)}${n}</button>`).join('')}<button data-a="more" aria-label="More"${more ? ' aria-current="page"' : ''}>${icon('more')}More</button>`;
+  $('#nav').innerHTML = TABS.map(([k, n, i, c]) => `<button data-go="${k}" style="--c:${c}"${tab === k ? ' aria-current="page"' : ''}>${icon(i)}${n}</button>`).join('');
+  $('#tabs').innerHTML = tabBar();
 };
 /* The left menu on a computer can be hidden for more room. Remembered per device, as it depends on the screen. */
 const showSide = (off = !!local.get('pl2-side')) => { // given by the button, as some browsers keep nothing
@@ -235,7 +239,6 @@ const byId = (k, id) => S[k].find(x => x.id === id);
 const ACT = {
   sideFlip: () => { const off = !document.documentElement.hasAttribute('data-noside'); local.set('pl2-side', off); showSide(off) },
   add: () => { const a = selAcct(); openForm(a ? { acct: a.id } : null, true) }, pickAcct: d => { homeSel = d.id && d.id !== homeSel ? d.id : ''; render() }, close: closeSheet, back: goBack, edit: d => T.has(d.id) && openForm(T.get(d.id)),
-  more: () => openSheet('More', TABS.filter(t => !['home', 'records', 'accounts', 'planned'].includes(t[0])).map(([k, n, i]) => `<button class="item row" data-go="${k}">${icon(i)}<b>${n}</b></button>`).join('')),
   ftype: d => { pull(); F.type = d.v; if (S.cats[d.v] && !S.cats[d.v].includes(F.cat)) F.cat = ''; drawForm() }, cat: d => { pull(); F.cat = d.v; drawForm() }, allcats: () => { pull(); F.allCats = 1; drawForm() }, dir: d => { pull(); F.dir = d.v; drawForm() }, with: d => { pull(); F.w = F.w === d.v ? '' : d.v; drawForm() },
   swatch: d => { $('[data-f=color]').value = d.v; showColor() },
   from: d => { pull(); F.from = d.v; drawForm() },

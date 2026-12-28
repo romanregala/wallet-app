@@ -28,3 +28,21 @@ addEventListener('scroll', () => {
   if (Math.abs(y - fabY) < 12) return; // a tiny wobble of the finger
   $('#fab').classList.toggle('away', y > fabY); fabY = y;
 }, { passive: true });
+
+/* More: the pages that aren't in the bottom bar, each with a line on how things stand. The bar stays in view, as this opens above it. */
+const MORE = {
+  budgets: () => { const l = budgets().filter(b => b.period !== 'once' || b.until >= today()), over = l.filter(b => b.left < 0).length, near = l.filter(b => b.left >= 0 && b.spent >= b.limit * .8).length, ok = l.length - over - near; return l.length ? andList([over && `${over} over`, near && `${near} almost used up`, ok && `${ok} on track`].filter(Boolean)) : 'Set a limit for your spending' },
+  people: () => {
+    let owed = 0, owe = 0, hold = 0; for (const p of circle()) { const t = p.tied || 0; owed += Math.max(t, 0) + Math.max(p.rest, 0); owe -= Math.min(t, 0); hold -= Math.min(p.rest, 0) }
+    return [owed > .5 && `You’re owed ${money(owed)}`, owe > .5 && `You owe ${money(owe)}`, hold > .5 && `You hold ${money(hold)}`].filter(Boolean).slice(0, 2).join('. ') || 'Nothing owed';
+  },
+  reports: () => { const o = flow(monthTx(thisMonth())).o; return o ? `Spent ${money(o)} this month` : 'Nothing spent yet this month' },
+  settings: () => window.Phone ? 'Themes, reminders, security' : 'Themes, categories, backup',
+};
+function moreMenu() {
+  const d = $('#moreM'); if (d.open) return d.close();
+  d.innerHTML = `<div class="mop"><h2 class="vh">More</h2>${TABS.filter(t => !BAR.includes(t[0])).map(([k, n, i, c]) => `<button type="button" class="moi" data-go="${k}" style="--c:${c}"${tab === k ? ' aria-current="page"' : ''}><span class="moc">${icon(i)}</span><span><b>${n}</b><small>${MORE[k]()}</small></span></button>`).join('')}</div><div class="tb2">${tabBar(true)}</div>`;
+  d.onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b && e.target.closest('.mop')) return; d.close(); if (b?.dataset.go) go(b.dataset.go) };
+  d.showModal(); d.querySelector('.moi').focus({ preventScroll: true });
+}
+ACT.more = moreMenu;
