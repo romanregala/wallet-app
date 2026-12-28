@@ -1,11 +1,12 @@
 /* The lock: a PIN, with the fingerprint as the quick way in. What is locked is chosen per device. The PIN itself is kept and
-   checked by the phone part (WalletPlugin.java); this file only asks. The window is a dialog, so it covers other popups too. */
+   checked by the phone part (WalletPlugin.java), or by web/web.js on a computer; this file only asks. The window is a dialog, so it covers other popups too. */
 (() => {
-  const W = Phone.plug.Wallet, KEY = 'pl2-lock', cfg = Object.assign({ open: false, eye: false, finger: true, hidden: false, after: 0 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) } catch (e) { } })());
+  const W = Phone.pin || Phone.plug.Wallet, KEY = 'pl2-lock', cfg = Object.assign({ open: false, eye: false, finger: true, hidden: false, after: Phone.native ? 0 : 5 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) } catch (e) { } })());
   const L = Phone.lock = { cfg, save() { localStorage.setItem(KEY, JSON.stringify(cfg)); W?.hideInRecents({ on: cfg.open }).catch(() => {}) } };
-  const root = document.documentElement; if (cfg.open && Phone.native) root.dataset.locked = '';
+  const root = document.documentElement; if (cfg.open && W) root.dataset.locked = '';
   const d = document.createElement('dialog'); d.id = 'lockM'; d.setAttribute('aria-labelledby', 'lkT'); document.body.append(d);
-  d.addEventListener('cancel', e => { e.preventDefault(); L.back() }); for (const e of ['click', 'keydown', 'submit', 'input']) d.addEventListener(e, x => x.stopPropagation());
+  d.addEventListener('cancel', e => { e.preventDefault(); L.back() }); d.addEventListener('close', () => { if (job?.must) d.showModal(); else if (job) end(false) }); // a browser closes it anyway when Esc is pressed twice
+  for (const e of ['click', 'keydown', 'submit', 'input']) d.addEventListener(e, x => x.stopPropagation());
   let job = null, prompting = false; // the question on screen
   const say = t => { const n = d.querySelector('#lkN'); if (n) n.textContent = t };
   const end = ok => { const j = job; job = null; d.close(); d.innerHTML = ''; delete root.dataset.locked; j?.done(ok) };
@@ -40,9 +41,9 @@
     if (!job) return; if (prompting) return usePin(); prompting = true; const j = job; d.querySelector('#lkP')?.blur();
     try { const r = await W.fingerprint({ title: j.title }); if (job !== j) return; if (r.ok) return end(true); usePin(); say('Enter your PIN.') } catch (e) { if (job === j) { usePin(); say('Enter your PIN.') } } finally { setTimeout(() => prompting = false, 400) }
   }
-  async function forgot() { // the phone's own screen lock proves whose phone it is
+  async function forgot() { // the phone's own screen lock proves whose phone it is; on a computer, the Google account
     prompting = true; const j = job; let r = {}; try { r = await W.phoneLock({ title: 'Reset your Wallet PIN' }) } catch (e) { } setTimeout(() => prompting = false, 400);
-    if (job !== j) return; if (r.none) return say('Set a screen lock on your phone first. It’s what proves this is you.'); if (!r.ok) return say('Your PIN wasn’t reset.');
+    if (job !== j) return; if (r.why) return say(r.why); if (r.none) return say('Set a screen lock on your phone first. It’s what proves this is you.'); if (!r.ok) return say('Your PIN wasn’t reset.');
     j.make = true; j.first = ''; j.extra = ''; draw('Make a new PIN', '4 to 8 digits.', 'Next', '');
   }
   const cancel = '<button type="button" class="b" data-k="no">Cancel</button>';
@@ -52,8 +53,8 @@
     job = { title, must, done }; const j = job, canF = cfg.finger ? (await W.fingerprintState().catch(() => ({}))).state === 'ready' : false; if (job !== j) return;
     if (canF) { drawFinger(title); finger() } else drawPin(false);
   });
-  L.newPin = () => new Promise(done => { job = { title: '', make: true, first: '', extra: cancel, done }; draw('Make a PIN', '4 to 8 digits. It’s the backup when your fingerprint doesn’t read.', 'Next', cancel) });
-  L.back = () => { if (!job) return false; if (job.must) Phone.plug.App.minimizeApp(); else end(false); return true };
+  L.newPin = () => new Promise(done => { job = { title: '', make: true, first: '', extra: cancel, done }; draw('Make a PIN', Phone.native ? '4 to 8 digits. It’s the backup when your fingerprint doesn’t read.' : '4 to 8 digits. If you forget it, sign in with Google to make a new one.', 'Next', cancel) });
+  L.back = () => { if (!job) return false; if (job.must) Phone.plug.App?.minimizeApp(); else end(false); return true };
   L.on = () => !!job;
 
   /* ---- leaving and coming back ---- */
@@ -65,7 +66,7 @@
   L.stayed = true; // the last return was from such a trip, or from a fingerprint question: as if Wallet was never left
   const lockNow = () => { root.dataset.locked = ''; L.ask('Wallet is locked', true) };
   Phone.start = async () => { // once, before anything is drawn
-    if (!Phone.native) return; L.save(); if (!cfg.open) return;
+    if (!W) return; L.save(); if (!cfg.open) return;
     if (!(await W.hasPin()).yes) { cfg.open = cfg.eye = false; L.save(); delete root.dataset.locked; return } lockNow();
   };
   Phone.plug.App?.addListener('pause', () => { if (prompting) return; left = Date.now(); if (!held && left - trip > 10000) trip = 0; if (cfg.open && !cfg.after && !trip) root.dataset.locked = '' });
@@ -75,5 +76,10 @@
     if (!asks) { if (!job?.must) delete root.dataset.locked; return } const ok = visit || !trip && away < cfg.after * 6e4;
     if (ok) delete root.dataset.locked; else lockNow();
   });
+  if (!Phone.native) { // a computer has no "leaving the app": what counts is how long Wallet wasn't used
+    let used = Date.now(); const idle = () => cfg.open && cfg.after && Date.now() - used >= cfg.after * 6e4, look = () => { if (idle() && !job?.must) lockNow() };
+    for (const e of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(e, () => { look(); used = Date.now() }, { capture: true, passive: true });
+    setInterval(look, 5000); addEventListener('focus', look); document.addEventListener('visibilitychange', look);
+  }
   addEventListener('click', e => { if (e.target.type === 'file') Phone.trip() }, true);
 })();

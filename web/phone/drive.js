@@ -3,7 +3,7 @@
    Drive has lost, or never had, is sent again. Two devices can therefore write in any order. */
 (() => {
   const { store } = Phone, { docs, write } = store, API = 'https://www.googleapis.com/', FORMAT = 1;
-  const st = Phone.drive = { on: false, busy: false, err: '', need: false, at: 0, who: '' };
+  const st = Phone.drive = { on: false, busy: false, err: '', need: false, at: 0, who: '', quiet: false, every: 30 };
   const err = (code, message) => Object.assign(new Error(message || code), { code });
 
   /* ---- talking to Google ---- */
@@ -86,15 +86,15 @@
       await write(out, more);
     }
   }
-  let again = false, timer = 0, fails = 0;
-  Phone.sync = async () => {
-    if (!st.on) return; if (st.busy) { again = true; return } clearTimeout(timer); st.busy = true; st.err = ''; Phone.show?.();
+  let again = false, timer = 0, fails = 0, tried = 0;
+  Phone.sync = async quiet => { // quiet: a look for changes that nobody asked for, so the screen doesn't mention it
+    if (!st.on) return; if (st.busy) { if (quiet !== true) { again = true; st.quiet = false; Phone.show?.() } return } clearTimeout(timer); tried = Date.now(); st.busy = true; st.quiet = quiet === true && !waiting(); if (!st.quiet) { st.err = ''; Phone.show?.() }
     try {
       let n = 0; do {
         again = false; const seen = { ...(store.get('seen') || {}) }, files = (await find(mark('wallet', 'data'), 'id,name,md5Checksum'));
         await pull(files, seen); await push(files, seen);
       } while (again && ++n < 4);
-      st.need = false; fails = 0; st.at = Date.now(); await store.keep('syncedAt', st.at); st.busy = false; Phone.synced?.();
+      st.need = false; st.err = ''; fails = 0; st.at = Date.now(); await store.keep('syncedAt', st.at); st.busy = false; Phone.synced?.();
     } catch (e) {
       st.busy = false; st.need = e.code === 'sign-in'; st.err = e.code === 'offline' ? '' : e.message || 'Something went wrong'; console.warn('sync', e.code, e.message);
       if (!st.need && e.code !== 'old') timer = setTimeout(Phone.sync, Math.min(15000 * 2 ** fails++, 6e5));
@@ -103,7 +103,11 @@
   };
   Phone.changed = () => { if (st.on) { clearTimeout(timer); timer = setTimeout(Phone.sync, 2500) } Phone.show?.(); Phone.onChange?.() };
   addEventListener('online', () => { fails = 0; Phone.sync() });
-  setInterval(() => { if (!document.hidden) Phone.sync() }, 3e5);
+  /* looking for what another device added: every so often while Wallet is on the screen, and on coming back to it */
+  setInterval(() => { if (st.on && st.every && !document.hidden && !fails && Date.now() - tried >= (st.need || st.err ? 3e5 : st.every * 1000)) Phone.sync(true) }, 5000);
+  const back = () => { if (!Phone.native && !document.hidden && Date.now() - tried > 5000) Phone.sync(true) }; // the phone does this in ui.js
+  addEventListener('focus', back); document.addEventListener('visibilitychange', () => { if (!document.hidden) back(); else if (st.on && !st.need && waiting()) Phone.sync() }); // leaving: send right away
+  Phone.setEvery = v => { st.every = v; return store.keep('every', v) };
 
   /* ---- signing in and out ---- */
   Phone.signIn = async () => {
@@ -114,7 +118,7 @@
     await Phone.sync(); if (st.err) throw err('drive', st.err);
   };
   Phone.signOut = async () => { st.on = false; st.need = false; st.err = ''; clearTimeout(timer); await Phone.google?.googleDropToken(); await store.keep('driveOn', false); Phone.show?.() };
-  store.opened.then(() => { st.on = !!store.get('driveOn'); st.who = store.get('account')?.email || ''; st.at = store.get('syncedAt') || 0; Phone.sync() });
+  store.opened.then(() => { st.on = !!store.get('driveOn'); st.who = store.get('account')?.email || ''; st.at = store.get('syncedAt') || 0; st.every = store.get('every') ?? 30; Phone.sync() });
 
   /* ---- receipts: receipts.js asks for these three ---- */
   const b64 = buf => { let s = ''; const a = new Uint8Array(buf); for (let i = 0; i < a.length; i += 32768) s += String.fromCharCode(...a.subarray(i, i + 32768)); return btoa(s) };

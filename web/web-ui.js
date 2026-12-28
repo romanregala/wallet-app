@@ -4,7 +4,7 @@ const webPart = () => {
   const W = Phone.web, v = WALLET_VERSIONS[0], mac = /Mac/.test(navigator.platform);
   const install = W.installed() ? '' : `<h3 style="margin:22px 0 4px">Install it</h3>${W.offer ? `<p class="small mut" style="margin:4px 0 12px">Wallet gets its own window and icon.</p><button type="button" class="b" data-a="webIn">Install on this computer</button>` : `<p class="small mut">In Chrome, open the ⋮ menu, then “Cast, save, and share”, then “Install page as app”.${mac ? ' In Safari, open the File menu, then “Add to Dock”.' : ''}</p>`}`;
   return `<div class="panel"><h2>This app</h2><p class="small mut" style="margin:4px 0 12px">Version ${esc(v.name)} for computers. It updates by itself.</p>${W.fresh ? '<p class="note"><b>A new version is ready</b></p><button type="button" class="b p" data-a="webGo">Update now</button>' : '<button type="button" class="b" data-a="webLook">Check for update</button>'}${install}
-  <h3 style="margin:22px 0 4px">Only on your phone</h3><p class="small mut">The fingerprint lock, payment reminders, finding account icons and reading receipts by itself. Here you can still upload an icon or attach a receipt photo to a record.</p></div>`;
+  <h3 style="margin:22px 0 4px">Only on your phone</h3><p class="small mut">Unlocking with your fingerprint, payment reminders, finding account icons and reading receipts by itself. Here you can still upload an icon or attach a receipt photo to a record.</p></div>`;
 };
 Object.assign(ACT, {
   webGo: () => Phone.web.go(), webIn: async () => { const o = Phone.web.offer; if (!o) return; Phone.web.offer = null; o.prompt(); await o.userChoice; Phone.web.draw() },

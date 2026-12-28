@@ -4,9 +4,9 @@ const PH = Phone.plug, native = Phone.native, DEV = native ? 'phone' : 'computer
 const ago = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : fdate(dstr(new Date(t))) };
 
 /* ---- what the corner of the screen says ---- */
-Phone.state = () => { const d = Phone.drive, n = Phone.unsynced(); return pend.size ? ['', 'Saving…'] : !d.on ? ['ok', 'On this ' + DEV] : d.need ? ['warn', 'Sign in again'] : d.err ? ['warn', 'Drive problem'] : d.busy ? ['', 'Syncing…'] : n ? ['ok', 'Saved, Drive later'] : ['ok', 'Synced'] };
+Phone.state = () => { const d = Phone.drive, n = Phone.unsynced(); return pend.size ? ['', 'Saving…'] : !d.on ? ['ok', 'On this ' + DEV] : d.need ? ['warn', 'Sign in again'] : d.err ? ['warn', 'Drive problem'] : d.busy && !d.quiet ? ['', 'Syncing…'] : n ? ['ok', 'Saved, Drive later'] : ['ok', 'Synced'] };
 Phone.note = () => pend.size && [...pend.values()].some(p => p.bad) ? `Something could not be saved on this ${DEV}. Check that it isn’t full.` : Phone.drive.need ? `Google wants you to sign in again. Your records are safe on this ${DEV}. Open Settings, then Google Drive.` : '';
-Phone.show = () => { if (!ready) return; tellSync(); if (tab === 'settings' && V.set === 'drive' && $('#sheet').hidden && !document.activeElement?.closest?.('#view input')) render() };
+Phone.show = () => { if (!ready) return; tellSync(); if (tab === 'settings' && V.set === 'drive' && $('#sheet').hidden && !document.querySelector('dialog[open]') && !document.activeElement?.closest?.('#view input')) render() };
 Phone.synced = () => { if (Object.keys(waiting).length) sendWaiting() };
 Phone.driveErr = e => ({ server_not_connected: `Sign in to Google Drive in Settings. The photo waits on this ${DEV}.`, 'sign-in': `Google wants you to sign in again. The photo waits on this ${DEV}.`, offline: `${NONET}. The photo waits on this ${DEV} and goes up later.` })[e?.code] || (e?.status === 404 ? 'This photo was saved before you moved to this app. Open it in Google Drive.' : '');
 
@@ -46,8 +46,9 @@ const welcome = () => openSheet('Welcome to Wallet', `<p class="sec">Your record
 ACT.fresh = () => { Phone.store.keep('setup', true); closeSheet() };
 
 /* ---- Google Drive ---- */
+const OFTEN = [[30, 'Every 30 seconds'], [60, 'Every minute'], [300, 'Every 5 minutes'], [900, 'Every 15 minutes'], [0, 'Only when I open Wallet or add something']];
 const drivePart = () => { const d = Phone.drive, n = d.on ? Phone.unsynced() : 0; return `<div class="panel"><h2>Google Drive</h2><p class="small mut" style="margin:4px 0 12px">Wallet saves on this ${native ? 'phone' : 'computer'} first, then copies to a folder named Wallet in your Drive. It can’t see your other files.</p>
-  ${d.on ? `<p class="note"><b>${esc(d.who)}</b><br>${d.busy ? 'Syncing now…' : d.need ? 'Google wants you to sign in again.' : d.err ? esc(d.err) : navigator.onLine === false ? `${NONET}. ${n ? nOf(n, 'change') + ' will go up later.' : ''}` : n ? nOf(n, 'change') + ' waiting to go up.' : 'Everything is in your Drive.'}${d.at ? `<br><span class="small mut">Last synced ${esc(ago(d.at))}</span>` : ''}</p><div class="row"><button type="button" class="b p" data-a="${d.need ? 'drvIn' : 'drvNow'}"${d.busy ? ' disabled' : ''}>${d.need ? 'Sign in again' : 'Sync now'}</button><button type="button" class="b" data-a="drvOff">Turn off</button></div>` : `<button type="button" class="b p" data-a="drvIn">Sign in with Google</button>`}</div>` };
+  ${d.on ? `<p class="note"><b>${esc(d.who)}</b><br>${d.busy && !d.quiet ? 'Syncing now…' : d.need ? 'Google wants you to sign in again.' : d.err ? esc(d.err) : navigator.onLine === false ? `${NONET}. ${n ? nOf(n, 'change') + ' will go up later.' : ''}` : n ? nOf(n, 'change') + ' waiting to go up.' : 'Everything is in your Drive.'}${d.at ? `<br><span class="small mut">Last synced ${esc(ago(d.at))}</span>` : ''}</p><div class="row"><button type="button" class="b p" data-a="${d.need ? 'drvIn' : 'drvNow'}"${d.busy && !d.quiet ? ' disabled' : ''}>${d.need ? 'Sign in again' : 'Sync now'}</button><button type="button" class="b" data-a="drvOff">Turn off</button></div><label style="margin-top:18px">Look for changes from your other devices<select data-ph="often">${OFTEN.map(([v, t]) => `<option value="${v}"${d.every === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label><p class="small mut" style="margin-top:8px">While Wallet is on the screen. What you add here goes up within seconds, whatever you choose.</p>` : `<button type="button" class="b p" data-a="drvIn">Sign in with Google</button>`}</div>` };
 Object.assign(ACT, {
   drvIn: async (d, b) => { b.disabled = true; const t = b.textContent; b.textContent = 'Signing in…'; Phone.trip(); try { await Phone.signIn(); await Phone.store.keep('setup', true); if (!$('#sheet').hidden) closeSheet(); toast('Google Drive is on') } catch (e) { if (b.isConnected) { b.disabled = false; b.textContent = t } if (e.code !== 'cancelled') toast(e.code === 'offline' ? NONET + '. Try again when you’re online.' : 'Google said: ' + e.message) } finally { Phone.tripOver() } Phone.show() },
   drvNow: () => Phone.sync(), drvOff: () => sure('Turn off Google Drive?', 'Your records stay on this device and in your Drive, but new ones no longer sync.', 'Turn off', () => Phone.signOut()),
@@ -55,18 +56,22 @@ Object.assign(ACT, {
 
 /* ---- Security ---- */
 const LK = Phone.lock;
-const lockPart = () => `<div class="panel"><h2>Security</h2>${sw('open', LK.cfg.open, 'Lock Wallet when it opens', 'Asks for your fingerprint or PIN')}${sw('eye', LK.cfg.eye, 'Ask before showing hidden amounts', 'Hiding them never asks')}${sw('finger', LK.cfg.finger, 'Use fingerprint', 'When off, only your PIN works')}${sw('hidden', LK.cfg.hidden, 'Start with amounts hidden', 'Each time Wallet opens')}
-  ${LK.cfg.open ? `<label style="margin-top:14px">Ask again<select data-ph="after">${[[0, 'Every time I come back'], [1, 'After 1 minute away'], [5, 'After 5 minutes away']].map(([v, t]) => `<option value="${v}"${LK.cfg.after === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
-  ${LK.cfg.open || LK.cfg.eye ? '<button type="button" class="b" data-a="pinNew" style="margin-top:14px">Change PIN</button>' : ''}<p class="small mut" style="margin-top:14px">For this phone only. The lock protects Wallet here, not the copy in your Google Drive.</p></div>`;
+const AGAIN = native ? [[0, 'Every time I come back'], [1, 'After 1 minute away'], [5, 'After 5 minutes away']] : [[1, 'After 1 minute without using Wallet'], [5, 'After 5 minutes without using Wallet'], [15, 'After 15 minutes without using Wallet'], [60, 'After 1 hour without using Wallet'], [0, 'Only when Wallet opens']];
+const lockPart = () => `<div class="panel"><h2>Security</h2>${sw('open', LK.cfg.open, 'Lock Wallet when it opens', native ? 'Asks for your fingerprint or PIN' : 'Asks for your PIN')}${sw('eye', LK.cfg.eye, 'Ask before showing hidden amounts', 'Hiding them never asks')}${native ? sw('finger', LK.cfg.finger, 'Use fingerprint', 'When off, only your PIN works') : ''}${sw('hidden', LK.cfg.hidden, 'Start with amounts hidden', 'Each time Wallet opens')}
+  ${LK.cfg.open ? `<label style="margin-top:14px">Ask again<select data-ph="after">${AGAIN.map(([v, t]) => `<option value="${v}"${LK.cfg.after === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
+  ${LK.cfg.open || LK.cfg.eye ? '<button type="button" class="b" data-a="pinNew" style="margin-top:14px">Change PIN</button>' : ''}<p class="small mut" style="margin-top:14px">${native ? 'For this phone only. The lock protects Wallet here, not the copy in your Google Drive.' : 'For this computer only. It keeps people who use your computer from looking at Wallet. It doesn’t scramble what is saved in the browser, and the copy in your Google Drive has your Google password.'}</p></div>`;
 async function lockSet(k, v) {
   const c = LK.cfg, guarded = c.open || c.eye; let ok = true;
+  if (!native && v === true && (k === 'open' || k === 'eye') && !guarded && !Phone.store.get('account')) { toast('Sign in to Google Drive first. That’s how you reset a forgotten PIN.'); return render() }
   if (k !== 'hidden') { if (guarded) ok = await LK.ask('Change security settings'); else if ((k === 'open' || k === 'eye') && v) ok = await LK.newPin() }
   if (ok) { c[k] = v; LK.save() } render();
 }
 ACT.pinNew = async () => { if (await LK.ask('Change your PIN') && await LK.newPin()) toast('PIN changed') };
+/* whether amounts are hidden is each device's own: showing them on one must not show them on another */
+const plainUp = upgrade; upgrade = s => { const r = plainUp(s); r.hide = ready ? !!S.hide : !!local.get('pl2-hide'); return r };
 /* showing amounts, and the ways around it, ask first */
 const gate = (a, title) => { const was = ACT[a]; if (was) ACT[a] = async (...x) => { if (S.hide && LK.cfg.eye && !await LK.ask(title)) return; return was(...x) } };
-if (native) { gate('eye', 'Show amounts'); for (const a of ['edit', 'csv', 'csvAll', 'backup', 'copyUse']) gate(a, 'Amounts are hidden') }
+gate('eye', 'Show amounts'); for (const a of ['edit', 'csv', 'csvAll', 'backup', 'copyUse']) gate(a, 'Amounts are hidden');
 
 /* ---- Reminders: planned payments, on the day at the chosen time. They name what is due, never how much. ---- */
 const RM = () => ({ on: false, at: '08:00', before: false, ...Phone.store.get('remind') });
@@ -122,11 +127,11 @@ PH.Wallet?.addListener('updateProgress', p => { const e = $('#upMsg'); if (e) e.
 
 /* ---- in Settings ---- */
 SETS.push([native ? 'This phone' : 'This computer', [
-  ...(native ? [['lock', 'Security', 'lock', '#8a1f3d', () => LK.cfg.open ? 'Locked when it opens' : LK.cfg.eye ? 'Amounts are locked' : 'Off', lockPart]] : []),
+  ['lock', 'Security', 'lock', '#8a1f3d', () => LK.cfg.open ? 'Locked when it opens' : LK.cfg.eye ? 'Amounts are locked' : 'Off', lockPart],
   ['drive', 'Google Drive', 'cloud', '#1d6fb8', () => Phone.state()[1], drivePart],
   ...(native ? [['remind', 'Reminders', 'bell', '#b26a00', () => RM().on ? 'On, at ' + RM().at : 'Off', remindPart], ['app', 'App updates', 'phoneI', '#4a5568', () => next ? `Version ${next.name} is ready` : 'Version ' + me.name, appPart]] : []),
 ]]);
-document.addEventListener('change', e => { const k = e.target.dataset?.ph; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (k === 'rOn') remSet('on', v); else if (k === 'rBefore') remSet('before', v); else if (k === 'rAt') v && remSet('at', v); else if (k === 'upNews') upNews(+v); else lockSet(k, k === 'after' ? +v : v) });
+document.addEventListener('change', e => { const k = e.target.dataset?.ph; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (k === 'rOn') remSet('on', v); else if (k === 'rBefore') remSet('before', v); else if (k === 'rAt') v && remSet('at', v); else if (k === 'upNews') upNews(+v); else if (k === 'often') Phone.setEvery(+v); else lockSet(k, k === 'after' ? +v : v) });
 
 /* ---- the back button ---- */
 let leaveAt = 0;
