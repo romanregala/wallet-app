@@ -1,10 +1,18 @@
 {
-  "code": 19,
-  "name": "1.19",
-  "news": "Check another app without unlocking Wallet again: under Security in Settings, choose how long you can be away, from 30 seconds to 15 minutes. Hidden amounts follow the same choice, so they stay as you left them. In 1.18: Going back from an account’s records on Home returns to Home, instead of opening the account’s details. In 1.17: Credit cards: Planned shows only what’s due on the statement, with the total debt beside it. Pay the statement, the minimum or everything. Enter a card’s statement once a month for exact amounts, or let Wallet estimate it. On the phone: select an account on Home and Details and Records appear by your right thumb.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-19.apk",
-  "sha256": "71e10dc0b15cc4b65d62b7d56f8e1f247952f054f1876f8ebee8a6d841e10959",
+  "code": 20,
+  "name": "1.20",
+  "news": "Sliding a record to clone or delete it no longer moves or stretches the page around it. In 1.19: Check another app without unlocking Wallet again: under Security in Settings, choose how long you can be away, from 30 seconds to 15 minutes. Hidden amounts follow the same choice, so they stay as you left them. In 1.18: Going back from an account’s records on Home returns to Home, instead of opening the account’s details.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-20.apk",
+  "sha256": "a523c9f3f240d25b4c320a196c9b75fdef509eba7142284fc75f7c67e951ef86",
   "log": [
+    {
+      "code": 20,
+      "name": "1.20",
+      "date": "2026-12-29",
+      "news": [
+        "Sliding a record to clone or delete it no longer moves or stretches the page around it"
+      ]
+    },
     {
       "code": 19,
       "name": "1.19",

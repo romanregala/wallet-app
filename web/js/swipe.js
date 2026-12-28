@@ -8,13 +8,13 @@ function swipePic(el) { // what shows behind the record while it moves
   for (let n = el; n && /^rgba\(.*, 0\)$|transparent/.test(bg); n = n.parentElement) bg = getComputedStyle(n).backgroundColor;
   pic.className = 'swp'; pic.setAttribute('aria-hidden', 'true'); pic.innerHTML = `<span>${icon('twin')}Clone</span><span>${icon('bin')}Delete</span>`;
   pic.style.cssText = `left:${el.offsetLeft}px;top:${el.offsetTop}px;width:${el.offsetWidth}px;height:${el.offsetHeight}px`;
-  el.style.setProperty('--swbg', bg); el.before(pic); return pic;
+  el.style.setProperty('--swbg', bg); el.before(pic); (el.closest('.panel') || el.parentElement).classList.add('swclip'); return pic; // swclip: what sticks out is cut off, or a phone widens the whole page to fit it
 }
 function swipeEnd(go) {
   const s = SW; SW = null; if (!s?.on) return;
   const act = go && Math.abs(s.d) >= SW_GO && s.el.isConnected ? (s.d < 0 ? swipeDel : swipeCopy) : null, id = s.el.dataset.id;
   s.el.classList.add('swback'); s.el.style.transform = ''; document.body.classList.remove('swon');
-  setTimeout(() => { s.pic.remove(); s.el.classList.remove('swmove', 'swback'); s.el.style.removeProperty('--swbg') }, 190);
+  setTimeout(() => { s.pic.remove(); s.el.classList.remove('swmove', 'swback'); s.el.style.removeProperty('--swbg'); if (!SW?.on) document.querySelectorAll('.swclip').forEach(x => x.classList.remove('swclip')) }, 190);
   addEventListener('click', e => { e.stopPropagation(); e.preventDefault() }, { capture: true, once: true, signal: AbortSignal.timeout(80) }); // letting go is not a tap on the record
   if (act) setTimeout(() => T.has(id) && act(id), 90);
 }
