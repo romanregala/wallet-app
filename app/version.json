@@ -1,10 +1,21 @@
 {
-  "code": 7,
-  "name": "1.7",
-  "news": "App updates lists everything that changed since your version. The message about a new version has a button that opens App updates.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-7.apk",
-  "sha256": "316ede682f4a40526afa271aeaa0e985c4f135fedbe27888960099a2106115cd",
+  "code": 8,
+  "name": "1.8",
+  "news": "Scanning looks for “Total amount due” first, and reads curled or tilted receipts better. Wrong total? Tap another amount found on the receipt. Scanned receipts have the same bills, coins and change choices as a new record. Crop or rotate a scanned photo, or a receipt you already saved.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-8.apk",
+  "sha256": "9c73c9bbe274cb26b31a6240582492b1d0662aa7476713d972cab60bf72b2b20",
   "log": [
+    {
+      "code": 8,
+      "name": "1.8",
+      "date": "2026-12-28",
+      "news": [
+        "Scanning looks for “Total amount due” first, and reads curled or tilted receipts better",
+        "Wrong total? Tap another amount found on the receipt",
+        "Scanned receipts have the same bills, coins and change choices as a new record",
+        "Crop or rotate a scanned photo, or a receipt you already saved"
+      ]
+    },
     {
       "code": 7,
       "name": "1.7",
