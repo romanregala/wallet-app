@@ -54,7 +54,7 @@ function chgPick() {
   d.onclose = () => { d.onclose = d.onclick = d.oninput = null }; draw(); d.showModal(); d.scrollTop = 0;
 }
 function cashRow(f) {
-  return `<div class="cash"><span class="lb">How did you pay?</span><div class="chips scrollx" id="cashC"></div></div><div class="g2 cashN"><label id="fCoinL" hidden>Paid in coins<input id="fCoin" inputmode="decimal" value="${esc(f.coins || '')}"></label><label id="fChgL" hidden>Change put in coins<input id="fChg" inputmode="decimal" value="${esc(f.chg || '')}"></label></div>`;
+  return `<div class="cash"><span class="lb">How did you pay?${hq('cash')}</span><div class="chips scrollx" id="cashC"></div></div><div class="g2 cashN"><label id="fCoinL" hidden>Paid in coins<input id="fCoin" inputmode="decimal" value="${esc(f.coins || '')}"></label><label id="fChgL" hidden>Change put in coins<input id="fChg" inputmode="decimal" value="${esc(f.chg || '')}"></label></div>`;
 }
 function cashSync(f) { // the choices follow the amount
   const box = $('#cashC'); if (!box) return; const n = calc(f.amt), b = n > 0 ? inBills(n) : 0, co = n > 0 ? r2(n - b) : 0, mix = f.pay === 'mix', paid = f.pay?.[0] === 'b' && +f.pay.slice(1) > n ? +f.pay.slice(1) : 0, l = [['', 'Bills only']];

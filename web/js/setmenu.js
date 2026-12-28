@@ -27,7 +27,7 @@ const SETS = [
 ];
 const setAll = () => SETS.flatMap(x => x[1]), setWide = () => innerWidth > 860;
 function setMenu() {
-  const wide = setWide(), on = setAll().find(x => x[0] === V.set) || (wide ? setAll()[0] : null), part = on ? on[5]() : '';
+  const wide = setWide(), on = setAll().find(x => x[0] === V.set) || (wide ? setAll().find(x => x[0] !== 'help') : null), part = on ? on[5]() : '';
   if (on && !wide) return `<button class="b s backp" data-a="setBack">${icon('back')}All settings</button>${part}`;
   const row = ([k, n, i, c, say]) => `<button type="button" class="line" data-a="setOpen" data-v="${k}" ${wide ? press(on[0] === k) : ''}><span class="ic" style="--c:${c}">${i ? icon(i) : '✨'}</span><span><span class="t">${n.replace('✨ ', '')}</span><span class="small mut">${esc(say())}</span></span><span class="chev">${icon('chev')}</span></button>`;
   const menu = SETS.map(([t, l]) => `<h3 class="smh">${t}</h3><div class="panel smp">${l.map(row).join('')}</div>`).join('');

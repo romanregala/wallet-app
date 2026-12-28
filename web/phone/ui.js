@@ -75,15 +75,20 @@ gate('eye', 'Show amounts'); for (const a of ['edit', 'csv', 'csvAll', 'backup',
 
 /* ---- Reminders: planned payments, on the day at the chosen time. They name what is due, never how much. ---- */
 const RM = () => ({ on: false, at: '08:00', before: false, ...Phone.store.get('remind') });
-const remindPart = () => { const r = RM(); return `<div class="panel"><h2>Reminders</h2>${sw('rOn', r.on, 'Remind me of planned payments', 'On the day they’re due')}${r.on ? `<label style="margin:12px 0">Time<input type="time" data-ph="rAt" value="${esc(r.at)}"></label>${sw('rBefore', r.before, 'Also the day before', 'At the same time')}` : ''}<p class="small mut" style="margin-top:12px">They show the names, not the amounts. Open Wallet at least once a month so new ones can be set. Your phone may show them a few minutes late.</p></div>` };
+const remindPart = () => { const r = RM(); return `<div class="panel"><h2>Reminders</h2>${sw('rOn', r.on, 'Remind me of planned payments', 'On the day they’re due')}${r.on ? `<label style="margin:12px 0">Time<input type="time" data-ph="rAt" value="${esc(r.at)}"></label>${sw('rBefore', r.before, 'Also the day before', 'At the same time')}` : ''}<div style="margin-top:14px">${sw('icon', iconOn(), 'Number on Wallet’s icon', 'Payments due today or late')}</div><p class="small mut" style="margin-top:12px">Reminders show the names, not the amounts. Open Wallet at least once a month so new ones can be set. Your phone may show them a few minutes late.</p></div>` };
+/* The number on the app's icon. Android shows one only while the app has a notification, so the phone part (IconCount.java) keeps a
+   silent one, and counts again by itself during the day from the dates it gets here. */
+const iconOn = () => Phone.store.get('icon') ?? true;
+const iconSend = () => PH.Wallet.iconCount({ on: iconOn(), days: due(60).filter(outgoing).map(p => p.date).sort().slice(0, 200) });
 let remT; async function remind() {
   if (!native || !ready) return; const r = RM(), N = PH.LocalNotifications; const old = (await N.getPending()).notifications; if (old.length) await N.cancel({ notifications: old.map(x => ({ id: x.id })) }); if (!r.on) return;
   const by = {}, add = (day, when, name) => { const k = day + when; (by[k] = by[k] || { day, when, l: [] }).l.push(name) };
   for (const p of due(35).filter(outgoing)) { add(p.date, 'today', p.name); if (r.before) add(dstr(new Date(Date.parse(p.date + 'T12:00') - 864e5)), 'tomorrow', p.name) }
   const list = Object.values(by).map(x => ({ ...x, at: new Date(`${x.day}T${r.at}:00`) })).filter(x => x.at > Date.now()).sort((a, b) => a.at - b.at).slice(0, 60);
-  if (list.length) await N.schedule({ notifications: list.map((x, i) => ({ id: i + 1, title: `Due ${x.when}`, body: andList(x.l), schedule: { at: x.at, allowWhileIdle: true } })) });
+  if (list.length) await N.schedule({ notifications: list.map((x, i) => ({ id: i + 1, title: `Due ${x.when}`, body: andList(x.l), schedule: { at: x.at, allowWhileIdle: true }, ...(iconOn() ? { channelId: 'due' } : {}) })) });
 }
-Phone.onChange = () => { clearTimeout(remT); remT = setTimeout(() => remind().catch(e => console.warn('remind', e.message)), 4000) };
+Phone.onChange = () => { clearTimeout(remT); remT = setTimeout(() => { if (!native || !ready) return; iconSend().catch(e => console.warn('icon', e.message)); remind().catch(e => console.warn('remind', e.message)) }, 4000) };
+async function iconSet(v) { if (v && (await PH.LocalNotifications.requestPermissions()).display !== 'granted') { toast('Allow notifications for Wallet in your phone’s settings first'); return render() } await Phone.store.keep('icon', v); render(); await iconSend(); Phone.onChange() }
 async function remSet(k, v) { const r = RM(); if (k === 'on' && v && (await PH.LocalNotifications.requestPermissions()).display !== 'granted') { toast('Allow notifications for Wallet in your phone’s settings first'); return render() } r[k] = v; await Phone.store.keep('remind', r); render(); Phone.onChange() }
 PH.LocalNotifications?.addListener('localNotificationActionPerformed', () => { const w = setInterval(() => { if (ready) { clearInterval(w); if (!$('#sheet').hidden) return; go('planned') } }, 100) });
 
@@ -121,7 +126,7 @@ async function upNews(hours) { // from Settings, and once by itself when Wallet 
   news = await PH.Wallet.updateNews({ hours }); if (hours && !news.allowed) toast('Allow notifications for Wallet in your phone’s settings first'); if (tab === 'settings') render();
 }
 ACT.upAllow = () => upNews(news.hours);
-async function openPage() { if ((await PH.Wallet.openedPage()).page !== 'app') return; toApp(); upCheck(false) } // a tapped notification
+async function openPage() { const { page } = await PH.Wallet.openedPage(); if (page === 'planned' && $('#sheet').hidden) return go('planned'); if (page !== 'app') return; toApp(); upCheck(false) } // a tapped notification
 PH.Wallet?.addListener('openPage', () => { if (ready) openPage() });
 PH.Wallet?.addListener('updateProgress', p => { const e = $('#upMsg'); if (e) e.textContent = p.percent < 100 ? `Downloading ${p.percent}%` : 'Downloaded. Android will ask you to confirm.' });
 
@@ -131,7 +136,7 @@ SETS.push([native ? 'This phone' : 'This computer', [
   ['drive', 'Google Drive', 'cloud', '#1d6fb8', () => Phone.state()[1], drivePart],
   ...(native ? [['remind', 'Reminders', 'bell', '#b26a00', () => RM().on ? 'On, at ' + RM().at : 'Off', remindPart], ['app', 'App updates', 'phoneI', '#4a5568', () => next ? `Version ${next.name} is ready` : 'Version ' + me.name, appPart]] : []),
 ]]);
-document.addEventListener('change', e => { const k = e.target.dataset?.ph; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (k === 'rOn') remSet('on', v); else if (k === 'rBefore') remSet('before', v); else if (k === 'rAt') v && remSet('at', v); else if (k === 'upNews') upNews(+v); else if (k === 'often') Phone.setEvery(+v); else lockSet(k, k === 'after' ? +v : v) });
+document.addEventListener('change', e => { const k = e.target.dataset?.ph; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (k === 'icon') iconSet(v); else if (k === 'rOn') remSet('on', v); else if (k === 'rBefore') remSet('before', v); else if (k === 'rAt') v && remSet('at', v); else if (k === 'upNews') upNews(+v); else if (k === 'often') Phone.setEvery(+v); else lockSet(k, k === 'after' ? +v : v) });
 
 /* ---- the back button ---- */
 let leaveAt = 0;

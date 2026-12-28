@@ -78,7 +78,7 @@ function findSheet(m, i) {
   openSheet(f.t, `<p class="mut">${esc(f.x)}</p>${findPic(f)}${f.k === 'day' || f.k === 'after' ? '<p class="small mut" style="margin-top:10px">Very large days are toned down here, so one trip or party doesn’t make a pattern.</p>' : ''}${l.length ? `<h3 style="margin-top:16px">${f.k === 'pay' ? 'Salaries you recorded' : `${l.length} record${l.length > 1 ? 's' : ''} behind this`}</h3>${(f.k === 'pay' ? f.l : top).map(t => txRow(t, true)).join('')}${l.length > 40 ? '<p class="small mut">The 40 largest are shown.</p>' : ''}` : ''}`, 'find', () => findSheet(m, i));
 }
 function findBox(m) {
-  const l = findings(m).slice(0, 5); return `<section><h2 class="fh">What stands out</h2><div class="finds">${l.map((f, i) => findCard(f, i, m)).join('') || '<p class="empty">Nothing unusual here. More shows up once there are a few months of records.</p>'}</div></section>`;
+  const l = findings(m).slice(0, 5); return `<section><h2 class="fh">What stands out${hq('findings')}</h2><div class="finds">${l.map((f, i) => findCard(f, i, m)).join('') || '<p class="empty">Nothing unusual here. More shows up once there are a few months of records.</p>'}</div></section>`;
 }
 const payTxt = (s, o = { month: 'short', day: 'numeric' }) => esc(fdate(s.date, o));
 function safeBox() {

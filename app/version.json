@@ -1,10 +1,19 @@
 {
-  "code": 15,
-  "name": "1.15",
-  "news": "Records you add on one device show up on the other by themselves, usually within a minute while both are open. Choose how often Wallet looks for changes, under Google Drive in Settings. On a computer: lock Wallet with a PIN, under Security in Settings. In 1.14: Tapping beside an open window only closes it, and no longer opens what is behind it. In 1.13: The fingerprint comes first by itself. The PIN box shows after you press back, and the keyboard only when you tap it.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-15.apk",
-  "sha256": "0be54f774ad6605f1302067b1e2030dd8243f3059fe6659fc07e5017b3e0a716",
+  "code": 16,
+  "name": "1.16",
+  "news": "Help inside Wallet: tap a small ? for steps and an example, or open Help in Settings. On the phone: a number on Wallet’s icon for payments that are due today or late. Turn it off under Reminders. In 1.15: Records you add on one device show up on the other by themselves, usually within a minute while both are open. Choose how often Wallet looks for changes, under Google Drive in Settings. On a computer: lock Wallet with a PIN, under Security in Settings. In 1.14: Tapping beside an open window only closes it, and no longer opens what is behind it.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-16.apk",
+  "sha256": "0d2b0e57616586cf8a555c578fe9928182daaf9990913566b1c3d942929fcfb3",
   "log": [
+    {
+      "code": 16,
+      "name": "1.16",
+      "date": "2026-12-28",
+      "news": [
+        "Help inside Wallet: tap a small ? for steps and an example, or open Help in Settings",
+        "On the phone: a number on Wallet’s icon for payments that are due today or late. Turn it off under Reminders"
+      ]
+    },
     {
       "code": 15,
       "name": "1.15",

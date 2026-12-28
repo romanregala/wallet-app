@@ -32,7 +32,7 @@ function goalSay(g) { // one line under the amounts
   return g.when ? `About ${esc(goalMon(g.when))}, at your usual pace` : 'Pick a date to plan it';
 }
 const goalRow = x => { const g = goalOf(x); return `<button class="line glr" data-a="goalSee" data-id="${esc(x.id)}">${goalRing(g)}<span><span class="t">${esc(x.name)}</span><span class="small mut num">${roundly(g.v)} of ${roundly(g.t)}</span><span class="small num glm">${goalSay(g)}</span></span><span class="chev flat">${icon('chev')}</span></button>` };
-const goalList = () => `<div class="row"><h2>Goals</h2><span class="sp"></span></div>${S.goals.map(goalRow).join('') || '<p class="empty">No goals yet. Pick what you’re saving for, and it works out how much to set aside each payday.</p>'}`;
+const goalList = () => `<div class="row"><h2>Goals${hq('goal')}</h2><span class="sp"></span></div>${S.goals.map(goalRow).join('') || '<p class="empty">No goals yet. Pick what you’re saving for, and it works out how much to set aside each payday.</p>'}`;
 const GOAL_IN = [[3, '3 months'], [6, '6 months'], [12, '1 year'], [24, '2 years']];
 function goalSheet(id) {
   const x = byId('goals', id); if (!x) return closeSheet(); const g = goalOf(x), at = `data-id="${esc(id)}"`, on = k => x.by === onDay(addM(thisMonth(), k), +today().slice(8));

@@ -26,7 +26,7 @@ const tripTile = t => `<button class="tile" style="--c:${esc(labColor(t.name))}"
 
 function tripPanel() { // in Reports
   const l = tripList();
-  return `<div class="panel"><div class="row"><h2>Trips and projects</h2><span class="sp"></span><button class="b s p" data-a="tripNew">Start a trip</button></div><p class="small mut" style="margin:4px 0 12px">Everything with the same label, for all dates. Tap one to see where the money went.</p>
+  return `<div class="panel"><div class="row"><h2>Trips and projects${hq('trips')}</h2><span class="sp"></span><button class="b s p" data-a="tripNew">Start a trip</button></div><p class="small mut" style="margin:4px 0 12px">Everything with the same label, for all dates. Tap one to see where the money went.</p>
     ${l.length ? `<div class="tiles">${l.slice(0, 4).map(tripTile).join('')}</div>${l.length > 4 ? `<button class="lnk" style="margin-top:6px" data-a="tripAll">See all ${l.length}</button>` : ''}` : '<p class="empty">No trips yet. Start one, and new records get its label for you.</p>'}</div>`;
 }
 const tripAll = () => openSheet('Trips and projects', `<div class="tiles" style="margin-top:8px">${tripList().map(tripTile).join('')}</div>`, 'trips', tripAll);

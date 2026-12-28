@@ -71,7 +71,7 @@
       for (const f of l) seen[f.id] = { name, md5: f.md5Checksum };
       await write(out, [...more, ['seen', { ...seen }]]);
     }
-    if (changed.size) store.tell([...changed]);
+    if (changed.size) { store.tell([...changed]); Phone.onChange?.() }
   }
   async function push(files, seen) {
     const by = {}; for (const [k, x] of docs) if (x.t !== x.s) by[fileOf(k)] = 1;

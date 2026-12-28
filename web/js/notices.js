@@ -2,6 +2,7 @@
 
 /* What changed in the app, newest first. Add a line here with every update worth knowing. */
 const NEWS = [
+  ['help', '2026-12-28', 'Help inside Wallet', 'Tap a small ? for steps and an example. All of it is in Settings, Help, with a search.'],
   ...(window.Phone?.native ? [['upd', '2026-12-28', 'Clearer updates', 'Settings, App updates lists everything that changed since your version.']] : []),
   ['plus', '2026-12-28', 'A tidier + button', 'Everything you can add is now in one panel, with the most used closest to your thumb.'],
   ...(window.Phone?.native ? [['scan', '2026-12-28', 'Scan receipts', 'Tap +, then Scan receipts. Wallet reads up to 5 photos and you check each one before it’s saved.']] : []),
