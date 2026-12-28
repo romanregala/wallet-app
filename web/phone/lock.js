@@ -63,7 +63,7 @@
   let left = 0, trip = 0, held = false, over; const TRIP = 3e5;
   Phone.trip = hold => { clearTimeout(over); trip = Date.now(); held = !!hold };
   Phone.tripOver = () => { clearTimeout(over); over = setTimeout(() => { trip = 0; held = false }, 1500) }; // a moment later, as the answer can arrive before the app is back in front
-  L.stayed = true; // the last return was from such a trip, or from a fingerprint question: as if Wallet was never left
+  L.stayed = true; // the last return was from such a trip, a fingerprint question, or sooner than `after` minutes: as if Wallet was never left
   const lockNow = () => { root.dataset.locked = ''; L.ask('Wallet is locked', true) };
   Phone.start = async () => { // once, before anything is drawn
     if (!W) return; L.save(); if (!cfg.open) return;
@@ -71,9 +71,9 @@
   };
   Phone.plug.App?.addListener('pause', () => { if (prompting) return; left = Date.now(); if (!held && left - trip > 10000) trip = 0; if (cfg.open && !cfg.after && !trip) root.dataset.locked = '' });
   Phone.plug.App?.addListener('resume', () => {
-    const away = left ? Date.now() - left : 0, visit = trip && away < TRIP; L.stayed = !left || !!visit;
+    const away = left ? Date.now() - left : 0, visit = trip && away < TRIP, short = !trip && away < cfg.after * 6e4; L.stayed = !left || !!visit || short;
     const asks = cfg.open && left && !job?.must; left = 0; if (!held) trip = 0;
-    if (!asks) { if (!job?.must) delete root.dataset.locked; return } const ok = visit || !trip && away < cfg.after * 6e4;
+    if (!asks) { if (!job?.must) delete root.dataset.locked; return } const ok = visit || short;
     if (ok) delete root.dataset.locked; else lockNow();
   });
   if (!Phone.native) { // a computer has no "leaving the app": what counts is how long Wallet wasn't used

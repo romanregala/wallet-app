@@ -1,10 +1,19 @@
 {
-  "code": 18,
-  "name": "1.18",
-  "news": "Going back from an account’s records on Home returns to Home, instead of opening the account’s details. In 1.17: Credit cards: Planned shows only what’s due on the statement, with the total debt beside it. Pay the statement, the minimum or everything. Enter a card’s statement once a month for exact amounts, or let Wallet estimate it. On the phone: select an account on Home and Details and Records appear by your right thumb. In 1.16: Help inside Wallet: tap a small ? for steps and an example, or open Help in Settings. On the phone: a number on Wallet’s icon for payments that are due today or late. Turn it off under Reminders.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-18.apk",
-  "sha256": "f07f01b7ab5396e2e601a608c75187d6b9cba7b5c3e674a5d6a0555fc1f82353",
+  "code": 19,
+  "name": "1.19",
+  "news": "Check another app without unlocking Wallet again: under Security in Settings, choose how long you can be away, from 30 seconds to 15 minutes. Hidden amounts follow the same choice, so they stay as you left them. In 1.18: Going back from an account’s records on Home returns to Home, instead of opening the account’s details. In 1.17: Credit cards: Planned shows only what’s due on the statement, with the total debt beside it. Pay the statement, the minimum or everything. Enter a card’s statement once a month for exact amounts, or let Wallet estimate it. On the phone: select an account on Home and Details and Records appear by your right thumb.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-19.apk",
+  "sha256": "71e10dc0b15cc4b65d62b7d56f8e1f247952f054f1876f8ebee8a6d841e10959",
   "log": [
+    {
+      "code": 19,
+      "name": "1.19",
+      "date": "2026-12-29",
+      "news": [
+        "Check another app without unlocking Wallet again: under Security in Settings, choose how long you can be away, from 30 seconds to 15 minutes",
+        "Hidden amounts follow the same choice, so they stay as you left them"
+      ]
+    },
     {
       "code": 18,
       "name": "1.18",
