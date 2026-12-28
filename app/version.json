@@ -1,10 +1,18 @@
 {
-  "code": 13,
-  "name": "1.13",
-  "news": "The fingerprint comes first by itself. The PIN box shows after you press back, and the keyboard only when you tap it. In 1.12: Windows and popups slide and fade away when you close them, also with the back button. In 1.11: Amounts stay shown when you come back from the camera or from choosing a photo.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-13.apk",
-  "sha256": "39288713a947d84d28953ce53c22e203b72df6d26da8b9cb25adc954c87c3f48",
+  "code": 14,
+  "name": "1.14",
+  "news": "Tapping beside an open window only closes it, and no longer opens what is behind it. In 1.13: The fingerprint comes first by itself. The PIN box shows after you press back, and the keyboard only when you tap it. In 1.12: Windows and popups slide and fade away when you close them, also with the back button.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-14.apk",
+  "sha256": "e16bcaff130e7c46310d1f986c6c4de229afc05968e5bf5503bc26f694cd630d",
   "log": [
+    {
+      "code": 14,
+      "name": "1.14",
+      "date": "2026-12-28",
+      "news": [
+        "Tapping beside an open window only closes it, and no longer opens what is behind it"
+      ]
+    },
     {
       "code": 13,
       "name": "1.13",
