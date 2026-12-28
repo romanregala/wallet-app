@@ -1,0 +1,7 @@
+{
+  "code": 2,
+  "name": "test 2",
+  "news": "This version only proves that updating works.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/test/wallet-test-2.apk",
+  "sha256": "91145f4c48d16aa9ad85b20856816b993cbe01cbb25d503e3cf14c1e1b54d256"
+}
