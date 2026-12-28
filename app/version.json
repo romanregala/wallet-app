@@ -1,7 +1,7 @@
 {
-  "code": 4,
-  "name": "1.4",
-  "news": "Your phone tells you when a new version is ready. Choose how often it checks in App updates.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-4.apk",
-  "sha256": "7f8c4fa13465d040f780effb0c3c5ab1d65281c1151be11a06a98f4b57e3380b"
+  "code": 5,
+  "name": "1.5",
+  "news": "Clear your notifications: one, a group or all. Cleared ones stay in a list for 60 days.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-5.apk",
+  "sha256": "e1ba2de2193f87558a74c4bc9f7066efb59d2992ee3e6ee8867510100f852439"
 }
