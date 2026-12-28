@@ -1,10 +1,19 @@
 {
-  "code": 9,
-  "name": "1.9",
-  "news": "Scanning reads the shop’s name from the top of the receipt. Upside-down and sideways receipts are read and turned the right way up. Crop and rotate opens right after you take a photo. In 1.8: Scanning looks for “Total amount due” first, and reads curled or tilted receipts better. Wrong total? Tap another amount found on the receipt. Scanned receipts have the same bills, coins and change choices as a new record. Crop or rotate a scanned photo, or a receipt you already saved. In 1.7: App updates lists everything that changed since your version. The message about a new version has a button that opens App updates.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-9.apk",
-  "sha256": "dbcdb0db422e13b5c800b74cd86c148ea9e789592eeb9bf318e6b23c8be01512",
+  "code": 10,
+  "name": "1.10",
+  "news": "More room to scroll at the bottom of every page. Pages no longer show through behind the clock and battery. In 1.9: Scanning reads the shop’s name from the top of the receipt. Upside-down and sideways receipts are read and turned the right way up. Crop and rotate opens right after you take a photo. In 1.8: Scanning looks for “Total amount due” first, and reads curled or tilted receipts better. Wrong total? Tap another amount found on the receipt. Scanned receipts have the same bills, coins and change choices as a new record. Crop or rotate a scanned photo, or a receipt you already saved.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-10.apk",
+  "sha256": "e35ac978f2dd07a40ac35999bcd278afded99a974fd0ad0b1db54f5e92f60b4f",
   "log": [
+    {
+      "code": 10,
+      "name": "1.10",
+      "date": "2026-12-28",
+      "news": [
+        "More room to scroll at the bottom of every page",
+        "Pages no longer show through behind the clock and battery"
+      ]
+    },
     {
       "code": 9,
       "name": "1.9",
