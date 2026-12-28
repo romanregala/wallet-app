@@ -1,10 +1,18 @@
 {
-  "code": 10,
-  "name": "1.10",
-  "news": "More room to scroll at the bottom of every page. Pages no longer show through behind the clock and battery. In 1.9: Scanning reads the shop’s name from the top of the receipt. Upside-down and sideways receipts are read and turned the right way up. Crop and rotate opens right after you take a photo. In 1.8: Scanning looks for “Total amount due” first, and reads curled or tilted receipts better. Wrong total? Tap another amount found on the receipt. Scanned receipts have the same bills, coins and change choices as a new record. Crop or rotate a scanned photo, or a receipt you already saved.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-10.apk",
-  "sha256": "e35ac978f2dd07a40ac35999bcd278afded99a974fd0ad0b1db54f5e92f60b4f",
+  "code": 11,
+  "name": "1.11",
+  "news": "Amounts stay shown when you come back from the camera or from choosing a photo. In 1.10: More room to scroll at the bottom of every page. Pages no longer show through behind the clock and battery. In 1.9: Scanning reads the shop’s name from the top of the receipt. Upside-down and sideways receipts are read and turned the right way up. Crop and rotate opens right after you take a photo.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-11.apk",
+  "sha256": "3a7568c02bed7b72514b7ecc82697ff6f6c0050e4e44d617e726589e6e99e460",
   "log": [
+    {
+      "code": 11,
+      "name": "1.11",
+      "date": "2026-12-28",
+      "news": [
+        "Amounts stay shown when you come back from the camera or from choosing a photo"
+      ]
+    },
     {
       "code": 10,
       "name": "1.10",
