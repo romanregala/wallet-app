@@ -45,24 +45,46 @@ const acctNames = () => cached('names', () => {
 
 /* ---- spelling: one wrong, missing or extra letter in an account, a person or a verb. A word I have used before is never changed. */
 const SHORT = {}; for (const [w, l] of Object.entries({ from: 'frm fr', with: 'w/', using: 'use usin', borrowed: 'brrw brwd borow borowd', transfer: 'tf trf tfr trnsfr xfer', withdraw: 'wd wdraw', deposit: 'dep depo dpst', bought: 'buyed bot bougth bght', paid: 'payed pd', lent: 'lended borrowedto', received: 'recd rcvd recieved', gave: 'gived gv', sent: 'sended snt', yesterday: 'ystd ystrdy yest', today: 'tdy' })) for (const x of l.split(' ')) SHORT[x] = w; // shortcuts and common slips
+/* "mb" for Maribank, "gt" for Gotyme: the first letter, then others in order. Counts only when it fits one account best. */
+const shortAcct = (k, near) => { // near: 0 for the first letters of its words only
+  const l = live().map(a => { const f = same(norm(a.name)), w = f.replace(/(\p{L}{2,})bank\b/gu, '$1 bank').split(' '), one = w.join(''), bare = one[0] + one.slice(1).replace(/[aeiou]/g, ''); let i = 0; for (const c of bare) if (c === k[i]) i++; return { f, r: w.map(x => x[0]).join('') === k ? 0 : isCard(a) ? 9 : w[0].startsWith(k) && k.length > 2 ? 1 : i === k.length ? 2 : 9 } }).filter(x => x.r <= near).sort((a, b) => a.r - b.r);
+  return l.length && l[1]?.r !== l[0].r ? l[0].f : '';
+};
+const MOVE1 = /^(transfer|transferred|transfered|moved?|lipat|nilipat|deposit|deposited|withdraw|withdrew)$/;
 const VERBS = 'borrowed bought deposit deposited transfer transferred withdraw withdrew received'.split(' ');
 const spell = () => cached('spell', () => ({ acct: new Set(acctNames().flatMap(x => x[0].split(' ')).filter(x => x.length > 3 && !/\d/.test(x))), who: new Set(names().flatMap(n => norm(n).split(' ')).filter(x => x.length > 3)) }));
 function mend(w) {
   const { acct, who } = spell(), v = vocab(), plural = (a, b) => a + 's' === b || b + 's' === a, pick = (k, l) => { const o = [...l].filter(x => near(k, x) && !plural(k, x)); return o.length === 1 ? o[0] : '' };
+  const full = new Set(acctNames().map(x => x[0])), short = new Set(names().flatMap(n => norm(n).split(' '))), said = ' ' + w.map(x => SHORT[x.k] || x.k).join(' '), move = R.move.test(same(said)) || R.draw.test(said), data = /(?:^| )(load|e ?load|data|promo|internet|wifi|unli)(?= |$)/.test(said), lend = / (borrowed|borrow|lent|lend|hiram|humiram|gave|sent|received)(?= |$)/.test(said);
   w.forEach((x, i) => {
     if (SHORT[x.k] && !(v[x.k] > 1) && (!/^(use|dep|bot|fr)$/.test(x.k) || i && /^(i|ako)$/.test(w[i - 1].k) || acct.has(w[i + 1]?.k) || x.k !== 'use' && PREP[w[i + 1]?.k] || x.k === 'fr' && who.has(w[i + 1]?.k) || x.k === 'dep' && /\d/.test(w[i + 1]?.k))) { x.k = SHORT[x.k]; return }
     const k = x.k, p = w[i - 1]?.k || '', at = PREP[p] || i === w.length - 1 && /\d/.test(p), starts = at && k.length > 3 && !acct.has(k) ? [...acct].filter(y => y.startsWith(k)) : []; if (starts.length === 1 && !(v[k] > 1)) { x.k = starts[0]; return } // "union" for Unionbank
+    if (/^\p{L}{2,3}$/u.test(k) && !full.has(k) && !DROP.has(k) && !RIDES[k] && !who.has(k) && !short.has(k) && monthOf(k) < 0 && !WORDS.expense.some(([re]) => re.test(k))) { // a short name for an account, where one belongs
+      const n = w[i + 1]?.k, num = /^[₱$]?\d/.test(p), beside = move && !lend && (PREP[p] || num || MOVE1.test(p) || full.has(p) || w[i - 1]?.fixed) || move && !lend && /^(to|into)$/.test(n || ''), y = beside && !(UNIT.test(k) && num && !/^(to|into)$/.test(n || '')) ? shortAcct(k, 2) : /^(using|via|gamit|thru)$/.test(p) ? shortAcct(k, 2) : num && !n && (k === 'mb' && !data ? shortAcct(k, 2) : !UNIT.test(k) && shortAcct(k, 0)) || '';
+      if (y) { x.k = y; x.fixed = true; return }
+    }
     if (!/^\p{L}{4,}$/u.test(k) || acct.has(k) || who.has(k) || v[k] > 1 || DROP.has(k)) return;
     const y = (k.length > 4 && pick(k, VERBS)) || ((PREP[p] || acct.has(p) || i === w.length - 1 && /\d/.test(p)) && pick(k, acct)) || (/^(from|to|with|for|kay|ni|lent|gave|paid|si)$/.test(p) && pick(k, who)); if (y) { x.k = y; x.fixed = true }
   }); return w;
 }
 /* ---- a sentence becomes words, and each reader below takes away the words it understood ---- */
+/* My own shortcuts (S.nick) for anything but an account: "jb" reads as "Jollibee", "hul" as "deposit". Accounts are in acctNames. */
+const mine = () => cached('mine', () => Object.entries(S.nick || {}).filter(([k, v]) => norm(k) && norm(v) && !S.accounts.some(a => norm(a.name) === norm(v))).map(([k, v]) => ({ k: norm(k).split(' '), v })).sort((a, b) => b.k.length - a.k.length));
+function expand(w) {
+  for (const s of mine()) for (let i = 0; i <= w.length - s.k.length; i++) if (!w[i].own && s.k.every((x, j) => w[i + j].k === x)) w.splice(i, s.k.length, { raw: s.v, k: norm(s.v), at: w[i].at, end: w[i + s.k.length - 1].end, own: true, fixed: true });
+  return w;
+}
+/* What Tell knows without being told: the shortest name of each account, and short words for what happened */
+const autoShort = () => cached('autoShort', () => { const all = acctNames(), own = new Set(Object.keys(S.nick || {}).map(norm)); return live().map(a => {
+  const f = norm(a.name), l = all.filter(([n, ids]) => ids.length === 1 && ids[0] === a.id && !own.has(n) && n.replace(/ /g, '').length < f.replace(/ /g, '').length).map(x => x[0]), w = f.replace(/(\p{L}{2,})bank\b/gu, '$1 bank').split(' ').filter(x => /^\p{L}/u.test(x)), c = f.replace(/ /g, ''), two = [w.map(x => x[0]).join(''), c[0] + c.slice(1).replace(/[^bcdfghjklmnpqrstvwxyz]/g, '').slice(0, 1)];
+  const s = [...l, ...two.filter(k => k.length > 1 && k.length < 4 && k !== f && !DROP.has(k) && !SHORT[k] && !own.has(k) && !all.some(x => x[0] === k) && shortAcct(k, 2) === same(f))].sort((a, b) => a.length - b.length)[0]; return s && f.replace(/ /g, '').length > 4 && [s, a.name];
+}).filter(Boolean) });
 function words(raw) {
   const w = []; for (const m of raw.matchAll(/[₱$#]?[\p{L}\p{N}ñÑ&'’/.,+*×%₱$]+/gu)) {
     const x = m[0].replace(/[.,]+$/, ''); if (!x) continue;
     w.push({ raw: x, k: /^[₱$]?[\d.,]+k?$|^\d[\d.,]*([+*×x]\d[\d.,]*)+$/i.test(x) ? x.toLowerCase() : norm(x), at: m.index, end: m.index + x.length });
   }
-  return mend(w.filter(x => x.k || /\d/.test(x.raw)));
+  return mend(expand(w.filter(x => x.k || /\d/.test(x.raw))));
 }
 const line = w => same(w.map(x => x.k).join(' '));
 function take(w, name) { // removes a run of words that reads as `name`; returns the word before it
@@ -95,7 +117,7 @@ function readDate(w) {
 const PREP = { used: 'from', by: 'from', from: 'from', via: 'from', using: 'from', with: 'from', thru: 'from', gamit: 'from', in: 'any', on: 'any', at: 'any', sa: 'any', to: 'to', into: 'to', papunta: 'to' };
 function readAccts(w) {
   const out = []; let k = ' ' + line(w) + ' ';
-  for (const [n, ids] of acctNames()) while (k.includes(' ' + n + ' ')) { const t = take(w, n); if (!t) break; const dir = PREP[t.before?.k] || ''; if (dir) { w.splice(t.at - 1, 1); if (/^(paid|pay|bayad|charged)$/.test(w[t.at - 2]?.k || '')) w.splice(t.at - 2, 1) } const had = out.find(o => o.id === ids[0]); if (!had) out.push({ id: ids[0], ids, dir, at: t.at, name: n }); else had.dir = had.dir || dir; k = ' ' + line(w) + ' ' }
+  for (const [n, ids] of acctNames()) while (k.includes(' ' + n + ' ')) { const t = take(w, n); if (!t) break; let dir = PREP[t.before?.k] || ''; if (!dir && /^(to|into|papunta)$/.test(w[t.at]?.k || '')) dir = 'before'; if (dir && dir !== 'before') { w.splice(t.at - 1, 1); if (/^(paid|pay|bayad|charged)$/.test(w[t.at - 2]?.k || '') && !acctNames().some(x => x[0] === w[t.at - 3]?.k + ' ' + w[t.at - 2].k)) w.splice(t.at - 2, 1) } if (dir === 'before') dir = 'from'; const had = out.find(o => o.id === ids[0]); if (!had) out.push({ id: ids[0], ids, dir, at: t.at, name: n }); else had.dir = had.dir || dir; k = ' ' + line(w) + ' ' }
   return out;
 }
 const known = () => cached('known', () => names().map(n => [same(norm(n)), n]).filter(x => x[0].length > 1).sort((a, b) => b[0].length - a[0].length));
@@ -113,6 +135,23 @@ function usualNote(type, typed) {
   const q = squash(typed), typo = q.length > 4 && !vocab()[k] ? l.filter(x => near(q, squash(x.note))) : []; return typo.length ? one(typo, 2) : one(l.filter(x => { const h = ' ' + same(norm(x.note)) + ' '; return !/ to /.test(h) && w.every(y => h.includes(' ' + y + ' ')) }), 3);
 }
 const oftenNote = (list, share = .5, min = 2) => { const n = {}; let k = 0; for (const t of list) if (t.note) { n[t.note] = (n[t.note] || 0) + 1; k++ } const b = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return b && b[1] >= min && b[1] >= share * k ? b[0] : '' };
+/* A transfer's note as I usually write it: for this account, or else the way I write it for others ("Top-up Maya" -> "Top-up Gotyme").
+   `k` is the sentence, where "deposit" or "top up" picks that wording; `own` are words of its own, matched to a note I already use. */
+const hasName = (note, name) => { const h = norm(note), l = [norm(name), norm(name).split(' ')[0]]; return l.find(x => x.length > 1 && (' ' + h + ' ').includes(' ' + x + ' ')) };
+const blank = (note, name) => { const x = name && hasName(note, name); return x ? note.replace(new RegExp(x.split(' ').join('[^\\p{L}\\p{N}]+'), 'iu'), '{}') : '' };
+const topOf = (list, min) => { const n = {}; for (const [x, w] of list) n[x] = (n[x] || 0) + w; const b = Object.entries(n).sort((a, b) => b[1] - a[1])[0]; return b && b[1] >= min ? b[0] : '' };
+const moveNotes = () => cached('moveNotes', () => recent(400).filter(t => t.type === 'transfer' && t.note).map(t => ({ note: t.note, acct: t.acct, to: t.to, w: t.date >= dstr(new Date(Date.now() - 120 * 864e5)) ? 2 : 1, p: blank(t.note, acct(t.to)?.name) })));
+function moveNote(from, to, k, own) {
+  const verb = / (deposit|deposited|hulog|naghulog) /.test(k) ? /deposit/i : / topup | top up /.test(k) ? /top.?up/i : null, all = moveNotes(), here = all.filter(x => x.to === to), said = l => verb && l.some(x => verb.test(x.note)) ? l.filter(x => verb.test(x.note)) : l;
+  if (own) { const q = norm(own).split(' '), l = all.filter(x => q.every(y => (' ' + norm(x.note) + ' ').includes(' ' + y + ' '))); return topOf((l.some(x => x.to === to) ? l.filter(x => x.to === to) : l).map(x => [x.note, x.w]), 3) }
+  const cash = acct(to)?.kind === 'Cash', n = topOf(said(here).map(x => [x.note, x.w * (x.acct === from ? 2 : 1)]), 1); if (n && !(verb && !verb.test(n) && !cash)) return n; if (cash || !acct(to)) return n;
+  const p = topOf(said(all.filter(x => x.p)).map(x => [x.p, x.w]), 3); return p && !(verb && !verb.test(p)) ? p.replace('{}', acct(to).name) : n;
+}
+/* With a person: what I write for them, or else for others ("Payment from Ana" -> "Payment from Ben"). A note that says what the sentence said comes first. */
+function whoNote(who, dir, said) {
+  const l = recent(400).filter(t => t.type === 'person' && t.dir === dir && t.note).map(t => ({ note: t.note, mine: t.person === who, p: blank(t.note, t.person) })), pick = l => topOf(l.filter(x => x.mine).map(x => [x.note, 1]), 2) || topOf(l.filter(x => x.p).map(x => [x.p, 1]), 3).replace('{}', who);
+  return said && pick(l.filter(x => said.test(x.note))) || pick(l);
+}
 const routes = () => cached('routes', () => { const o = {}; for (const e of Object.values(noteIndex().ix.expense)) { const m = e.note.match(/^(.+?)\s+-\s+(.+?)\s+to\s+(.+)$/i); if (m) o[norm(e.note)] = { ...e, ride: norm(m[1]), a: m[2], b: m[3] } } return Object.values(o).sort((x, y) => y.n - x.n) });
 const nick = s => Object.entries(S.nick || {}).find(([k]) => norm(k) === norm(s))?.[1] || s;
 const title = s => s.replace(/(^|\s)\p{L}/gu, c => c.toUpperCase());
@@ -167,8 +206,8 @@ function readEntry(raw, date, force) {
   let ac = ra; w = wr;
   const from = ac.find(a => a.dir === 'from'), to = ac.find(a => a.dir === 'to'), use = (a, f) => { c[f] = a.id; if (f === 'acct') c.said = true; if (a.ids.length > 1) { c.weak.push(f); c.pick = { f, ids: a.ids }; c.why.push(`“${a.name}” could be ${a.ids.length} accounts`) } else if (acct(a.id).archived) { c.weak.push(f); c.why.push(acct(a.id).name + ' is archived') } else c.why.push('you said ' + acct(a.id).name) };
   const best = (list, key, f, txt) => { const u = usual(list, key); if (!u) return false; c[f] = u.id; c.tops = u.top; c.why.push(`${acct(u.id).name} is ${u.share >= .6 && u.n > 1 ? 'your usual' : 'used most'} ${txt}`); if (u.share < .6 || u.n < 2) c.weak.push(f); return true };
-  const moves = recent().filter(t => t.type === 'transfer'), pairNote = () => { const n = {}; for (const t of moves) if (t.to === c.to && t.note) n[t.note] = (n[t.note] || 0) + (t.acct === c.acct ? 2 : 1); return Object.entries(n).sort((a, b) => b[1] - a[1])[0]?.[0] || '' };
-  const asMove = (a, b) => { c.type = 'transfer'; if (b) use(b, 'to'); if (a) use(a, 'acct'); else if (c.to) best(moves.filter(t => t.to === c.to), t => t.acct, 'acct', `for moving money to ${acct(c.to).name}`); if (fee) c.fee = fee.v; const own = noteOf(w.filter(x => !R.move.test(x.k) && !R.draw.test(x.k) && !/^(top|up|payment|funds|money|cash)$/.test(x.k)), raw); c.note = own || pairNote() || (R.draw.test(k) ? 'Withdraw Funds' : ''); return done() };
+  const moves = recent().filter(t => t.type === 'transfer'), pairNote = own => moveNote(c.acct, c.to, k, own);
+  const asMove = (a, b) => { c.type = 'transfer'; if (b) use(b, 'to'); if (a) use(a, 'acct'); else if (c.to) best(moves.filter(t => t.to === c.to), t => t.acct, 'acct', `for moving money to ${acct(c.to).name}`); if (fee) c.fee = fee.v; const own = noteOf(w.filter(x => !R.move.test(x.k) && !R.draw.test(x.k) && !/^(top|up|payment|funds|money|cash)$/.test(x.k)), raw); c.note = pairNote(own) || own || (R.draw.test(k) ? 'Withdraw Funds' : ''); if (!own) c.auto = { note: c.note, k }; return done() };
   const done = () => {
     const a = acct(c.acct); if (a && !c.curSaid && (a.cur || 'PHP') !== 'PHP') c.cur = a.cur; if (c.cur !== 'PHP') c.rate = rate(c.cur);
     if (c.plan) c.why.push(`planned payment “${c.planName}”`); return check(c);
@@ -189,7 +228,7 @@ function readEntry(raw, date, force) {
         if (from || to || ac[0]) use(from || to || ac[0], 'acct'); else if (dep) { c.acct = dep.acct; c.why.push(`your “${dep.name}” template`) } else if (!best(recent(240).filter(t => t.type === 'person' && t.person === who && t.dir === c.dir), t => t.acct, 'acct', `with ${who}`)) best(recent().filter(t => t.type === 'person' && t.dir === c.dir), t => t.acct, 'acct', 'for money with people');
         c.note = dep ? 'For deposit' : noteOf(w, raw) || (() => { // no words of its own: what I usually write with this person, or what the sentence said
           const said = back || / repaid /.test(k) ? ['Paid back', /paid back|bayad|repaid/i] : / (borrowed|borrow|hiram|humiram|umutang) /.test(k) || c.dir === 'in' && has(R.in) && / lent me | lend me /.test(k) ? [c.dir === 'in' ? 'Borrowed' : 'Lent', /borrow|hiram|utang|lent|loan/i] : / (lent|lend|pahiram|pinahiram|pautang) /.test(k) ? ['Lent', /lent|hiram|utang|loan/i] : null;
-          const n = oftenNote(recent(240).filter(t => t.type === 'person' && t.person === who && t.dir === c.dir && (!said || said[1].test(t.note)))); if (n) c.why.push('the note you usually write'); return n || said?.[0] || '';
+          const n = whoNote(who, c.dir, said?.[1]); c.auto = { note: n || said?.[0] || '', said: said?.[1] }; if (n) c.why.push('the note you usually write'); return n || said?.[0] || '';
         })(); c.why.push(c.dir === 'in' ? 'they gave you money' : 'you gave or paid for them');
         if (/ (gave|give|binigay|bigay|sent|send) /.test(k) && c.dir === 'out' && !type) { c.weak.push('kind'); c.gift = true } return done();
       }
@@ -199,10 +238,11 @@ function readEntry(raw, date, force) {
   if (type === 'transfer' || !type && !bought && !(has(R.income) && ac.length === 1 && !/ (transfer|transferred|moved|move|lipat) /.test(k))) { // between my own accounts
     const A0 = ac.find(a => a.at <= Math.min(...ac.map(x => x.at))), toWord = ac.length > 1 && (to || (from ? ac.find(a => a !== from) : ac.sort((a, b) => raw.toLowerCase().indexOf(a.name.split(' ')[0]) - raw.toLowerCase().indexOf(b.name.split(' ')[0]))[1])), left = noteOf(w.filter(x => !/^(payment|due|bill|statement)$/.test(x.k)), raw);
     if (has(R.draw) && to && acct(to.id)?.kind !== 'Cash') return asMove(ac.find(a => a !== to), to);
-    if (has(R.draw)) { const cash = cashId(), src = ac.find(a => a.id !== cash); c.to = cash; c.type = 'transfer'; if (src) use(src, 'acct'); else best(moves.filter(t => t.to === cash), t => t.acct, 'acct', 'for withdrawing cash'); c.note = pairNote() || 'Withdraw Funds'; if (fee) c.fee = fee.v; return done() }
+    if (has(R.draw)) { const cash = cashId(), src = ac.find(a => a.id !== cash); c.to = cash; c.type = 'transfer'; if (src) use(src, 'acct'); else best(moves.filter(t => t.to === cash), t => t.acct, 'acct', 'for withdrawing cash'); c.note = pairNote() || 'Withdraw Funds'; c.auto = { note: c.note, k }; if (fee) c.fee = fee.v; return done() }
     if (/^ (change|sukli)( (sa|to|in|coins?|barya))* $/.test(k) && coinId() && cashId() !== coinId()) { c.type = 'transfer'; c.acct = cashId(); c.to = coinId(); c.note = 'Change'; c.why.push('change goes to ' + acct(c.to).name); return done() }
     if (ac.length > 1 && (has(R.move) || type || (to && !left) || (!left && toWord)) && toWord) { const src = from && from !== toWord ? from : ac.find(a => a !== toWord); return asMove(src, toWord) }
     if (ac.length === 1 && !from && (has(R.move) || (/ (paid|pay|bayad|binayaran|payment) /.test(k) && isCard(acct(ac[0].id)) && !left) || (!left && /investment|savings|insurance/i.test(acct(ac[0].id).kind)))) return asMove(null, ac[0]);
+    if (ac.length === 1 && from && has(R.move) && / to \S{1,3} $/.test(' ' + line(w) + ' ')) { c.type = 'transfer'; use(from, 'acct'); return done() } // "transfer 100 bpi to xy": xy is asked for
     if (ac.length > 1 && !left && isCard(acct(ac[0].id))) return asMove(ac[1], ac[0]);
     if (type) { c.type = 'transfer'; if (ac[0]) use(ac[0], ac[0].dir === 'to' ? 'to' : 'acct'); return done() }
   }
@@ -315,8 +355,8 @@ function tellRead(text) {
 function lessonKey(raw) { let w = words(raw); readDate(w); const gone = new Set(); for (const a of amounts(w)) for (let i = a.i; i < a.i + a.len; i++) gone.add(w[i]); w = w.filter(x => !gone.has(x)); const a = readAccts(w); return { k: w.map(x => x.k).filter(x => !DROP.has(x)), named: a.length } }
 function learn(c) { // c.taught: the fields I changed by hand
   if (c.kind !== 'entry' || !c.taught?.length) return; const { k, named } = lessonKey(c.raw), key = k.join(' '); if (!k.length || key.length > 80) return; const set = {}, has = f => c.taught.includes(f);
-  if (has('type')) { set.type = c.type; if (c.type === 'person') { set.dir = c.dir; set.person = c.person } else if (c.cat && c.type !== 'transfer') set.cat = c.cat; if (c.type === 'transfer') { set.acct = c.acct; set.to = c.to } }
-  for (const f of ['cat', 'person', 'to', 'note']) if (has(f) && c[f]) set[f] = c[f]; if (has('acct') && !named) set.acct = c.acct; if (!Object.keys(set).length) return;
+  if (has('type')) { set.type = c.type; if (c.type === 'person') { set.dir = c.dir; set.person = c.person } else if (c.cat && c.type !== 'transfer') set.cat = c.cat; if (c.type === 'transfer' && !named) { set.acct = c.acct; set.to = c.to } }
+  for (const f of ['cat', 'person', 'to', 'note']) if (has(f) && c[f] && !(f === 'to' && (named || c.nickFor))) set[f] = c[f]; if (has('acct') && !named) set.acct = c.acct; if (!Object.keys(set).length) return;
   const all = { ...S.tellLearn, [key]: { set: { ...S.tellLearn?.[key]?.set, ...set }, n: (S.tellLearn?.[key]?.n || 0) + 1, at: Date.now() } }; S.tellLearn = Object.fromEntries(Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, 300)); saveS();
 }
 function recall(c, raw) {
@@ -328,6 +368,10 @@ function recall(c, raw) {
 }
 /* "using blue 50", and I pick Unionbank: "blue" becomes a nickname for it */
 function newNick(c) {
+  if (c.kind === 'entry' && c.type === 'transfer') { // "transfer 100 bpi to xy", and I pick Maya: "xy" is Maya
+    const w = words(c.raw), i = w.findIndex(x => /^(to|into)$/.test(x.k)), names = acctNames(), free = x => x && /^\p{L}{2,12}$/u.test(x.k) && !DROP.has(x.k) && !UNIT.test(x.k) && !R.move.test(x.k) && !names.some(n => n[0].split(' ').includes(x.k)) && !x.fixed;
+    for (const [f, x] of [['to', w[i + 1]], ['acct', w[i - 1]]]) if (i > 0 && c.taught?.includes(f) && acct(c[f]) && free(x)) { c.nickFor = c[f]; return x.k } return '';
+  }
   if (c.kind !== 'entry' || !c.taught?.includes('acct') || !acct(c.acct)) return ''; const w = words(c.raw); readDate(w); const gone = amounts(w).flatMap(a => w.slice(a.i, a.i + a.len)); if (readAccts([...w]).length) return '';
   const i = w.findIndex(x => /^(using|via|gamit|thru)$/.test(x.k)); if (i < 0) return ''; const l = []; for (const x of w.slice(i + 1)) { if (gone.includes(x)) break; if (/^(my|the|a|ang|yung|account|card)$/.test(x.k)) continue; if (PREP[x.k] || DROP.has(x.k)) break; l.push(x.k) }
   const n = l.join(' '); return l.length && l.length < 3 && n.length > 1 && !/\d/.test(n) && !RIDES[n] ? n : '';

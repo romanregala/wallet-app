@@ -1,10 +1,23 @@
 {
-  "code": 23,
-  "name": "1.23",
-  "news": "The icons in the bottom bar and at the top each have their own soft color. More opens as a floating panel with colored tiles, showing your budgets, debts and this month’s spending at a glance. In 1.22: In Tell, the full form now has a way back to your card: use the arrow at the top or your phone’s back button. What you change in the full form stays on the card when you go back. In 1.21: Tell understands full sentences better, such as “borrowed 50 from Ana and deposit to BPI, bought ice cream 50 using cash”, also with small typos. Tell also reads shortcuts, such as “tf 500 bpi to gcash” or “wb” for Wallet - Bills, and small grammar mistakes. Tell fills in the note you usually write, from your past records. Tell learns: correct a card before saving, and it remembers next time. See or remove what it learned in Settings, Tell. What it learned syncs through your Google Drive to your other devices.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-23.apk",
-  "sha256": "d95fe54d4c1ecf85e4eddad47c2292cb60f2ff2d58d3005893a5c28a51ec5274",
+  "code": 24,
+  "name": "1.24",
+  "news": "Tell writes notes the way you usually do, such as “Top-up Maribank” for transfers and “Payment from Ana” for people. Transfers in Tell have a Swap button, for when From and To are the wrong way around. Tell understands short account names in transfers, such as “transfer 100 gt to mb” for Gotyme to Maribank. Add your own shortcuts in Settings, Tell, such as “jb” for Jollibee. They also work for people, places and accounts. The same page lists the shortcuts Tell already knows. Choose the account for a short name Tell doesn’t know, and it remembers that name. In 1.23: The icons in the bottom bar and at the top each have their own soft color. More opens as a floating panel with colored tiles, showing your budgets, debts and this month’s spending at a glance. In 1.22: In Tell, the full form now has a way back to your card: use the arrow at the top or your phone’s back button. What you change in the full form stays on the card when you go back.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-24.apk",
+  "sha256": "3c7fd7bd18484b3a88b78459fbd0e07cdfa4ab941b02fb10cefeba288de999e3",
   "log": [
+    {
+      "code": 24,
+      "name": "1.24",
+      "date": "2026-12-29",
+      "news": [
+        "Tell writes notes the way you usually do, such as “Top-up Maribank” for transfers and “Payment from Ana” for people",
+        "Transfers in Tell have a Swap button, for when From and To are the wrong way around",
+        "Tell understands short account names in transfers, such as “transfer 100 gt to mb” for Gotyme to Maribank",
+        "Add your own shortcuts in Settings, Tell, such as “jb” for Jollibee. They also work for people, places and accounts",
+        "The same page lists the shortcuts Tell already knows",
+        "Choose the account for a short name Tell doesn’t know, and it remembers that name"
+      ]
+    },
     {
       "code": 23,
       "name": "1.23",
