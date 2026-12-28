@@ -1,10 +1,18 @@
 {
-  "code": 11,
-  "name": "1.11",
-  "news": "Amounts stay shown when you come back from the camera or from choosing a photo. In 1.10: More room to scroll at the bottom of every page. Pages no longer show through behind the clock and battery. In 1.9: Scanning reads the shop’s name from the top of the receipt. Upside-down and sideways receipts are read and turned the right way up. Crop and rotate opens right after you take a photo.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-11.apk",
-  "sha256": "3a7568c02bed7b72514b7ecc82697ff6f6c0050e4e44d617e726589e6e99e460",
+  "code": 12,
+  "name": "1.12",
+  "news": "Windows and popups slide and fade away when you close them, also with the back button. In 1.11: Amounts stay shown when you come back from the camera or from choosing a photo. In 1.10: More room to scroll at the bottom of every page. Pages no longer show through behind the clock and battery.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-12.apk",
+  "sha256": "a48034384cb9634d7960447a075002d587cd60e4d13df620c15b780e82317231",
   "log": [
+    {
+      "code": 12,
+      "name": "1.12",
+      "date": "2026-12-28",
+      "news": [
+        "Windows and popups slide and fade away when you close them, also with the back button"
+      ]
+    },
     {
       "code": 11,
       "name": "1.11",
