@@ -1,7 +1,69 @@
 {
-  "code": 6,
-  "name": "1.6",
-  "news": "Scan up to 5 receipts and check each before saving. The + button now opens a tidy panel.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-6.apk",
-  "sha256": "5828b7719cbe8ee80f043f1deaedd803efad5bde97e98c281bbd4e8491d48efc"
+  "code": 7,
+  "name": "1.7",
+  "news": "App updates lists everything that changed since your version. The message about a new version has a button that opens App updates.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-7.apk",
+  "sha256": "316ede682f4a40526afa271aeaa0e985c4f135fedbe27888960099a2106115cd",
+  "log": [
+    {
+      "code": 7,
+      "name": "1.7",
+      "date": "2026-12-28",
+      "news": [
+        "App updates lists everything that changed since your version",
+        "The message about a new version has a button that opens App updates"
+      ]
+    },
+    {
+      "code": 6,
+      "name": "1.6",
+      "date": "2026-12-28",
+      "news": [
+        "Scan up to 5 receipts and check each one before it’s saved",
+        "The + button opens a tidy panel instead of a long list"
+      ]
+    },
+    {
+      "code": 5,
+      "name": "1.5",
+      "date": "2026-12-28",
+      "news": [
+        "Clear notifications in the bell: one, a group or all",
+        "Cleared ones stay in a list for 60 days"
+      ]
+    },
+    {
+      "code": 4,
+      "name": "1.4",
+      "date": "2026-12-28",
+      "news": [
+        "Your phone notifies you when a new version is ready",
+        "You choose how often it checks, or turn it off"
+      ]
+    },
+    {
+      "code": 3,
+      "name": "1.3",
+      "date": "2026-12-28",
+      "news": [
+        "Kind, currency and other lists open in Wallet’s own popup, with pictures"
+      ]
+    },
+    {
+      "code": 2,
+      "name": "1.2",
+      "date": "2026-12-28",
+      "news": [
+        "Find a bank’s icon by its name, or upload your own image"
+      ]
+    },
+    {
+      "code": 1,
+      "name": "1.1",
+      "date": "2026-12-28",
+      "news": [
+        "The first Android version: works offline, syncs to your Google Drive, and has a fingerprint and PIN lock, reminders and in-app updates"
+      ]
+    }
+  ]
 }
