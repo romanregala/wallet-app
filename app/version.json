@@ -1,10 +1,22 @@
 {
-  "code": 24,
-  "name": "1.24",
-  "news": "Tell writes notes the way you usually do, such as “Top-up Maribank” for transfers and “Payment from Ana” for people. Transfers in Tell have a Swap button, for when From and To are the wrong way around. Tell understands short account names in transfers, such as “transfer 100 gt to mb” for Gotyme to Maribank. Add your own shortcuts in Settings, Tell, such as “jb” for Jollibee. They also work for people, places and accounts. The same page lists the shortcuts Tell already knows. Choose the account for a short name Tell doesn’t know, and it remembers that name. In 1.23: The icons in the bottom bar and at the top each have their own soft color. More opens as a floating panel with colored tiles, showing your budgets, debts and this month’s spending at a glance. In 1.22: In Tell, the full form now has a way back to your card: use the arrow at the top or your phone’s back button. What you change in the full form stays on the card when you go back.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-24.apk",
-  "sha256": "3c7fd7bd18484b3a88b78459fbd0e07cdfa4ab941b02fb10cefeba288de999e3",
+  "code": 25,
+  "name": "1.25",
+  "news": "App updates has a new look: a clear status at the top, a download bar that shows how far it is, and more space. Choose what shows on Home: drag to change the order, and show or hide the Tell box. Earlier versions in App updates no longer disappears, not even offline or while a new version is waiting. It also stays open until you close it. The same list is now in the computer version, under This app. In 1.24: Tell writes notes the way you usually do, such as “Top-up Maribank” for transfers and “Payment from Ana” for people. Transfers in Tell have a Swap button, for when From and To are the wrong way around. Tell understands short account names in transfers, such as “transfer 100 gt to mb” for Gotyme to Maribank. Add your own shortcuts in Settings, Tell, such as “jb” for Jollibee. They also work for people, places and accounts. The same page lists the shortcuts Tell already knows. Choose the account for a short name Tell doesn’t know, and it remembers that name. In 1.23: The icons in the bottom bar and at the top each have their own soft color. More opens as a floating panel with colored tiles, showing your budgets, debts and this month’s spending at a glance.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-25.apk",
+  "sha256": "c45b178d534b43e477bdeff90be185ebdccbe820ade7d20400af1dec36cf7b58",
   "log": [
+    {
+      "code": 25,
+      "name": "1.25",
+      "date": "2026-12-29",
+      "news": [
+        "App updates has a new look: a clear status at the top, a download bar that shows how far it is, and more space",
+        "Choose what shows on Home: drag to change the order, and show or hide the Tell box",
+        "Earlier versions in App updates no longer disappears, not even offline or while a new version is waiting",
+        "It also stays open until you close it",
+        "The same list is now in the computer version, under This app"
+      ]
+    },
     {
       "code": 24,
       "name": "1.24",

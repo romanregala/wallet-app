@@ -59,6 +59,9 @@ function saveOrder(ids) { // the group's accounts trade places among themselves;
     if (next.join() === now.join()) return render();
     S.kindOrder = next; packSide = {}; packHold = ''; return saveS();
   }
+  if (ids[0]?.startsWith('home:')) { // the window stays as it is, so the list doesn't jump
+    const l = ids.map(x => x.slice(5)), at = id => $(`[data-row="${id}"]`); at(ids[0]).parentElement.append(...ids.map(at)); if (l.join() === homeOrder().join()) return; S.home = { off: [], ...S.home, order: l }; saveS(); return render();
+  }
   if (ids[0]?.startsWith('tpl:')) { S.templates.sort((a, b) => ids.indexOf('tpl:' + a.id) - ids.indexOf('tpl:' + b.id)); saveS(); return tplList() }
   if (ids.some(id => !acct(id))) return render();
   const set = new Set(ids), q = ids.map(acct), next = S.accounts.map(a => set.has(a.id) ? q.shift() : a);

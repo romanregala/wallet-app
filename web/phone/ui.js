@@ -93,20 +93,34 @@ async function remSet(k, v) { const r = RM(); if (k === 'on' && v && (await PH.L
 PH.LocalNotifications?.addListener('localNotificationActionPerformed', () => { const w = setInterval(() => { if (ready) { clearInterval(w); if (!$('#sheet').hidden) return; go('planned') } }, 100) });
 
 /* ---- Updates ---- */
-const FEED = 'https://raw.githubusercontent.com/romanregala/wallet-app/main/app/version.json'; let me = { code: 0, name: '' }, next = null, upMsg = '', upAt = 0, news = { hours: 3, allowed: true };
+const FEED = 'https://raw.githubusercontent.com/romanregala/wallet-app/main/app/version.json'; let me = { code: 0, name: '' }, next = null, upMsg = '', upOk = false, upLooking = false, upAt = 0, news = { hours: 3, allowed: true };
 const EVERY = [[1, 'Every hour'], [3, 'Every 3 hours'], [12, 'Every 12 hours'], [24, 'Once a day'], [168, 'Once a week'], [0, 'Off']];
-let log = []; // every version and what it brought, newest first: [{ code, name, date, news: [..] }]
 const verHtml = v => `<div class="ver"><b>Version ${esc(v.name)}</b>${v.date ? `<span class="small mut">${esc(fdate(v.date))}</span>` : ''}<ul>${v.news.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
-function upPart() { // what the update brings on top of the version that is installed
-  const ahead = next ? log.filter(v => v.code > me.code && v.code <= next.code) : [], had = log.filter(v => v.code <= me.code), mine = had.find(v => v.code === me.code);
-  const older = had.filter(v => v !== mine), past = older.length ? `<details class="sec"><summary class="small mut">Earlier versions<span class="chev">${icon('chev')}</span></summary>${older.map(verHtml).join('')}</details>` : '';
-  if (!next) return `<button type="button" class="b" data-a="upCheck">Check for update</button>${mine ? `<h3>In your version</h3>${verHtml(mine)}` : ''}${past}`;
-  return `<p class="note"><b>Version ${esc(next.name)} is ready</b>${ahead.length > 1 ? `<br>It includes ${ahead.length} versions that came after yours.` : ahead.length ? '' : `<br>${esc(next.news)}`}</p><button type="button" class="b p" data-a="upGo">Update now</button>${ahead.length ? `<h3>New since your version</h3>${ahead.map(verHtml).join('')}` : ''}`;
+/* The versions before this one. It redraws now and then (syncing does that), so an open list stays open. */
+let pastOpen = false; document.addEventListener('toggle', e => { if (e.target.matches?.('[data-past]')) pastOpen = e.target.open }, true);
+const pastPart = l => l.length ? `<details class="sec" data-past${pastOpen ? ' open' : ''}><summary class="small mut">Earlier versions<span class="chev">${icon('chev')}</span></summary>${l.map(verHtml).join('')}</details>` : '';
+/* The top of App updates: one clear state at a time. `load` is the download: how far it is, and whether Android was asked to install it. */
+let upLoad = null;
+const upHero = (look, pic, title, sub, more = '') => `<div class="uph ${look}"><span class="upi">${icon(pic)}</span><div class="upt" role="status"><b id="upT">${title}</b><span id="upS">${sub}</span></div>${more}</div>`;
+const upBar = () => `<div class="upb" role="progressbar" aria-label="Download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${upLoad.pct}"><i style="width:${upLoad.pct}%"></i></div>`;
+function upTop() {
+  const you = `You have version ${esc(me.name)}`, go = t => `<button type="button" class="b p" data-a="upGo">${t}</button>`, look = `<button type="button" class="b" data-a="upCheck">${upLooking ? 'Checking…' : upMsg ? 'Try again' : 'Check for update'}</button>`;
+  if (upLoad?.done) return upHero('good', 'check', `Version ${esc(next?.name || '')} is downloaded`, 'Android now asks you to install it. Wallet closes for a moment, and your records stay.', upBar() + go('Didn’t see it? Try again'));
+  if (upLoad) return upHero('go', 'down', `Downloading version ${esc(next?.name || '')}`, `${upLoad.pct}% done. Keep Wallet open.`, upBar());
+  if (upMsg) return upHero('bad', 'warn', next ? 'The update didn’t work' : 'Couldn’t check', esc(upMsg), next ? go('Try again') : look);
+  if (next) { const n = log.filter(v => v.code > me.code && v.code <= next.code).length; return upHero('go', 'down', `Version ${esc(next.name)} is ready`, you + (n > 1 ? `. This brings ${n} newer versions.` : ''), go('Update now')) }
+  return upHero(upOk ? 'good' : '', upOk ? 'check' : 'phoneI', upOk ? 'You’re up to date' : `Wallet ${esc(me.name)}`, upOk ? `Version ${esc(me.name)} is the newest` : 'Installed on this phone', look);
 }
-const appPart = () => `<div class="panel"><h2>App updates</h2><p class="small mut" style="margin:4px 0 12px">You have version ${esc(me.name)}.</p>${upPart()}<p class="small mut" id="upMsg" role="status" style="margin:12px 0">${esc(upMsg)}</p><label>Check by itself and notify me<select data-ph="upNews">${EVERY.map(([v, t]) => `<option value="${v}"${news.hours === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${news.hours && !news.allowed ? '<p class="note">Notifications are off for Wallet, so it can’t tell you. <button type="button" class="lnk" data-a="upAllow">Allow them</button></p>' : ''}<p class="small mut">${news.hours ? 'Also while Wallet is closed. Your phone picks the exact time, and it needs internet.' : 'Wallet still checks when you open it.'}</p></div>`;
+function upPart() { // what the update brings on top of the version that is installed
+  const ahead = next ? log.filter(v => v.code > me.code && v.code <= next.code) : [], had = log.filter(v => v.code <= me.code), mine = had.find(v => v.code === me.code), past = pastPart(next ? had : had.filter(v => v !== mine));
+  const news = next ? (ahead.length ? `<h2>New since your version</h2>${ahead.map(verHtml).join('')}` : `<h2>What’s new</h2><p>${esc(next.news)}</p>`) : mine ? `<h2>In your version</h2>${verHtml(mine)}` : ''; return news || past ? `<div class="panel upn">${news}${past}</div>` : '';
+}
+const appPart = () => `<div class="panel">${upTop()}</div>${upPart()}<div class="panel"><h2>New version alerts</h2><label style="margin-top:12px">Check by itself and notify me<select data-ph="upNews">${EVERY.map(([v, t]) => `<option value="${v}"${news.hours === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>${news.hours && !news.allowed ? '<p class="note">Notifications are off for Wallet, so it can’t tell you. <button type="button" class="lnk" data-a="upAllow">Allow them</button></p>' : ''}<p class="small mut">${news.hours ? 'Also while Wallet is closed. Your phone picks the exact time, and it needs internet.' : 'Wallet still checks when you open it.'}</p></div>`;
 const readLog = l => (Array.isArray(l) ? l : []).filter(v => v?.code > 0 && Array.isArray(v.news)).map(v => ({ code: v.code, name: String(v.name), date: /^\d{4}-\d\d-\d\d$/.test(v.date) ? v.date : '', news: v.news.map(String) })).sort((a, b) => b.code - a.code);
+/* Every version and what it brought, newest first. This copy of Wallet knows its own; the download page adds the newer ones. */
+const mixLog = l => { const m = new Map(readLog(WALLET_VERSIONS).map(v => [v.code, v])); for (const v of readLog(l)) m.set(v.code, v); return [...m.values()].sort((a, b) => b.code - a.code) }; let log = mixLog();
 async function upCheck(asked) {
-  upMsg = ''; upAt = Date.now(); const had = next?.code; try { const r = await fetch(FEED + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; const v = await r.json(); log = readLog(v.log); next = v.code > me.code ? v : null; if (!next && asked) upMsg = 'You have the newest version.' } catch (e) { if (asked) upMsg = 'Couldn’t reach the download page. Check your connection.' }
+  if (upLoad && !upLoad.done) return; upLoad = null; upMsg = ''; upAt = Date.now(); if (asked) { upLooking = true; if (tab === 'settings') render() } const had = next?.code; try { const r = await fetch(FEED + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0; const v = await r.json(); log = mixLog(v.log); next = v.code > me.code ? v : null; upOk = !next } catch (e) { if (asked) { upOk = false; upMsg = 'Wallet couldn’t reach the download page. Check your connection.' } } upLooking = false;
   if (next && !asked && next.code !== had) upTell(); if (tab === 'settings') render();
 }
 /* the message with a button that leads here. Behind the lock nobody would see it, so it waits for that. */
@@ -118,7 +132,8 @@ function toApp() {
 }
 async function upGo(d, b) {
   if (!(await PH.Wallet.canInstall()).yes) return sure('Allow updates?', 'Android asks once whether Wallet may install its own updates. Turn it on, come back, and tap Update now again.', 'Open the setting', () => { Phone.trip(); PH.Wallet.openInstallSetting() }, 'Not now');
-  b.disabled = true; try { await dayCopy(); await PH.Wallet.update({ url: next.url, sha256: next.sha256 }) } catch (e) { upMsg = e.message; render() } if (b.isConnected) b.disabled = false;
+  if (upLoad && !upLoad.done || !next) return; upLoad = { pct: 0 }; upMsg = ''; render(); scrollTo({ top: 0, behavior: 'smooth' });
+  try { await dayCopy(); await PH.Wallet.update({ url: next.url, sha256: next.sha256 }); upLoad = { pct: 100, done: true } } catch (e) { upLoad = null; upMsg = /damaged|failed \(/i.test(e.message) ? e.message : 'The download stopped. Check your connection.' } if (tab === 'settings') render();
 }
 Object.assign(ACT, { upCheck: () => upCheck(true), upGo });
 async function upNews(hours) { // from Settings, and once by itself when Wallet first has this
@@ -128,7 +143,7 @@ async function upNews(hours) { // from Settings, and once by itself when Wallet 
 ACT.upAllow = () => upNews(news.hours);
 async function openPage() { const { page } = await PH.Wallet.openedPage(); if (page === 'planned' && $('#sheet').hidden) return go('planned'); if (page !== 'app') return; toApp(); upCheck(false) } // a tapped notification
 PH.Wallet?.addListener('openPage', () => { if (ready) openPage() });
-PH.Wallet?.addListener('updateProgress', p => { const e = $('#upMsg'); if (e) e.textContent = p.percent < 100 ? `Downloading ${p.percent}%` : 'Downloaded. Android will ask you to confirm.' });
+PH.Wallet?.addListener('updateProgress', p => { if (!upLoad || upLoad.done) return; upLoad.pct = p.percent; const b = $('.upb'); if (!b) return; b.setAttribute('aria-valuenow', p.percent); b.firstChild.style.width = p.percent + '%'; $('#upS').textContent = p.percent < 100 ? `${p.percent}% done. Keep Wallet open.` : 'Checking the download…' });
 
 /* ---- in Settings ---- */
 SETS.push([native ? 'This phone' : 'This computer', [

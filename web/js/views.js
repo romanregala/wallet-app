@@ -12,7 +12,7 @@ const balTxt = a => money(isCard(a) ? Math.abs(balances()[a.id]) : balances()[a.
 const cardTxt = a => { const c = cardInfo(a); return balances()[a.id] > .5 ? 'Paid ahead' : c.owed < .5 ? 'Nothing owed' : c.due > .5 ? `Due ${fdate(c.dueDate, { month: 'short', day: 'numeric' })}${c.left < 0 ? ', late' : ''}` : c.dueDate ? 'Statement paid' : 'You owe' };
 const acctRow = a => V.ord ? `<div class="line" data-row="${esc(a.id)}">${acctIc(a)}<span><span class="t">${esc(a.name)}</span></span><button type="button" class="grip" aria-label="Move ${esc(a.name)}. Drag, or use the up and down arrow keys">${icon('grip')}</button></div>` : `<button class="line" data-a="acct" data-id="${esc(a.id)}">${acctIc(a)}<span><span class="t">${esc(a.name)}</span>${a.excl ? '<span class="small mut">Not in statistics</span>' : ''}${isCard(a) && !a.archived ? `<span class="small mut">${esc(cardTxt(a))}</span>` : ''}</span><b class="num${a.archived || a.excl ? ' mut' : isCard(a) && balances()[a.id] < -.5 ? ' out' : ''}">${balTxt(a)}</b></button>`;
 const acctTile = a => `<button class="tile${a.archived ? ' gone' : noNet(a) ? ' nonet' : ''}"${noNet(a) ? ' title="Not counted in net"' : ''} style="--c:${esc(colorOf(a))}" data-a="acct" data-id="${esc(a.id)}"><span class="tn">${badge(a)}<span>${esc(a.name)}</span></span><b class="num">${balTxt(a)}</b>${isCard(a) && !a.archived ? `<small>${esc(cardTxt(a))}</small>` : a.excl ? '<small>Not in statistics</small>' : ''}</button>`;
-const HOME = { accounts: 'Accounts', month: 'This month', due: 'Pay soon', budgets: 'Budgets to watch', people: 'Debts', recent: 'Latest records' };
+const HOME = { accounts: 'Accounts', tell: '✨ Tell', month: 'This month', due: 'Pay soon', budgets: 'Budgets to watch', people: 'Debts', recent: 'Latest records' };
 /* Home shows every account in use. Tapping one selects it: the top box, the lists below and the + button then follow that account. */
 let homeSel = '';
 const selAcct = () => { const a = tab === 'home' && !S.home?.off?.includes('accounts') && homeSel && acct(homeSel); return a && !a.archived ? a : null };
@@ -26,7 +26,7 @@ const selBox = a => { const l = due(30).filter(p => touches(p, a.id)), n = l.len
   return `<div class="panel net selb" style="--c:${esc(colorOf(a))}"><div class="row">${badge(a)}<b>${esc(a.name)}</b>${v < -.5 ? '<span class="tag">You owe</span>' : ''}</div><span class="big num">${twoTxt(a)?.php || balTxt(a)}</span><span class="gross">${twoTxt(a) ? twoTxt(a).own : manyTip() ? manyTip() : n ? `${n} planned payment${n > 1 ? 's' : ''} in the next 30 days` : 'Nothing planned in the next 30 days'}</span><div class="selr"><button class="b s" data-a="acctRecs" data-id="${esc(a.id)}">Records</button><button class="b s" data-a="acct" data-id="${esc(a.id)}">Details</button><button class="b s" data-a="pickAcct">Select all</button></div>${flowBox([a])}</div>` };
 /* the month or year in one sentence */
 const ch0 = (f, pf, yr, sel, pk, cut) => { const d = f.o - pf.o, n = yr ? sel : mName(sel, { month: 'long' }); return !f.o ? `No spending in ${n} yet.` : `You spent <b class="num">${roundly(f.o)}</b> in ${n}${pf.o ? `, <b class="${d > 0 ? 'out' : 'in'}">${roundly(Math.abs(d))} ${d > 0 ? 'more' : 'less'}</b> than ${yr ? pk : mName(pk, { month: 'long' })}${cut.endsWith('31') ? '' : ' by the same date'}` : ''}.` };
-const homeOrder = () => { const o = ['accounts', 'due', ...(S.home?.order || []).filter(k => HOME[k] && k !== 'accounts' && k !== 'due')]; return [...o, ...Object.keys(HOME).filter(k => !o.includes(k))] };
+const homeOrder = () => { const s = (S.home?.order || []).filter((k, i, l) => HOME[k] && l.indexOf(k) === i), top = ['accounts', 'due', 'tell'], o = s.includes('tell') ? s : [...top, ...s.filter(k => !top.includes(k))]; return [...o, ...Object.keys(HOME).filter(k => !o.includes(k))] }; // an order saved before 1.25 has no Tell, and those three were always on top
 const head = (t, go, txt = 'See all') => `<div class="row"><h2>${t}</h2><span class="sp"></span>${go ? `<button class="lnk" data-go="${go}">${txt}</button>` : ''}</div>`;
 
 function txRow(t, dated) { // dated: also says when, for lists that aren't split by day
@@ -51,15 +51,20 @@ function payRow(p) {
 const initials = n => n.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 const personRow = p => `<button class="line" data-a="person" data-id="${esc(p.name)}"><span class="av">${esc(initials(p.name))}</span><span><span class="t">${esc(p.name)}</span><span class="small mut">${Math.abs(p.bal) < .5 ? 'Settled' : p.bal > 0 ? 'Owes you' : 'You’re holding'}</span></span>${Math.abs(p.bal) < .5 ? '' : `<b class="num ${p.bal > 0 ? 'in' : 'out'}">${money(Math.abs(p.bal))}</b>`}</button>`;
 
+/* What shows on Home, in my own order. Accounts, Pay soon and Tell are full width; the boxes between them flow in columns. */
+const tellBox = () => `<form class="tell" id="tell"><input id="tellIn" maxlength="600" autocomplete="off" aria-label="Tell what happened" placeholder="Add a record, e.g. lunch 150"><button class="b p">✨ Tell</button></form>`;
+function homeParts(shown, a, part) {
+  let h = '', run = ''; const flush = () => { if (run) h += `<div class="flow">${run}</div>`; run = '' }, wide = { accounts: () => homeGrid(a), tell: tellBox, ...(a ? {} : { due: soonBox }) };
+  for (const k of shown) if (wide[k]) { flush(); h += wide[k]() } else { const x = part[k](a); if (x) run += `<section class="panel">${x}</section>` }
+  flush(); return h;
+}
 const VIEW = {
   home() {
     if (V.ord) return homeSort();
-    const t = worth(), [whole, cents] = money(t.net).split('.'), part = { ...this.parts }, a = selMany() || selAcct(), shown = homeOrder().filter(k => !S.home?.off?.includes(k)), all = shown.includes('accounts');
+    const t = worth(), [whole, cents] = money(t.net).split('.'), part = { ...this.parts }, a = selMany() || selAcct(), shown = homeOrder().filter(k => !S.home?.off?.includes(k));
     return `${tripBanner()}
     ${a ? a.ids ? manyBox(a) : selBox(a) : `<button class="panel net nb hnet" data-a="worth"><span class="row"><span class="mut">Total balance</span><span class="tag netg">Net</span><span class="sp"></span><span class="chev">${icon('chev')}</span></span><span class="big num">${whole}${cents ? `<small>.${cents}</small>` : ''}</span><span class="gross">Gross <b class="num">${money(t.gross)}</b></span><span class="three"><span>Liquid<b class="num">${money(t.day)}</b></span>${t.save ? `<span>Savings<b class="num">${money(t.save)}</b></span>` : ''}<span>Cards<b class="num${t.card < -.5 ? ' out' : ''}">${money(t.card)}</b></span></span></button>`}
-    ${a ? '' : safeBox() + earnBox()}${all ? homeGrid(a) : ''}${!a && shown.includes('due') ? soonBox() : ''}
-    <form class="tell" id="tell"><input id="tellIn" maxlength="600" autocomplete="off" aria-label="Tell what happened" placeholder="Add a record, e.g. lunch 150"><button class="b p">✨ Tell</button></form>
-    <div class="flow">${shown.filter(k => k !== 'accounts' && (a || k !== 'due')).map(k => part[k](a)).filter(Boolean).map(h => `<section class="panel">${h}</section>`).join('')}</div>
+    ${a ? '' : safeBox() + earnBox()}${homeParts(shown, a, part)}
     <button class="lnk" data-a="homeEdit">Choose what shows on Home</button>`;
   },
   parts: {
