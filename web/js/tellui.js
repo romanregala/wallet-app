@@ -27,7 +27,7 @@ function cardHtml(c, i) {
   const head = t === 'person' ? (c.dir === 'in' ? 'From ' : 'For ') + (c.person || '?') : t === 'transfer' ? `${a?.name || '?'} to ${acct(c.to)?.name || '?'}` : c.note || c.cat || 'Record', sub = [t === 'person' || t === 'transfer' ? c.note : c.cat, t === 'transfer' ? '' : a?.name, c.date === today() ? 'Today' : fdate(c.date, { weekday: 'short', month: 'short', day: 'numeric' }), c.w && WITHS.find(x => x[0] === c.w)?.[1], ...c.labels].filter(Boolean).join(' · ');
   const theirs = c.split.reduce((s, x) => s + (+x.amt || 0), 0), tops = c.pick?.f === 'acct' ? c.pick.ids : c.tops;
   let h = `<div class="panel card"><div class="row"><span style="flex:none">${ic}</span><span class="hd"><span class="t">${esc(head)}</span><span class="small mut">${esc(sub)}</span></span><b class="num amt2 ${t === 'income' || t === 'person' && c.dir === 'in' ? 'in' : t === 'transfer' ? 'mv' : 'out'}">${calc(c.amt) > 0 ? exact(calc(c.amt), c.cur) : '?'}</b></div>`;
-  if (c.split.length) h += `<p class="small">${c.split.map(x => `${esc(x.who)} owes you ${money(+x.amt || 0)}`).join(', ')}. Your share: <b>${money((calc(c.amt) || 0) - theirs)}</b></p>`; if (tellChg(c)) { const v = tellChg(c), k = coinPart(v); h += `<p class="small">Paid ${money(c.paid)}. Change ${money(v)}: ${[v - k > 0 ? `${money(r2(v - k))} stays in bills` : '', k ? `${money(k)} goes to coins` : ''].filter(Boolean).join(', ')}.</p>` } if (+c.fee > 0) h += `<p class="small">Plus a fee of ${money(+c.fee)}</p>`;
+  if (c.split.length) h += `<p class="small">${c.split.map(x => `${esc(x.who)} owes you ${money(+x.amt || 0)}`).join(', ')}. Your share: <b>${money((calc(c.amt) || 0) - theirs)}</b></p>`; if (paysCash(c) && calc(c.coins || '') > 0) h += `<p class="small">${money(calc(c.coins))} of it paid in coins.</p>`; if (c.debt || c.pass || c.from || c.asTpl) h += '<p class="small mut">Your other choices from the full form are kept.</p>'; if (tellChg(c)) { const v = tellChg(c), k = c.chg === undefined ? coinPart(v) : calc(c.chg || '') || 0; h += `<p class="small">Paid ${money(c.paid)}. Change ${money(v)}: ${[v - k > 0 ? `${money(r2(v - k))} stays in bills` : '', k ? `${money(k)} goes to coins` : ''].filter(Boolean).join(', ')}.</p>` } if (+c.fee > 0) h += `<p class="small">Plus a fee of ${money(+c.fee)}</p>`;
   if (c.gift) h += `<div class="chips sec">${chip('gift', 'loan', 'They’ll return it', t === 'person')}${chip('gift', 'gift', 'It’s a gift', c.cat === 'Gifts & giving')}${chip('gift', 'support', 'Family support', c.cat === 'Family support')}</div>`;
   if (c.miss.length) h += `<p class="warnt small"><b>${c.miss.map(m => LACK[m]).join(' ')}</b></p>`;
   if (c.miss.includes('amt') && c.usualAmt) h += `<div class="chips sec">${chip('amt', c.usualAmt, 'Usual ' + money(c.usualAmt))}</div>`;
@@ -88,6 +88,7 @@ async function askEntries(me, byHand) { // the offline cards stay on screen unti
 /* A card changed by hand is trusted for that field. */
 function setCard(c, k, v) {
   const all = c.taught || []; if (c.kind === 'entry' && !['amt', 'date', 'kind'].includes(k)) c.taught = [...new Set([...all, k === 'gift' ? 'type' : k])];
+  if (['amt', 'acct', 'type'].includes(k)) for (const x of ['pay', 'payN', 'mix', 'coins', 'chg']) delete c[x];
   if (k === 'kind') { const n = v === 'entry' ? readEntry(c.raw) : readAct(v, c.raw); for (const x in c) delete c[x]; Object.assign(c, n, { open: 1 }); return }
   if (k === 'gift') { if (v === 'loan') { c.type = 'person'; c.dir = 'out' } else { c.type = 'expense'; c.cat = v === 'gift' ? 'Gifts & giving' : 'Family support'; if (!S.cats.expense.includes(c.cat)) c.cat = ''; c.note = c.note || (v === 'gift' ? 'Gift for ' : 'Allowance to ') + c.person } c.weak = c.weak.filter(x => x !== 'kind') }
   else if (k === 'type') { const [t, d] = v.split(':'); c.type = t; if (d) c.dir = d; c.split = t === 'expense' ? c.split : []; if (S.cats[t] && !S.cats[t].includes(c.cat)) c.cat = guessCat(t, c.note) || ''; delete c.plan; c.weak = [] }
@@ -96,6 +97,21 @@ function setCard(c, k, v) {
   else { if (k === 'cat' && c.kind === 'entry' && c.cat !== v) c.recat = true; c[k] = v; if (k === 'acct' && c.kind === 'entry') { const u = acct(v)?.cur || 'PHP'; if (!c.curSaid && u !== c.cur) { c.cur = u; c.rate = u === 'PHP' ? '' : rate(u) } } }
   c.weak = c.weak.filter(x => x !== k && x !== 'claude' && !(k === 'person' && x === 'person'));
   if (c.kind !== 'entry') { c.miss = c.miss.filter(m => !(m === k || (m === 'who' && c.people?.length) || (m === 'name' && c.name) || (m === 'new' && k === 'amt'))); if ((k === 'v' || k === 'amt') && c[k] === '' && c.kind !== 'fix') c.miss.push(k) } else check(c);
+}
+
+/* The full form for one card. Going back brings the card back, with what was changed there. */
+const FORM_ONLY = ['amt2', 'fee', 'debt', 'pass', 'passA', 'from', 'asTpl', 'tplName', 'w', 'rate', 'rateEd', 'pay', 'payN', 'mix', 'coins', 'chg']; // the card has no box for these, but saves them
+function fullForm(i) {
+  const me = TL, c = me.cards[i], drop = () => TRAIL = TRAIL.filter(x => x.key !== 'tell'); let was; drop();
+  TRAIL.push({ key: 'tell', title: 'Tell', again: () => { drop(); TL = me; drawTell() }, leave: () => { if (F && was) fromForm(c, F, was) } }); TL = null;
+  openForm({ ...c, src: 'tell', amt: c.amt, split: clone(c.split), ...(tellChg(c) && !c.pay ? { pay: 'b' + c.paid } : {}) }, true); pull(); was = clone(F);
+}
+function fromForm(c, f, was) {
+  const kind = x => x.type === 'person' ? 'person:' + x.dir : x.type, diff = k => String(f[k] ?? '') !== String(was[k] ?? '');
+  if (kind(f) !== kind(was)) setCard(c, 'type', kind(f)); if (diff('cur')) { c.cur = f.cur; c.curSaid = true }
+  for (const k of ['amt', 'acct', 'to', 'person', 'cat', 'note', 'date']) if (diff(k)) setCard(c, k, f[k] ?? '');
+  for (const k of FORM_ONLY) if (f[k] !== undefined) c[k] = f[k]; c.paid = f.pay?.[0] === 'b' ? +f.pay.slice(1) : 0;
+  c.split = f.type === 'expense' ? clone(f.split) : []; c.labels = [...f.labels]; check(c);
 }
 
 /* ---- saving: each card returns its own undo ---- */
@@ -121,7 +137,7 @@ function saveTell() {
 Object.assign(ACT, {
   tell: () => openTell(), tlText: d => { TL.text = d.v; TL.cards = TL.answer = null; TL.msg = ''; drawTell(); const e = $('#tlIn'); e.focus(); e.setSelectionRange(d.v.length, d.v.length) },
   tlSet: d => { setCard(TL.cards[+d.i], d.k, d.v); drawTell() }, tlDrop: d => { TL.cards.splice(+d.i, 1); if (!TL.cards.length) TL.cards = null; drawTell() }, tlEdit: d => { const c = TL.cards[+d.i]; c.open = !c.open; drawTell() },
-  tlForm: d => { const c = TL.cards[+d.i]; TL = null; openForm({ ...c, src: 'tell', amt: c.amt, split: clone(c.split), ...(tellChg(c) ? { pay: 'b' + c.paid } : {}) }, true) },
+  tlForm: d => fullForm(+d.i),
   tlSave: () => { const l = TL.cards.filter(c => c.kind === 'del' && T.has(c.id)).map(c => T.get(c.id)); l.length ? sure(l.length > 1 ? `Delete these ${l.length} records?` : 'Delete this record?', l.map(t => `${t.note || t.cat || t.person || 'Transfer'}, ${money(t.amt, t.cur)}`).join('; ') + '.', 'Yes, delete', saveTell) : saveTell() }, tlAsk: () => isAsk(TL.text) ? askQuestion(TL) : askEntries(TL, true),
 });
 let tlT; document.addEventListener('input', e => { if (e.target.id === 'tlIn') { TL.text = e.target.value; if (TL.cards || TL.answer) { TL.cards = TL.answer = null; TL.msg = ''; const v = TL.text, p = e.target.selectionStart; drawTell(); $('#tlIn').focus(); $('#tlIn').setSelectionRange(p, p) } clearTimeout(tlT); tlT = setTimeout(() => { if (TL && $('#tlHelp') && !TL.cards) $('#tlHelp').innerHTML = helpHtml(TL.text) }, 120) } });
@@ -147,4 +163,4 @@ function nickForm(k) {
     S.nick = Object.fromEntries([...Object.entries(S.nick || {}).filter(x => x[0] !== k && norm(x[0]) !== norm(n)), [n, v]]); saveS(); closeSheet(); toast('Nickname saved');
   }, k && (() => sure('Remove this nickname?', `${k}, for ${S.nick[k]}. Your records stay as they are.`, 'Yes, remove', drop)), 'Remove');
 }
-Object.assign(ACT, { tellForget: d => sure('Forget this?', `Tell won’t use what it learned from “${d.f ? d.v.slice(d.v.indexOf(':') + 1) : d.v}”. Your records stay as they are.`, 'Yes, forget', () => { const k = d.f ? 'tellFix' : 'tellLearn', was = S[k]; S[k] = Object.fromEntries(Object.entries(was || {}).filter(x => x[0] !== d.v)); saveS(); render(); toast('Forgotten', () => { S[k] = was; saveS(); render() }) }), tellMode: d => { S.tell = d.v; saveS() }, nickEdit: d => nickForm(d.v) });
+Object.assign(ACT, { tellForget: d => sure('Forget this?', `Tell won’t use what it learned from “${d.f ? d.v.slice(d.v.indexOf(':') + 1) : d.v}”. Your records stay as they are.`, 'Yes, forget', () => { const was = [S.tellLearn, S.tellFix], keep = (o, no) => Object.fromEntries(Object.entries(o || {}).filter(x => !no(x[0]))); if (!d.f) S.tellLearn = keep(S.tellLearn, k => k === d.v); S.tellFix = keep(S.tellFix, k => d.f ? k === d.v : k.slice(k.indexOf(':') + 1) === d.v); saveS(); render(); toast('Forgotten', () => { [S.tellLearn, S.tellFix] = was; saveS(); render() }) }), tellMode: d => { S.tell = d.v; saveS() }, nickEdit: d => nickForm(d.v) });

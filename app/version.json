@@ -1,10 +1,19 @@
 {
-  "code": 21,
-  "name": "1.21",
-  "news": "Tell understands full sentences better, such as “borrowed 50 from Ana and deposit to BPI, bought ice cream 50 using cash”, also with small typos. Tell also reads shortcuts, such as “tf 500 bpi to gcash” or “wb” for Wallet - Bills, and small grammar mistakes. Tell fills in the note you usually write, from your past records. Tell learns: correct a card before saving, and it remembers next time. See or remove what it learned in Settings, Tell. What it learned syncs through your Google Drive to your other devices. In 1.20: Sliding a record to clone or delete it no longer moves or stretches the page around it. In 1.19: Check another app without unlocking Wallet again: under Security in Settings, choose how long you can be away, from 30 seconds to 15 minutes. Hidden amounts follow the same choice, so they stay as you left them.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-21.apk",
-  "sha256": "37fb9a83d791da0621dfb237dc9120449a07887de13f0f3aa3721b2e821a3561",
+  "code": 22,
+  "name": "1.22",
+  "news": "In Tell, the full form now has a way back to your card: use the arrow at the top or your phone’s back button. What you change in the full form stays on the card when you go back. In 1.21: Tell understands full sentences better, such as “borrowed 50 from Ana and deposit to BPI, bought ice cream 50 using cash”, also with small typos. Tell also reads shortcuts, such as “tf 500 bpi to gcash” or “wb” for Wallet - Bills, and small grammar mistakes. Tell fills in the note you usually write, from your past records. Tell learns: correct a card before saving, and it remembers next time. See or remove what it learned in Settings, Tell. What it learned syncs through your Google Drive to your other devices. In 1.20: Sliding a record to clone or delete it no longer moves or stretches the page around it.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-22.apk",
+  "sha256": "e9ae5204033877636928ac59a77dee4b5e6f141ddc4913ab9b69fc8db8d365d7",
   "log": [
+    {
+      "code": 22,
+      "name": "1.22",
+      "date": "2026-12-29",
+      "news": [
+        "In Tell, the full form now has a way back to your card: use the arrow at the top or your phone’s back button",
+        "What you change in the full form stays on the card when you go back"
+      ]
+    },
     {
       "code": 21,
       "name": "1.21",

@@ -15,7 +15,7 @@ function stepBack() { // closes the thing on top; false when only Home is left
   const pop = openPop(); if (pop) { pop.close(); return true }
   if (sheetOpen()) {
     const out = () => BACK ? goBack() : closeSheet(); if (window.Phone?.scanning?.()) { ACT.close(); return true }
-    if (typedInForm()) sure('Discard this record?', 'What you typed isn’t saved yet.', 'Yes, discard', out); else out(); return true;
+    if (typedInForm() && !BACK?.leave) sure('Discard this record?', 'What you typed isn’t saved yet.', 'Yes, discard', out); else out(); return true;
   }
   if (perOpen()) { ACT.filt(); return true }
   if (V.ord) { V.ord = false; render(); return true }

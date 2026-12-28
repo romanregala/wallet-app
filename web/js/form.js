@@ -36,7 +36,10 @@ function openSheet(title, html, key, again) {
   const turn = !$('#sheet').hidden && $('#shT')?.textContent !== title; $('#box').classList.remove('mine'); $('#box').innerHTML = `<div class="shh">${BACK ? `<button type="button" class="b x" data-a="back" aria-label="Back to ${esc(BACK.title)}" title="Back to ${esc(BACK.title)}">${icon('back')}</button>` : ''}<h2 id="shT">${esc(title)}</h2><button class="b x" data-a="close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${html}`; $('#sheet').hidden = $('#sheet').inert = false; $('#box').scrollTop = 0; document.body.style.overflow = 'hidden';
   if (turn && !matchMedia('(prefers-reduced-motion:reduce)').matches) for (const e of $('#box').children) e.animate([{ opacity: 0, transform: 'translateY(10px)' }, {}], { duration: 200, easing: 'ease-out' }); // another window in the same box
 }
-function goBack() { const b = BACK; if (!b) return closeSheet(); F = null; TL = null; b.again() } // also after saving, so the window it came from shows the result
+function goBack() {
+  const b = BACK; if (!b) return closeSheet(); const go = () => { b.leave?.(); F = null; TL = null; b.again() }; if (b.leave) pull();
+  if (b.leave && F?.newRc?.length) sure('Go back without the photo?', 'The other details stay. A photo can only be saved from the full form.', 'Yes, go back', go); else go();
+} // also after saving, so the window it came from shows the result
 let boxT; // the window's content stays until it has slid away, or the box would collapse in front of you; $() already treats it as gone
 function closeSheet() {
   const s = $('#sheet'), gone = () => { if (s.hidden) $('#box').innerHTML = '' }; s.hidden = s.inert = true; clearTimeout(boxT);
