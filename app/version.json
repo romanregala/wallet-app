@@ -1,7 +1,7 @@
 {
-  "code": 1,
-  "name": "1.1",
-  "news": "The first version.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-1.apk",
-  "sha256": "9e5be8901aebf4eee660859b96502f783945c3c169798d99000595af817df508"
+  "code": 2,
+  "name": "1.2",
+  "news": "Icons for your accounts: Wallet finds the icon from the bank’s name, or you upload an image.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-2.apk",
+  "sha256": "6f1216580ca054f654cb04af8562d3c5a590d6b86c828103ede32bbc2b84fe2c"
 }
