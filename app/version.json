@@ -1,7 +1,7 @@
 {
-  "code": 5,
-  "name": "1.5",
-  "news": "Clear your notifications: one, a group or all. Cleared ones stay in a list for 60 days.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-5.apk",
-  "sha256": "e1ba2de2193f87558a74c4bc9f7066efb59d2992ee3e6ee8867510100f852439"
+  "code": 6,
+  "name": "1.6",
+  "news": "Scan up to 5 receipts and check each before saving. The + button now opens a tidy panel.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-6.apk",
+  "sha256": "5828b7719cbe8ee80f043f1deaedd803efad5bde97e98c281bbd4e8491d48efc"
 }
