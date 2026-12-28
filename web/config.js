@@ -1,0 +1,1 @@
+window.WALLET_CLIENT = "916342015374-b6vkboq9de5fhifr5qhbjuvsfeu3970b.apps.googleusercontent.com"; const WALLET_VERSIONS = [{"code":14,"name":"1.14","date":"2026-12-28","news":["Tapping beside an open window only closes it, and no longer opens what is behind it"]}];

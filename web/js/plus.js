@@ -1,0 +1,30 @@
+/* The + button at the lower right, on every page, and the panel it opens. The most used are big and nearest to the thumb:
+   less common things on top, quick ways to add in the middle, plain records at the bottom. */
+const PLUS = [
+  ['pls', [['person', 'For someone', 'ppl', '#5a4fcf'], ['topup', 'Top up', 'topup', '#00707a'], ['tpl', 'Template', 'star', '#b26a00'], ['trip', 'Start a trip', 'trip', '#0a6a8a']]],
+  ['plq', [['scan', 'Scan receipts', 'camera', '#7a3fb0'], ['tell', 'Tell', '', '#8a5a00']]],
+  ['plb', [['transfer', 'Transfer', 'swap', '#0b57d0'], ['income', 'Income', 'moneyIn', '#0a7a43'], ['expense', 'Expense', 'moneyOut', '#c5221f']]],
+];
+Object.assign(P, { trip: 'M12 21c-4-4-7-7.500-7-11a7 7 0 0 1 14 0c0 3.500-3 7-7 11zM12 7.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 1 0 0-5', topup: 'M12 3v11M7 9l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4', moneyOut: 'M7 17L17 7M9 7h8v8', moneyIn: 'M17 7L7 17M15 17H7V9' });
+const tripSet = () => { const l = S.trip && labelOf(S.trip); return !!l && !(l.to && l.to < today()) }; // one is on, or about to start
+function plusMenu() {
+  const d = $('#plusM'), a = selAcct();
+  const has = k => k === 'tpl' ? S.templates.length || tplIdea() : k === 'trip' ? !tripSet() : k === 'scan' ? ACT.scan : true;
+  const tile = ([k, n, i, c]) => `<button type="button" class="pit" data-k="${k}" style="--c:${c}"><span class="pii">${k === 'tell' ? '✨' : icon(i)}</span><span>${n}</span>${k === 'tpl' && tplIdea() ? '<i class="tpnew"><span class="vh">New idea</span></i>' : ''}</button>`;
+  d.innerHTML = `<div class="plp">${a ? `<span class="pfor">${badge(a)}For ${esc(a.name)}</span>` : ''}${PLUS.map(([g, l]) => `<div class="${g}">${l.filter(([k]) => has(k)).map(tile).join('')}</div>`).join('')}</div><button type="button" class="fab" data-k="" aria-label="Close">${icon('plus')}</button>`;
+  d.onclick = e => {
+    e.stopPropagation(); const b = e.target.closest('button'); if (!b && e.target !== d) return; d.close(); const k = b?.dataset.k; if (!k) return;
+    if (k === 'tell') openTell(); else if (k === 'scan') ACT.scan(); else if (k === 'tpl') tplPick(); else if (k === 'topup') topSheet(); else if (k === 'trip') tripForm(); else openForm({ type: k, ...(a ? { acct: a.id } : {}) }, true);
+  };
+  d.showModal(); d.querySelector('[data-k=expense]').focus({ preventScroll: true });
+}
+ACT.plus = plusMenu;
+/* It slides away while scrolling down, so it doesn't cover amounts, and comes back when scrolling up or at the end of the page. */
+let fabY = 0;
+const fabShow = () => { fabY = scrollY; $('#fab').classList.remove('away') };
+addEventListener('scroll', () => {
+  const y = scrollY, end = innerHeight + y >= document.documentElement.scrollHeight - 40;
+  if (y < 40 || end) return fabShow();
+  if (Math.abs(y - fabY) < 12) return; // a tiny wobble of the finger
+  $('#fab').classList.toggle('away', y > fabY); fabY = y;
+}, { passive: true });

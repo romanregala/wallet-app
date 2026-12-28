@@ -1,0 +1,136 @@
+/* Makes sense of the text on a receipt photo. It gets lines with their corners, as the phone's text reader gives them,
+   and looks for the total, cash, change, date and shop. What it can't find stays empty; `sure` says what needs no second look. */
+const Receipt = (() => {
+  const num2 = n => Math.round(n * 100) / 100, plain = s => s.toLowerCase().replace(/[^a-z0-9ñ&\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  /* letters and digits a reader mixes up, put right inside words */
+  const words = s => plain(s.replace(/[|!]/g, 'l')).split(' ').map(w => /[a-z]/.test(w) ? w.replace(/0/g, 'o').replace(/1/g, 'l').replace(/5/g, 's').replace(/8/g, 'b') : w).join(' ');
+
+  /* The reader also reads a photo that is upside down or on its side, and tells by the corners how the text lies.
+     Says how many quarter turns clockwise put it right, and gives the lines as they are after that. */
+  function upright(lines, w, h) {
+    const n = [0, 0, 0, 0]; for (const { t, p } of lines) if (p?.length >= 8 && t?.trim().length > 2) n[Math.round(Math.atan2(p[3] - p[1], p[2] - p[0]) / (Math.PI / 2)) & 3] += Math.hypot(p[2] - p[0], p[3] - p[1]);
+    const lies = n.indexOf(Math.max(...n)), turn = w && h ? (4 - lies) % 4 : 0; let l = lines; // a line that reads downwards lies at 1, one that is upside down at 2
+    for (let k = 0; k < turn; k++) { const H = h; l = l.map(x => ({ t: x.t, p: (x.p || []).map((v, i, p) => i % 2 ? p[i - 1] : H - p[i + 1]) })); [w, h] = [h, w] }
+    return { lines: l, turn };
+  }
+
+  /* The reader often gives an item and its price as two lines. Pieces at the same height become one row, also on a tilted photo. */
+  function rows(lines) {
+    const l = lines.filter(x => x.t?.trim() && x.p?.length >= 8).map(({ t, p }) => ({ t: t.trim(), x1: (p[0] + p[6]) / 2, y1: (p[1] + p[7]) / 2, x2: (p[2] + p[4]) / 2, y2: (p[3] + p[5]) / 2, h: Math.hypot(p[6] - p[0], p[7] - p[1]), p }));
+    const mid = l.length ? (Math.min(...l.map(x => x.x1)) + Math.max(...l.map(x => x.x2))) / 2 : 0, wide = Math.max(1, ...l.map(x => Math.abs(x.x2 - mid))), tall = [...l].sort((a, b) => a.h - b.h)[l.length >> 1]?.h || 1;
+    const slope = bend => { // of most of the text, once the bend is taken out
+      const long = l.map(x => ({ a: (x.y2 - x.y1) / ((x.x2 - x.x1) || 1) - bend * tall * (x.x1 + x.x2 - 2 * mid) / wide ** 2, w: Math.abs(x.x2 - x.x1) })).sort((a, b) => a.a - b.a), half = long.reduce((s, x) => s + x.w, 0) / 2;
+      let sum = 0; for (const x of long) if ((sum += x.w) >= half) return [x.a, long.reduce((s, y) => s + y.w * Math.min(.2, Math.abs(y.a - x.a)), 0) / half / 2]; return [0, 0];
+    };
+    const group = (tilt, bend, [seen, rough]) => { // bend: how many lines lower the sides are than the middle, on curled paper
+      for (const x of l) { const a = x.x1 - mid, b = x.x2 - mid; x.y = (x.y1 + x.y2) / 2 - tilt * (a + b) / 2 - bend * tall * ((a / wide) ** 2 + (b / wide) ** 2) / 2 }
+      const out = []; let off = 0; for (const x of l.sort((a, b) => a.y - b.y)) {
+        const r = out.slice(-3).filter(r => Math.abs(r.y - x.y) < .5 * Math.min(r.h, x.h) && r.l.every(o => x.x1 > o.x2 - o.h || x.x2 < o.x1 + o.h)).sort((a, b) => Math.abs(a.y - x.y) - Math.abs(b.y - x.y))[0];
+        if (r) { off += Math.abs(r.y - x.y) / r.h; r.l.push(x); r.y = r.l.reduce((s, o) => s + o.y, 0) / r.l.length } else out.push({ y: x.y, h: x.h, l: [x] });
+      }
+      return { out, bad: out.length + off / (l.length + 1) + Math.min(4, ((tilt - seen) / .04) ** 2) + rough * 12 + Math.abs(bend) * .1 }; // most prices meet their item, without straying from how the lines themselves lie: a line too high or low would fit as well
+    };
+    let best = { bad: Infinity }; for (const b of [0, -.5, .5, -1, 1, -1.5, 1.5]) { const seen = slope(b); for (const k of [0, ...Array.from({ length: 20 }, (_, i) => (i < 10 ? i - 10 : i - 9) * .01)]) { const g = group(seen[0] + k, b, seen); if (g.bad < best.bad) best = g } }
+    const { out } = best;
+    return out.sort((a, b) => a.y - b.y).map(r => {
+      r.l.sort((a, b) => a.x1 - b.x1); const t = r.l.map(o => o.t).join('  '), xs = r.l.flatMap(o => o.p.filter((_, i) => i < 8 && i % 2 === 0)), ys = r.l.flatMap(o => o.p.filter((_, i) => i < 8 && i % 2));
+      return { t, w: words(t), h: r.h, y: r.y, m: amounts(t), box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+    });
+  }
+
+  /* Amounts in a row, left to right. Only ones with centavos count, or with a peso sign, so quantities and codes stay out. */
+  function amounts(t) {
+    const s = t.replace(/(?<=[\d.,])[oO]|[oO](?=[\d.,]*\d)/g, '0').replace(/(?<=\d)[lI|](?=[\d.,])/g, '1').replace(/(?<=\d)\s*([.,])\s*(?=\d)/g, '$1'), out = [];
+    for (const m of s.matchAll(/(₱|\bphp|\bp(?=\s?\d))?\s*(-?)(\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,](\d{2}))?(?![\d%]|[.,\/:-]\d)/gi)) {
+      if (!m[4] && !m[1] || /[\d\/:]$/.test(s.slice(0, m.index + (m[0].length - m[0].trimStart().length)))) continue;
+      const n = +(m[3].replace(/[.,]/g, '') + '.' + (m[4] || '00')); if (n < 1e7) out.push(m[2] || /^\s*-/.test(s.slice(m.index + m[0].length)) || /\($/.test(s.slice(0, m.index).trimEnd()) ? -n : n);
+    }
+    return out;
+  }
+
+  const NOT_TOTAL = /\b(sub ?total|items?|qty|quantity|discounts?|disc|savings?|saved|points?|vat ?able|vat|v a t|tax|less|exempt|zero|rated|due date|count|cards?|pcs|change|tendered|promo|previous|balance forward)\b/;
+  const TOTALS = [[/\b(amount due|amt due|total due|grand tota[lt]|balance due|total payable|amount payable|amount to pay|net amount|net due|total amount due)\b/, 100], [/\btota[lt] (amount|amt|sales?|bill|php|inc[a-z]*)\b/, 70], [/\btota[lt]\b/, 80], [/\b(fare|amount)\b/, 40]];
+  /* "532  50": the point between pesos and centavos wasn't seen */
+  const dotless = t => { const m = t.match(/(?:^|[^\d.,])(\d{1,3}(?:[.,]\d{3})+|\d+)\s{1,3}(\d{2})\s*$/); return m ? +(m[1].replace(/[.,]/g, '') + '.' + m[2]) : 0 };
+  const val = (rs, i) => { // the amount beside a word, or alone just below it; the third part says it was put together
+    const r = rs[i], d = dotless(r.t); if (d && !/\b(items?|qty|pcs)\b/.test(r.w)) return [d, i, true]; if (r.m.length) return [r.m[r.m.length - 1], i]; const n = rs[i + 1]; return n?.m.length === 1 && !/[a-z]{3}/.test(n.w.replace(/\bphp\b/, '')) ? [n.m[0], i + 1] : null;
+  };
+  /* "Total amount due" is what was really paid, whatever other totals say. It counts with up to two letters misread. */
+  const like = (w, want, miss) => { let row = Array(want.length + 1).fill(0).map((_, i) => i); for (const c of w.replace(/[^a-z]/g, '')) { const next = [0]; for (let i = 1; i <= want.length; i++) next[i] = Math.min(row[i] + 1, next[i - 1] + 1, row[i - 1] + (want[i - 1] !== c)); row = next; if (row[want.length] <= miss) return true } return false };
+  const isDue = w => like(w, 'totalamountdue', 2) || like(w, 'totalamtdue', 1);
+  const alone = r => r?.m.length === 1 && !/[a-z]{3}/.test(r.w.replace(/\bphp\b/, ''));
+  function dueVal(rs, i, two) { // beside it, also without centavos; else the nearest amount standing alone
+    const at = two ? [i, i + 1] : [i]; for (const k of at) { const v = !alone(rs[k]) && !dotless(rs[k].t) && !rs[k].m.length ? null : val(rs, k); if (v && v[1] === k) return v }
+    for (const k of at) { const m = rs[k].t.replace(/(?<=\d)[oO]/g, '0').match(/(?:^|\s)(\d{1,3}(?:,\d{3})+|\d{1,6})\s*$/); if (m && +m[1].replace(/,/g, '') > 0) return [+m[1].replace(/,/g, ''), k, true] }
+    const y = rs[i].y, l = [i - 1, at[at.length - 1] + 1].filter(k => alone(rs[k]) && Math.abs(rs[k].y - y) < 2.2 * Math.max(rs[i].h, rs[k].h)).sort((a, b) => Math.abs(rs[a].y - y) - Math.abs(rs[b].y - y)); return l.length ? [rs[l[0]].m[0], l[0], true] : null;
+  }
+  const CHANGE = /\b(chan[gcq]e|chg|sukli)\b/;
+  function money(rs) {
+    const tot = [], cash = [], chg = []; let unread = false;
+    rs.forEach((r, i) => {
+      const one = isDue(r.w), two = !one && !r.m.length && rs[i + 1] && /tota/.test(r.w) && !isDue(rs[i + 1].w) && !CHANGE.test(rs[i + 1].w) && isDue(r.w + rs[i + 1].w);
+      if (one || two) { const v = dueVal(rs, i, two); if (v && v[0] > 0) tot.push({ n: v[0], i: v[1], s: 120, put: v[2] }); else unread = true; return }
+      const v = val(rs, i); if (!v || v[0] < 0) return;
+      if (CHANGE.test(r.w) && !/\b(exchange|for change|small change)\b/.test(r.w)) return void chg.push({ n: v[0], i: v[1] });
+      if (/\b(cash|tendered|tender|amount paid|amt paid|payment|paid)\b/.test(r.w) && !/\b(cashier|cashback|cash ?in|cash ?out|change)\b/.test(r.w) && !/\btota[lt] due\b/.test(r.w)) return void (v[0] > 0 && cash.push({ n: v[0], i: v[1], real: /\bcash\b/.test(r.w) }));
+      if (!(v[0] > 0)) return; const k = TOTALS.find(([re]) => re.test(r.w)); if (!k) return;
+      const incl = /\b(total|due|sales?|amount)\b.*\b(vat|tax|v a t) ?(inc[a-z]*)\b|\binc[a-z]* (of )?(vat|tax)\b/.test(r.w); // "Total (VAT inclusive)" is still the total
+      if (NOT_TOTAL.test(r.w) && !incl && !(k[1] === 100 && !/\b(sub ?total|vat ?able|discounts?|less|net of vat)\b/.test(r.w))) { const c = r.w.match(/\btota[lt]\b.*\b(items?|qty|pcs)\b|\b(items?|qty|pcs)\b.*\btota[lt]\b/); if (!c || r.m.length !== 1) return; tot.push({ n: v[0], i: v[1], s: 60 }); return }
+      tot.push({ n: v[0], i: v[1], s: k[1], put: v[2] });
+    });
+    const paid = [...cash].sort((a, b) => b.real - a.real || b.n - a.n), left = []; for (const p of paid) for (const c of chg) if (p.n > c.n) left.push({ n: num2(p.n - c.n), p, c });
+    /* sales before tax and the 12% tax printed apart add up to what was paid, when that sum is printed too */
+    const before = rs.find(r => /\bvat ?able\b/.test(r.w) && r.m[r.m.length - 1] > 0), tax = before && rs.find(r => /\b(vat|v a t)\b/.test(r.w) && r !== before && Math.abs(r.m[r.m.length - 1] / before.m[before.m.length - 1] - .12) < .002);
+    if (tax && !tot.some(t => t.s === 120)) { const n = num2(before.m[before.m.length - 1] + tax.m[tax.m.length - 1]), i = rs.findLastIndex(r => r.m.some(m => Math.abs(m - n) < .021)); if (i >= 0) tot.push({ n: rs[i].m.find(m => Math.abs(m - n) < .021), i, s: 75 }) }
+    const agrees = t => left.find(x => Math.abs(x.n - t.n) < .011), last = l => l[l.length - 1], best = Math.max(0, ...tot.map(t => t.s));
+    const t = last(tot.filter(t => t.s === 120)) || [...tot].sort((a, b) => b.s - a.s).find(agrees) || last(tot.filter(t => t.s === best));
+    const rest = n => { const out = []; for (const x of [...[...tot].sort((a, b) => b.s - a.s), ...left.map(x => ({ n: x.n, i: null }))]) if (x.n !== n && !out.some(o => o.n === x.n)) out.push({ n: x.n, i: x.i }); return out.slice(0, 3) };
+    if (!t) { const x = left.find(x => x.c.n > 0); return x ? { total: x.n, at: null, sure: false, cash: x.p.n, change: x.c.n, rest: rest(x.n) } : { total: 0, at: null, sure: false, cash: 0, change: 0, rest: [] } }
+    const x = agrees(t), p = x ? x.p : paid.find(p => p.real && p.n > t.n), same = tot.filter(o => o.n === t.n).length > 1 || paid.some(p => p.n === t.n), clash = t.s < 120 && tot.some(o => o.s >= 70 && o.n !== t.n);
+    const sure = !!x || !unread && (same || t.s >= 70 && !clash && !t.put && !(paid[0]?.n < t.n));
+    return { total: t.n, at: t.i, sure, cash: p && (p.real || p.n > t.n) ? p.n : 0, change: p ? num2(p.n - t.n) : 0, rest: x ? [] : rest(t.n) };
+  }
+
+  const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'], iso = (y, m, d) => { y = +y < 100 ? 2000 + +y : +y; m = +m; d = +d; const x = new Date(y, m - 1, d); return m >= 1 && x.getMonth() === m - 1 && x.getDate() === d ? `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` : '' };
+  const days = (a, b) => Math.round((Date.parse(b + 'T12:00') - Date.parse(a + 'T12:00')) / 864e5);
+  /* Receipts here print the month first. The day first is taken only where the month first makes no sense. */
+  function date(rs, now) {
+    const all = []; for (const r of rs) {
+      if (/\b(valid|until|issued|issuance|permit|ptu|accr[a-z]*|expir[a-z]*|exp|mfg|birth|effective|min|return|since)\b/.test(r.w)) continue; const t = r.t.replace(/(?<=[\d\/-])[oO]|[oO](?=[\d\/-])/g, '0'), l = [];
+      for (const m of t.matchAll(/(?<!\d)(20\d\d)[-\/.](\d{1,2})[-\/.](\d{1,2})(?!\d)/g)) l.push([iso(m[1], m[2], m[3])]);
+      for (const m of t.matchAll(/(?<![\d\/.-])(\d{1,2})([-\/.])(\d{1,2})\2(20\d\d|\d\d)(?!\d)/g)) l.push([iso(m[4], m[1], m[3]), iso(m[4], m[3], m[1])]);
+      for (const m of t.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?[\s-]*(\d{1,2})(?!\d)(?:st|nd|rd|th)?[,\s-]+(20\d\d|\d\d)(?!\d)/gi)) l.push([iso(m[3], MON.indexOf(m[1].toLowerCase()) + 1, m[2])]);
+      for (const m of t.matchAll(/(?<!\d)(\d{1,2})[\s-]*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?[\s-]*(20\d\d|\d\d)(?!\d)/gi)) l.push([iso(m[3], MON.indexOf(m[2].toLowerCase()) + 1, m[1])]);
+      for (const c of l) { const ok = c.filter(d => d && days(d, now) >= 0 && days(d, now) <= 400); if (!ok.length) continue; const [a, b] = ok, swap = b && b !== a && days(a, now) > 45 && days(b, now) <= 7; all.push({ d: swap ? b : a, sure: !swap && days(a, now) <= 31 }) }
+    }
+    return all.sort((a, b) => days(a.d, now) - days(b.d, now))[0] || null;
+  }
+
+  const SHOPS = [[/\bjollibee\b/, 'Jollibee', 'Eating out'], [/\bmc ?donalds?\b|\bmcdo\b/, 'McDonald’s', 'Eating out'], [/\bkfc\b|kentucky fried/, 'KFC', 'Eating out'], [/\bchowking\b/, 'Chowking', 'Eating out'], [/\bmang inasal\b/, 'Mang Inasal', 'Eating out'], [/\bgreenwich\b/, 'Greenwich', 'Eating out'], [/\bstarbucks\b/, 'Starbucks', 'Eating out'], [/\bburger king\b/, 'Burger King', 'Eating out'], [/\bdunkin\b/, 'Dunkin’', 'Eating out'], [/\bred ribbon\b/, 'Red Ribbon', 'Eating out'], [/\bgoldilocks\b/, 'Goldilocks', 'Eating out'], [/\bshakeys?\b/, 'Shakey’s', 'Eating out'], [/\bpizza hut\b/, 'Pizza Hut', 'Eating out'], [/\bmax s restaurant\b|\bmaxs restaurant\b/, 'Max’s', 'Eating out'],
+    [/\b7 ?eleven\b|\bseven eleven\b/, '7-Eleven', 'Groceries'], [/\bmini ?stop\b|\buncle johns?\b/, 'Uncle John’s', 'Groceries'], [/\bfamily ?mart\b/, 'FamilyMart', 'Groceries'], [/\balfa ?mart\b/, 'Alfamart', 'Groceries'], [/\blawson\b/, 'Lawson', 'Groceries'], [/\bpuregold\b/, 'Puregold', 'Groceries'], [/\bsave ?more\b/, 'Savemore', 'Groceries'], [/\bsm (super ?market|hyper ?market)\b|\bsuper ?value inc\b/, 'SM Supermarket', 'Groceries'], [/\brobinsons (super ?market|easy ?mart)\b/, 'Robinsons Supermarket', 'Groceries'], [/\blandmark\b/, 'Landmark', 'Groceries'], [/\bwalter ?mart\b/, 'WalterMart', 'Groceries'], [/\bs ?& ?r\b/, 'S&R', 'Groceries'], [/\blanders\b/, 'Landers', 'Groceries'], [/\bdali\b/, 'Dali', 'Groceries'], [/\bo ?save\b/, 'O!Save', 'Groceries'],
+    [/\bmercury drug\b/, 'Mercury Drug', 'Health'], [/\bwatsons\b/, 'Watsons', 'Health'], [/\bsouth ?star drug\b/, 'Southstar Drug', 'Health'], [/\brose pharmacy\b/, 'Rose Pharmacy', 'Health'], [/\bgeneri[ck]a\b/, 'Generika', 'Health'], [/\bthe generics pharmacy\b|\btgp\b/, 'The Generics Pharmacy', 'Health'],
+    [/\bace hardware\b/, 'Ace Hardware', 'Home & repairs'], [/\bhandyman\b/, 'Handyman', 'Home & repairs'], [/\bwilcon\b/, 'Wilcon', 'Home & repairs'], [/\bmr ?diy\b|\bmr d i y\b/, 'MR.DIY', 'Home & repairs'], [/\buniqlo\b/, 'Uniqlo', 'Shopping'], [/\bminiso\b/, 'Miniso', 'Shopping'], [/\bnational book ?store\b/, 'National Book Store', 'Shopping'], [/\bdecathlon\b/, 'Decathlon', 'Shopping'], [/\bdaiso\b/, 'Daiso', 'Shopping']].map(([re, name, cat]) => ({ re, name, cat }));
+  const KINDS = [[/\b(drug ?store|pharmacy|botica|clinic|hospital|dental|laboratory|medical)\b/, 'Health'], [/\b(super ?market|grocery|mini ?mart|convenience|hyper ?market|mart)\b/, 'Groceries'], [/\b(restaurant|resto|cafe|coffee|kape|kitchen|grill|bakery|bakeshop|eatery|pizza|burger|tea|ramen|food|dine in|take ?out)\b/, 'Eating out'], [/\b(hardware|home ?center|depot)\b/, 'Home & repairs'], [/\b(salon|barber[a-z]*|spa)\b/, 'Personal care'], [/\b(book ?store|department store|boutique|apparel)\b/, 'Shopping'], [/\b(hotel|inn|resort|airlines?)\b/, 'Travel'], [/\b(tablets?|capsules?|syrup)\b/, 'Health']];
+  const NOT_SHOP = /\b(malls?|edsa|cor|corner|district|ncr|registered|supplier|tin|vat|min|serial|s n|sn|tel|telephone|phone|fax|mobile|receipt|invoice|official|sales invoice|welcome|thank|date|time|cashier|pos|terminal|table|order|customer|street|st|ave|avenue|road|rd|brgy|barangay|city|floor|flr|bldg|building|blk|lot|province|philippines|metro manila|operated|owned|www|com|permit|accr|trans|branch|copy|dine in|take ?out)\b/;
+  const title = s => /[a-z]/.test(s) ? s : s.toLowerCase().replace(/(^|[\s\-(&\/])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
+  function shop(rs) {
+    const head = rs.slice(0, 12), first = head.findIndex(r => r.m.length), top = head.slice(0, first < 2 ? 8 : first);
+    for (const r of head) { const b = !/\b(operated|owned)\b/.test(r.w) && SHOPS.find(b => b.re.test(plain(r.t)) || b.re.test(r.w)); if (b) return { name: b.name, cat: b.cat, sure: true } }
+    const l = top.slice(0, 7).filter(r => { const n = (r.w.match(/[a-zñ]/g) || []).length; return n >= 3 && n > r.t.replace(/\s/g, '').length * .6 && !NOT_SHOP.test(r.w) && (r.t.match(/\d/g) || []).length < 4 });
+    /* the name comes first. Only much bigger letters just below it win, as under a slogan */
+    const pick = l.slice(1, 3).find(r => r.h > l[0].h * 1.6) || l[0];
+    const name = pick ? title(pick.t.replace(/^[^\p{L}\d]+|[^\p{L}\d)!]+$/gu, '').replace(/[\s,]+(inc|corp|corporation|co|ltd|opc|phils?|ph)\.?(?=$|[\s,]+(inc|corp|corporation|co|ltd|opc)\.?$)/gi, '').replace(/\s+/g, ' ')).slice(0, 40) : '', kind = t => KINDS.find(([re]) => re.test(t))?.[1];
+    return { name, cat: kind(head.map(r => r.w).join(' ')) || kind(rs.map(r => r.w).join(' ')) || '', sure: false };
+  }
+
+  /* what else it was paid with, so the account can be looked at */
+  const paidBy = rs => { const t = rs.map(r => r.w).join(' \n '); return /\bg ?cash\b/.test(t) ? 'gcash' : /\b(maya|paymaya)\b/.test(t) ? 'maya' : /\b(visa|master ?card|credit card|debit card|card no|approval code|bancnet|jcb|amex)\b/.test(t) ? 'card' : '' };
+
+  function read(given, now, w, h) { // w, h: the size of the photo; without them it's taken to be upright
+    const { lines, turn } = upright(given, w, h), rs = rows(lines), m = money(rs), d = date(rs, now), s = shop(rs);
+    const box = i => i === null ? null : rs[i].box;
+    return { total: m.total, totalSure: m.sure, box: box(m.at), rest: m.rest.map(x => ({ n: x.n, box: box(x.i) })), gave: m.cash, cash: m.cash > m.total ? m.cash : 0, change: m.cash > m.total ? num2(m.cash - m.total) : 0, date: d?.d || '', dateSure: !!d?.sure, shop: s.name, cat: s.cat, shopSure: s.sure, paidBy: m.cash ? 'cash' : paidBy(rs), head: rs.slice(0, 8).map(r => plain(r.t)), found: rs.length, turn };
+  }
+  return { read, rows, amounts };
+})();
+if (typeof module !== 'undefined') module.exports = Receipt;

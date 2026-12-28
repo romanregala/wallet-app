@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wallet</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="phone/phone.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+</head>
+<body>
+<aside id="side"><div class="brand">Wallet</div><nav id="nav" aria-label="Sections"></nav><div class="sync" id="sync1"></div></aside>
+<main id="main"><header id="top"><button class="b" id="sideB" data-a="sideFlip" aria-controls="side"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 4v16"/></svg></button><h1 id="title">Home</h1><span class="sp"></span><span class="sync" id="sync2"></span><button class="b" id="findB" data-a="search" aria-label="Search everything" title="Search everything"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.200 16.200L21 21"/></svg><span>Search everything</span><kbd>/</kbd></button><button class="b" id="bellB" data-a="bell" aria-label="Notifications" title="Notifications"></button><button class="b" id="eyeB" data-a="eye"></button><button class="b" id="lookB" data-a="lookFlip"></button></header><p id="netNote" role="status" hidden></p><div id="view"><p class="empty">Loading your records…</p></div></main>
+<button id="fab" class="fab" data-a="plus" aria-label="Add record" aria-haspopup="dialog"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<dialog id="plusM" aria-label="Add record"></dialog>
+<nav id="tabs" aria-label="Sections"></nav>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" hidden><div id="box"></div></div>
+<dialog id="cal" aria-labelledby="calT"></dialog>
+<dialog id="crop" aria-labelledby="crT"></dialog>
+<dialog id="icD" aria-labelledby="icH"></dialog>
+<dialog id="sure" role="alertdialog" aria-labelledby="suT" aria-describedby="suP"></dialog>
+<div id="toast" role="status" hidden><span></span><button class="lnk">Undo</button></div>
+<input type="file" id="file" accept=".csv,.json,text/csv,application/json,text/plain" hidden>
+<input type="file" id="icF" accept="image/*" hidden>
+<input type="file" id="photo" accept="image/*" multiple hidden>
+<input type="file" id="shot" accept="image/*" capture="environment" hidden>
+<script src="phone/capacitor.js"></script>
+<script src="config.js"></script>
+<script src="phone/store.js"></script>
+<script src="web.js"></script>
+<script src="phone/drive.js"></script>
+<script src="phone/lock.js"></script>
+<script src="js/wallet-import.js"></script>
+<script src="js/store.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/findings.js"></script>
+<script src="js/receipts.js"></script>
+<script src="js/crop.js"></script>
+<script src="js/tell.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/form.js"></script>
+<script src="js/cash.js"></script>
+<script src="js/pad.js"></script>
+<script src="js/brands.js"></script>
+<script src="js/acctIcon.js"></script>
+<script src="js/views.js"></script>
+<script src="js/app.js"></script>
+<script src="js/accounts.js"></script>
+<script src="js/pay.js"></script>
+<script src="js/debts.js"></script>
+<script src="js/tellui.js"></script>
+<script src="js/rates.js"></script>
+<script src="js/trips.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/notes.js"></script>
+<script src="js/search.js"></script>
+<script src="js/picklist.js"></script>
+<script src="js/acctpick.js"></script>
+<script src="js/topup.js"></script>
+<script src="js/check.js"></script>
+<script src="js/subs.js"></script>
+<script src="js/networth.js"></script>
+<script src="js/earn.js"></script>
+<script src="js/gains.js"></script>
+<script src="js/yearly.js"></script><script src="js/setmenu.js"></script><script src="js/paycal.js"></script><script src="js/goals.js"></script>
+<script src="js/multisel.js"></script>
+<script src="js/period.js"></script>
+<script src="js/swipe.js"></script>
+<script src="js/themes.js"></script>
+<script src="js/plus.js"></script>
+<script src="js/notices.js"></script>
+<script src="js/bell.js"></script>
+<script src="js/homeorder.js"></script>
+<script src="js/back.js"></script>
+<script src="js/place.js"></script>
+<script src="phone/receipt.js"></script>
+<script src="phone/ui.js"></script>
+<script src="phone/scan.js"></script>
+<script src="web-ui.js"></script>
+<script src="js/start.js"></script>
+</body>
+</html>
