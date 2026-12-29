@@ -1,10 +1,18 @@
 {
-  "code": 29,
-  "name": "1.29",
-  "news": "The Budgets page matches the new box on Home: each budget has its picture, what you spent, the percent and how far past the limit you are. In 1.28: A new Edit Home button at the bottom of Home, to show, hide or move its boxes. In 1.27: The month box on Home compares money in and out with bars, and shows the days left and how your spending compares with last month. Budgets on Home show how far past each limit you are, if it is for the month or the year, and how the others are doing.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-29.apk",
-  "sha256": "f33a49e020c14f2ba20801ff09fefac8a010fbf6c7dffd247c044db77b00bf5b",
+  "code": 30,
+  "name": "1.30",
+  "news": "Budgets have a “Leave out trips” switch, so records with a trip or project label don’t count in your everyday budgets. It is off until you turn it on. In 1.29: The Budgets page matches the new box on Home: each budget has its picture, what you spent, the percent and how far past the limit you are. In 1.28: A new Edit Home button at the bottom of Home, to show, hide or move its boxes.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-30.apk",
+  "sha256": "e24c31a5c9fbd301b90aaa4b22a4f6b56e36617aea068194e83c36342d58b4ca",
   "log": [
+    {
+      "code": 30,
+      "name": "1.30",
+      "date": "2026-12-29",
+      "news": [
+        "Budgets have a “Leave out trips” switch, so records with a trip or project label don’t count in your everyday budgets. It is off until you turn it on"
+      ]
+    },
     {
       "code": 29,
       "name": "1.29",

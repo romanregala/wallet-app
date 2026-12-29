@@ -91,7 +91,7 @@ const circle = () => people().filter(p => !p.off && (p.kept || p.nw));
 const names = () => people().filter(p => !p.off).sort((a, b) => !!(b.kept || b.nw) - !!(a.kept || a.nw)).map(p => p.name);
 
 const budgetRange = b => { const t = today(); return b.period === 'year' ? [t.slice(0, 4) + '-01-01', t.slice(0, 4) + '-12-31'] : b.period === 'once' ? [b.from || '2000-01-01', b.until || '2999-12-31'] : [ym(t) + '-01', ym(t) + '-31'] };
-const inBudget = b => { const [x, y] = budgetRange(b); return t => t.type === 'expense' && t.date >= x && t.date <= y && (!b.cats?.length || b.cats.includes(t.cat)) && (!b.label || (t.labels || []).includes(b.label)) };
+const inBudget = b => { const [x, y] = budgetRange(b); return t => t.type === 'expense' && t.date >= x && t.date <= y && (!b.cats?.length || b.cats.includes(t.cat)) && (b.label ? (t.labels || []).includes(b.label) : !b.noTrips || !t.labels?.length) }; // noTrips: labels are only for trips and projects
 const budgets = () => cached('bud', () => S.budgets.map(b => { const spent = r2(stat(txs()).filter(inBudget(b)).reduce((a, t) => a + t.php, 0)); return { ...b, spent, left: r2(b.limit - spent) } }));
 
 const cardOwed = id => Math.max(-(balances()[id] || 0), 0);

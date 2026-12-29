@@ -365,3 +365,4 @@ body:has(#sheet:not([hidden])) #toast{bottom:auto;top:6px}#toast{pointer-events:
 .bdf{display:flex;align-items:center;gap:10px;margin:0;padding-top:14px;border-top:1px solid var(--line);font-size:15px}.bdf svg{width:20px;height:20px;flex:none;color:var(--greent)}
 .ehb{display:flex;align-items:center;gap:8px;margin:4px auto 0;padding:0 18px;min-height:44px;border-radius:99px;border:1.5px solid color-mix(in srgb,var(--bluet) 30%,var(--line));background:color-mix(in srgb,var(--bluet) 7%,var(--card));color:var(--bluet);font-weight:600;font-size:15px}.ehb svg{width:19px;height:19px}@media(hover:hover){.ehb:hover{background:color-mix(in srgb,var(--bluet) 14%,var(--card))}}
 @media(min-width:861px){#view>.ehb{margin-top:24px}}
+#ask .ck{margin-block:6px 18px}
