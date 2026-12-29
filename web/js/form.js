@@ -71,7 +71,7 @@ function drawForm(focus) {
     ${noteField(f)}`;
   else {
     if (ty === 'person') h += `<div class="seg"><button type="button" data-a="dir" data-v="in" ${press(f.dir === 'in')}>They gave me money</button><button type="button" data-a="dir" data-v="out" ${press(f.dir === 'out')}>I gave or paid for them</button></div>
-      <label>Who<input id="fPerson" maxlength="40" list="ppl" value="${esc(f.person || '')}" placeholder="Name"></label><datalist id="ppl">${names().map(n => `<option>${esc(n)}</option>`).join('')}</datalist><label id="dbtL" hidden>Which debt is it for?<select id="fDebt"></select></label>`;
+      <label>Who<input id="fPerson" maxlength="40" list="ppl" value="${esc(f.person || '')}" placeholder="Name"></label>${pplList()}<label id="dbtL" hidden>Which debt is it for?<select id="fDebt"></select></label>`;
     const held = ty === 'expense' && isNew ? circle().filter(p => p.bal < -.5) : []; if (!held.some(p => p.name === f.from)) f.from = '';
     if (held.length) h += `<div class="sec"><span class="lb">Whose money?${hq('hold')}</span><div class="chips"><button type="button" class="chip" data-a="from" data-v="" ${press(!f.from)}>Mine</button>${held.map(p => `<button type="button" class="chip" data-a="from" data-v="${esc(p.name)}" ${press(f.from === p.name)}>${esc(p.name)} <small>${money(-p.bal)} held</small></button>`).join('')}</div></div>`;
     h += `<label>${ty === 'income' || f.dir === 'in' && ty !== 'expense' ? 'Into' : 'Paid from'}<select id="fAcct">${acctOpts(f.acct)}</select></label>`;

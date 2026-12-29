@@ -51,7 +51,7 @@ function padPick(title, html, pick) {
   d.onclose = () => { d.onclose = d.onclick = d.onkeydown = null }; d.showModal(); d.scrollTop = 0;
 }
 const padCat = () => padPick('Category', `<div class="cats">${topCats(F.type).map(c => `<button type="button" class="cat" data-v="${esc(c)}" ${press(F.cat === c)}>${catIc(c)}${esc(c)}</button>`).join('')}</div>`, v => F.cat = v);
-const padWho = () => padPick('Who', `<div class="chips sec">${names().slice(0, 14).map(n => `<button type="button" class="chip" data-v="${esc(n)}" ${press(F.person === n)}>${esc(n)}</button>`).join('')}</div><span class="lb">Someone else</span><div class="row newl"><input id="pwN" maxlength="40" autocomplete="off" placeholder="Name" aria-label="Name"><button type="button" class="b" data-ok="1">Use</button></div>`, v => F.person = v);
+const padWho = () => { pull(); const l = F.person ? [F.person] : []; namePick('Who', l, () => { if (l[0] && l[0] !== F.person) { F.person = l[0]; drawForm() } }, true) };
 function padMiss(f) { // saving with something missing: go to where it is filled in
   if (!$('.pg1')) return false; if (!(calc(f.amt) > 0)) { padStep(1); return false } if (S.cats[f.type] && !f.from && !f.cat) padCat(); else if (f.type === 'person' && !f.person?.trim()) padWho(); else return false; return true;
 }
