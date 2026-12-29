@@ -33,8 +33,8 @@ addEventListener('scroll', () => {
 const MORE = {
   budgets: () => { const l = budgets().filter(b => b.period !== 'once' || b.until >= today()), over = l.filter(b => b.left < 0).length, near = l.filter(b => b.left >= 0 && b.spent >= b.limit * .8).length, ok = l.length - over - near; return l.length ? andList([over && `${over} over`, near && `${near} almost used up`, ok && `${ok} on track`].filter(Boolean)) : 'Set a limit for your spending' },
   people: () => {
-    let owed = 0, owe = 0, hold = 0; for (const p of circle()) { const t = p.tied || 0; owed += Math.max(t, 0) + Math.max(p.rest, 0); owe -= Math.min(t, 0); hold -= Math.min(p.rest, 0) }
-    return [owed > .5 && `You’re owed ${money(owed)}`, owe > .5 && `You owe ${money(owe)}`, hold > .5 && `You hold ${money(hold)}`].filter(Boolean).slice(0, 2).join('. ') || 'Nothing owed';
+    const t = debtSums(), does = t.owe && t.hold ? 'You owe or hold' : t.hold ? 'You hold' : 'You owe';
+    return [t.owed > .5 && `You’re owed ${money(t.owed)}`, t.out > .5 && `${does} ${money(t.out)}`].filter(Boolean).join('. ') || 'Nothing owed';
   },
   reports: () => { const o = flow(monthTx(thisMonth())).o; return o ? `Spent ${money(o)} this month` : 'Nothing spent yet this month' },
   settings: () => window.Phone ? 'Themes, reminders, security' : 'Themes, categories, backup',

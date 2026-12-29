@@ -1,10 +1,18 @@
 {
-  "code": 25,
-  "name": "1.25",
-  "news": "App updates has a new look: a clear status at the top, a download bar that shows how far it is, and more space. Choose what shows on Home: drag to change the order, and show or hide the Tell box. Earlier versions in App updates no longer disappears, not even offline or while a new version is waiting. It also stays open until you close it. The same list is now in the computer version, under This app. In 1.24: Tell writes notes the way you usually do, such as “Top-up Maribank” for transfers and “Payment from Ana” for people. Transfers in Tell have a Swap button, for when From and To are the wrong way around. Tell understands short account names in transfers, such as “transfer 100 gt to mb” for Gotyme to Maribank. Add your own shortcuts in Settings, Tell, such as “jb” for Jollibee. They also work for people, places and accounts. The same page lists the shortcuts Tell already knows. Choose the account for a short name Tell doesn’t know, and it remembers that name. In 1.23: The icons in the bottom bar and at the top each have their own soft color. More opens as a floating panel with colored tiles, showing your budgets, debts and this month’s spending at a glance.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-25.apk",
-  "sha256": "c45b178d534b43e477bdeff90be185ebdccbe820ade7d20400af1dec36cf7b58",
+  "code": 26,
+  "name": "1.26",
+  "news": "Debts in the More panel shows the same amounts as the Debts page. It said “Nothing owed” when you did have debts. In 1.25: App updates has a new look: a clear status at the top, a download bar that shows how far it is, and more space. Choose what shows on Home: drag to change the order, and show or hide the Tell box. Earlier versions in App updates no longer disappears, not even offline or while a new version is waiting. It also stays open until you close it. The same list is now in the computer version, under This app. In 1.24: Tell writes notes the way you usually do, such as “Top-up Maribank” for transfers and “Payment from Ana” for people. Transfers in Tell have a Swap button, for when From and To are the wrong way around. Tell understands short account names in transfers, such as “transfer 100 gt to mb” for Gotyme to Maribank. Add your own shortcuts in Settings, Tell, such as “jb” for Jollibee. They also work for people, places and accounts. The same page lists the shortcuts Tell already knows. Choose the account for a short name Tell doesn’t know, and it remembers that name.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-26.apk",
+  "sha256": "bd59897e38475de41f4b3bec9d398529a1acf9f461e5c80afe505829276ab83e",
   "log": [
+    {
+      "code": 26,
+      "name": "1.26",
+      "date": "2026-12-29",
+      "news": [
+        "Debts in the More panel shows the same amounts as the Debts page. It said “Nothing owed” when you did have debts"
+      ]
+    },
     {
       "code": 25,
       "name": "1.25",

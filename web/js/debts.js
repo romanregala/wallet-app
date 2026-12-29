@@ -8,8 +8,10 @@ function debtRows() { // everything open, in the three groups of the page
   const l = debts().filter(d => d.open), r = people().filter(p => !p.off && Math.abs(p.rest) > .5);
   return { lent: [...l.filter(d => d.left > 0).map(debtRow), ...r.filter(p => p.rest > 0).map(restRow)], owe: l.filter(d => d.left < 0).map(debtRow), hold: r.filter(p => p.rest < 0).map(restRow) };
 }
+/* What people owe me, and what I owe or hold, each person counted once. The Debts page and More both show these. */
+const debtSums = () => { const l = people().filter(p => !p.off), minus = l.filter(p => p.bal < 0); return { owed: r2(l.reduce((x, p) => x + Math.max(p.bal, 0), 0)), out: r2(minus.reduce((x, p) => x - p.bal, 0)), owe: minus.some(p => (p.tied || 0) < -.5), hold: minus.some(p => p.rest < -.5) } };
 function debtsPage() {
-  const g = debtRows(), off = V.debts === 'closed', done = debts().filter(d => !d.open), ps = people().filter(p => !p.off), a = ps.reduce((x, p) => x + Math.max(p.bal, 0), 0), b = ps.reduce((x, p) => x + Math.max(-p.bal, 0), 0);
+  const g = debtRows(), off = V.debts === 'closed', done = debts().filter(d => !d.open), { owed: a, out: b } = debtSums();
   const seg = `<div class="seg sec">${[['', 'Active'], ['closed', 'Closed']].map(([k, n]) => `<button type="button" data-a="debtTab" data-v="${k}" ${press((V.debts || '') === k)}>${n}</button>`).join('')}</div>`, box = (n, l, k) => l.length ? `<div class="panel"><h2>${n}${k ? hq(k) : ''}</h2>${l.join('')}</div>` : '';
   if (off) return seg + (done.length ? `<div class="panel">${done.map(debtRow).join('')}</div>` : '<p class="empty">No closed debts yet. A debt moves here once it’s fully paid.</p>');
   const quiet = circle().filter(p => Math.abs(p.bal) < .5 && !debts().some(d => d.open && d.person === p.name)), hid = people().filter(p => p.off && !p.gone);
