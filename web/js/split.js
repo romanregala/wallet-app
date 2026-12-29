@@ -36,8 +36,8 @@ const lastWho = () => [...S.bills].reverse().find(b => !b.payer && b.who.length 
 /* f: the fields of the record form. o: items read from a receipt, `back` = the window it came from, `done` = what follows saving,
    `use` = only hands the split back, for a card of Tell */
 function openSplit(f, o = {}) {
-  const sp = (f.split || []).filter(x => x.who?.trim()), i = f.bl || {};
-  SPL = { step: 1, payer: null, who: sp.map(x => x.who.trim()), how: i.how || (sp.length ? 'own' : 'even'), items: [], own: Object.fromEntries(sp.map(x => [x.who.trim(), String(x.amt)])), n: 2, paid: { ...i.paid }, ...o, f: { labels: [], date: today(), cur: 'PHP', note: '', cat: '', acct: '', ...clone({ ...f, newRc: undefined }), newRc: f.newRc, amt: String(f.amt || '') } };
+  const sp = (f.split || []).filter(x => x.who?.trim()), i = f.bl || {}; const trip = !o.id && (f.labels || []).find(n => tripWho(n).length), mates = trip ? tripWho(trip) : [], lastCur = trip && !f.cur && tripBills(trip)[0]?.cur;
+  SPL = { step: 1, payer: null, who: sp.length ? sp.map(x => x.who.trim()) : [...mates], mates, how: i.how || (sp.length ? 'own' : 'even'), items: [], own: Object.fromEntries(sp.map(x => [x.who.trim(), String(x.amt)])), n: Math.max(2, mates.length + 1), paid: { ...i.paid }, ...o, f: { labels: [], date: today(), cur: lastCur || 'PHP', rate: lastCur && lastCur !== 'PHP' ? rate(lastCur) : '', note: '', cat: '', acct: '', ...clone({ ...f, newRc: undefined }), newRc: f.newRc, amt: String(f.amt || '') } };
   SPL.items = (i.items || o.items || []).map(x => x.id ? { ...x, a: String(x.a) } : newItem(x.n, x.a.toFixed(2))); if (!i.how && o.items?.length) SPL.how = 'item';
   TRAIL = o.back ? [...TRAIL.filter(x => x.key !== 'from'), { key: 'from', ...o.back }] : []; splDraw();
 }
@@ -47,13 +47,13 @@ const splMine = () => Shares.mine({ total: splTotal(), how: SPL.how, n: SPL.n, i
 function splDraw() {
   const s = SPL, f = s.f, y = $('#spF') ? $('#box').scrollTop : 0, m = n => exact(n, f.cur), theirs = s.payer !== null, step = s.step;
   const seg = (k, l, v) => `<div class="seg">${l.map(([x, n]) => `<button type="button" data-a="${k}" data-v="${x}" ${press(x === v)}>${n}</button>`).join('')}</div>`;
-  const recent = names().filter(n => n !== s.payer).slice(0, 5), last = lastWho();
+  const recent = [...new Set([...s.mates, ...names()])].filter(n => n !== s.payer).slice(0, 5), last = lastWho();
   const facts = `<div class="g2"><label>Category<select id="spC">${f.cat ? '' : '<option value="">Choose a category</option>'}${opts(S.cats.expense, f.cat)}</select></label><label>Date<input type="date" id="spD" value="${esc(f.date)}"></label></div>`;
   let h = '';
   if (step === 1) {
     if (!s.use) h += `<span class="lb">Who paid the bill?</span>${seg('splPayer', [['me', 'I paid'], ['else', theirs && s.payer ? esc(s.payer) + ' paid' : 'Someone else']], theirs ? 'else' : 'me')}`;
     if (theirs) h += `<label>Who paid?<input id="spP" list="ppl" maxlength="40" autocomplete="off" placeholder="Name" value="${esc(s.payer)}"></label>${recent.length && !s.payer ? `<div class="chips sec">${recent.map(n => `<button type="button" class="chip" data-a="splBy" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}`;
-    h += `<div class="g2 spt"><label>What for<input id="spN" maxlength="80" value="${esc(f.note)}" placeholder="Dinner"></label><label>Total${f.cur === 'PHP' ? '' : ' in ' + esc(f.cur)}<input id="spT" inputmode="decimal" value="${esc(f.amt)}" placeholder="0.00"></label></div>`;
+    h += `<div class="g2 spt"><label>What for<input id="spN" maxlength="80" value="${esc(f.note)}" placeholder="Dinner"></label><label>Total${f.cur === 'PHP' ? '' : ' in ' + esc(f.cur)}<input id="spT" inputmode="decimal" value="${esc(f.amt)}" placeholder="0.00"></label></div>${s.fx || f.cur !== 'PHP' ? `<div class="g2"><label>Currency<select id="spU">${opts(CURS, f.cur)}</select></label>${f.cur === 'PHP' ? '' : `<label>Pesos for 1 ${esc(f.cur)}<input id="spR" inputmode="decimal" value="${esc(f.rate || '')}" placeholder="0.00"></label>`}</div>` : '<button type="button" class="lnk" style="margin:-6px 0 10px" data-a="splFx">Paid in another currency?</button>'}`;
     if (!theirs) h += `<span class="lb">Who shares it?</span>${last.length && !s.who.length ? `<div class="spl"><span class="small mut">Same people as last time?</span><button type="button" class="chip" data-a="splSame">${esc(last.join(', '))}</button></div>` : ''}<div class="spw"><span>${face('')}You</span>${s.who.map(n => `<button type="button" data-a="splDrop" data-v="${esc(n)}" aria-label="Take ${esc(n)} off this bill">${face(n)}<b aria-hidden="true">×</b>${esc(n)}</button>`).join('')}<button type="button" data-a="splAdd"><i class="pfa new">+</i>Add</button></div>`;
     h += seg('splHow', [['even', 'Evenly'], ['item', 'By item'], ['own', 'Type it']], s.how);
     if (s.how === 'item') h += `<div class="spi">${s.items.map((x, i) => `<div class="spx${theirs ? ' his' : ''}">${theirs ? `<button type="button" class="tick" data-a="splTick" data-i="${i}" ${press(x.on)} aria-label="${esc(x.n || 'This item')} is mine">${x.on ? icon('check') : ''}</button>` : ''}<input data-it="${i}" data-k="n" maxlength="60" aria-label="Item" placeholder="Item" value="${esc(x.n)}"><input data-it="${i}" data-k="a" inputmode="decimal" aria-label="Price of ${esc(x.n || 'this item')}" placeholder="0.00" value="${esc(x.a)}"><button type="button" class="spd" data-a="splItemX" data-i="${i}" aria-label="Remove ${esc(x.n || 'this item')}">×</button>${theirs ? (x.on ? `<div class="spb"><select data-by="${i}" aria-label="Shared by">${opts([[1, 'Only me'], ...Array.from({ length: 11 }, (_, k) => [k + 2, `Shared by ${k + 2}`])], x.by)}</select></div>` : '') : `<div class="spb">${['', ...s.who].map(w => `<button type="button" class="md" data-a="splWho" data-i="${i}" data-v="${esc(w)}" ${press(x.w.includes(w))} aria-label="${esc(w || 'You')}">${face(w)}</button>`).join('')}<small data-each="${i}"></small></div>`}</div>`).join('') || '<p class="small mut" style="margin:4px 0 10px">Add each item and its price. The rest of the total, such as service charge, is shared by size of order.</p>'}<button type="button" class="b s" data-a="splItem">Add item</button></div>`;
@@ -72,7 +72,7 @@ function splDraw() {
 }
 function splPull() {
   if (!$('#spF') || !SPL) return; const s = SPL, f = s.f, v = id => $('#' + id)?.value, set = (k, id) => { const x = v(id); if (x !== undefined) f[k] = x.trim() };
-  set('note', 'spN'); set('amt', 'spT'); set('cat', 'spC'); set('date', 'spD'); set('acct', 'spA'); if ($('#spP')) s.payer = v('spP').trim(); if ($('#spH')) s.n = +v('spH');
+  set('note', 'spN'); set('amt', 'spT'); set('cat', 'spC'); set('date', 'spD'); set('acct', 'spA'); set('rate', 'spR'); const u = v('spU'); if (u && u !== f.cur) { f.cur = u; f.rate = u === 'PHP' ? '' : S.rates[u] || '' } if ($('#spP')) s.payer = v('spP').trim(); if ($('#spH')) s.n = +v('spH');
   $$('[data-it]').forEach(e => { s.items[+e.dataset.it][e.dataset.k] = e.value }); $$('[data-own]').forEach(e => { s.own[e.dataset.own] = e.value }); $$('[data-by]').forEach(e => { s.items[+e.dataset.by].by = +e.value }); $$('[data-into]').forEach(e => { s.paid[e.dataset.into] = e.value });
 }
 /* The sums under the items, worked out again while typing */
@@ -86,7 +86,7 @@ function splSync() {
 const splNo = t => { const e = $('#spE'); e.textContent = t; e.hidden = !t; if (t) e.scrollIntoView({ block: 'nearest' }) };
 const SPL_BAD = { total: 'Enter the total of the bill', over: 'The shares add up to more than the total', own: 'Type each person’s share', free: 'Tap who had each item', items: 'Add at least one item and its price' };
 function splNext() {
-  splPull(); const s = SPL, f = s.f;
+  splPull(); const s = SPL, f = s.f; if (s.step === 1 && f.cur !== 'PHP' && !(+f.rate > 0)) return splNo(`Enter how many pesos 1 ${f.cur} is`);
   if (s.payer !== null) {
     if (!s.payer) return splNo('Who paid the bill?'); s.payer = people().find(p => norm(p.name) === norm(s.payer))?.name || s.payer; const r = splMine(); if (r.bad) return splNo(r.bad === 'own' ? 'Type your share' : r.bad === 'items' ? 'Tick the items that are yours' : SPL_BAD[r.bad]);
     if (!f.cat) return splNo('Choose a category'); if (!f.date) return splNo('Pick a date'); if (f.cur !== 'PHP' && !(+f.rate > 0)) f.rate = rate(f.cur); return splSave(billOwed(s, r.n));
@@ -106,25 +106,26 @@ function splSave(b, rec) {
   const all = [...S.bills].find(x => x.id === b.bill.id); SPL = null; if (s.done) return s.done(t, undo, b); closeSheet(); if (s.id) splitBill(s.id);
   toast(s.id ? 'Bill changed' : all.payer ? `Saved. You owe ${all.payer} ${money(b.n, f.cur)}` : 'Bill split and saved', undo);
 }
-/* who else: names used before, or a new one */
-function splPeople() {
-  splPull(); const s = SPL, d = $('#cal'), l = names().filter(n => !s.who.includes(n)).slice(0, 14);
-  d.innerHTML = `<div class="shh"><h2 id="calT">Who shares it?</h2>${xBtn}</div><form class="row newl"><input id="spNw" maxlength="40" autocomplete="off" placeholder="Name" aria-label="Name"><button class="b p">Add</button></form>${l.length ? `<div class="chips sec">${l.map(n => `<button type="button" class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}<button type="button" class="b" style="width:100%" data-ok="1">Done</button>`;
-  const add = n => { n = n.trim(); if (!n) return; n = names().find(x => norm(x) === norm(n)) || n; if (!s.who.some(x => norm(x) === norm(n))) { s.who.push(n); for (const x of s.items) x.w.push(n) } };
+/* who else: names used before, or a new one. They are added to the list that is given. */
+function namePick(title, who, then) {
+  const d = $('#cal'), l = names().filter(n => !who.includes(n)).slice(0, 14);
+  d.innerHTML = `<div class="shh"><h2 id="calT">${title}</h2>${xBtn}</div><form class="row newl"><input id="spNw" maxlength="40" autocomplete="off" placeholder="Name" aria-label="Name"><button class="b p">Add</button></form>${l.length ? `<div class="chips sec">${l.map(n => `<button type="button" class="chip" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}<button type="button" class="b" style="width:100%" data-ok="1">Done</button>`;
+  const add = n => { n = n.trim(); if (!n) return; n = names().find(x => norm(x) === norm(n)) || n; if (!who.some(x => norm(x) === norm(n))) who.push(n) };
   d.querySelector('form').onsubmit = e => { e.preventDefault(); e.stopPropagation(); add($('#spNw').value); d.close() };
   d.onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (e.target === d || b?.dataset.a) return d.close(); if (b?.dataset.ok) { add($('#spNw').value); return d.close() } if (b?.dataset.n) { add(b.dataset.n); b.disabled = true; b.setAttribute('aria-pressed', 'true') } };
-  d.onclose = () => { d.onclose = d.onclick = null; if (SPL === s && $('#spF')) splDraw() }; d.showModal();
+  d.onclose = () => { d.onclose = d.onclick = null; then() }; d.showModal();
 }
+function splPeople() { splPull(); const s = SPL, had = [...s.who]; namePick('Who shares it?', s.who, () => { for (const n of s.who) if (!had.includes(n)) for (const x of s.items) x.w.push(n); if (SPL === s && $('#spF')) splDraw() }) }
 const splTap = go => d => { splPull(); go(d, SPL); splDraw() };
 Object.assign(ACT, {
   split: () => { pull(); const f = F, tell = BACK?.leave && BACK; if (tell) { const kept = [...TRAIL]; return openSplit(f, { back: { title: 'New record', again: () => { TRAIL = kept; openForm(f, true) } }, use: x => { TRAIL = kept; openForm({ ...f, ...x }, true) } }) } openSplit(f, { back: { title: 'New record', again: () => openForm(f, true) } }) },
   billNew: () => openSplit({ labels: tripNow() ? [tripNow()] : [] }),
-  splPayer: splTap((d, s) => { s.payer = d.v === 'me' ? null : s.payer || '' }), splBy: splTap((d, s) => { s.payer = d.v }), splHow: splTap((d, s) => { s.how = d.v; if (d.v === 'item' && !s.items.length) s.items.push(newItem()) }),
+  splFx: splTap((d, s) => { s.fx = 1 }), splPayer: splTap((d, s) => { s.payer = d.v === 'me' ? null : s.payer || '' }), splBy: splTap((d, s) => { s.payer = d.v }), splHow: splTap((d, s) => { s.how = d.v; if (d.v === 'item' && !s.items.length) s.items.push(newItem()) }),
   splSame: splTap((d, s) => { for (const n of lastWho()) if (!s.who.includes(n)) { s.who.push(n); for (const x of s.items) x.w.push(n) } }), splDrop: splTap((d, s) => { s.who = s.who.filter(n => n !== d.v); for (const x of s.items) x.w = x.w.filter(n => n !== d.v); delete s.paid[d.v]; delete s.own[d.v] }), splAdd: splPeople,
   splItem: () => { splPull(); SPL.items.push(newItem()); splDraw(); $$('[data-k=n]').pop()?.focus() }, splItemX: splTap((d, s) => { s.items.splice(+d.i, 1) }), splTick: splTap((d, s) => { const x = s.items[+d.i]; x.on = !x.on }), splWho: splTap((d, s) => { const x = s.items[+d.i]; x.w = x.w.includes(d.v) ? x.w.filter(w => w !== d.v) : [...x.w, d.v] }),
 });
 $('#sheet').addEventListener('input', e => { if (!e.target.closest('#spF')) return; splPull(); if ($('#spE')) splNo(''); splSync() });
-$('#sheet').addEventListener('change', e => { if (!SPL || !e.target.closest('#spF')) return; splPull(); const n = e.target.dataset.paid; if (n !== undefined) { if (e.target.checked) SPL.paid[n] = Object.values(SPL.paid)[0] || usualPaid() || SPL.f.acct; else delete SPL.paid[n]; splDraw() } });
+$('#sheet').addEventListener('change', e => { if (!SPL || !e.target.closest('#spF')) return; splPull(); if (e.target.id === 'spU') return splDraw(); const n = e.target.dataset.paid; if (n !== undefined) { if (e.target.checked) SPL.paid[n] = Object.values(SPL.paid)[0] || usualPaid() || SPL.f.acct; else delete SPL.paid[n]; splDraw() } });
 $('#sheet').addEventListener('submit', e => { if (e.target.id !== 'spF') return; e.preventDefault(); e.stopImmediatePropagation(); splNext() }, true);
 /* where people usually pay me back */
 const usualPaid = () => { const t = txs().find(t => t.type === 'person' && t.dir === 'in' && t.debt && live().some(a => a.id === t.acct)); return t?.acct || '' };

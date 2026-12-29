@@ -11,3 +11,6 @@
 .spr{margin-bottom:16px}.spr>div{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;padding:12px 0;border-top:1px solid var(--line)}.spr>div:first-child{border-top:0}.spr>div>span,.spn{flex:1;min-width:0;text-align:left;border:0;background:none;padding:0;color:var(--ink);min-height:44px;display:grid;align-content:center}.spr span b,.spn b{font-size:16px;overflow-wrap:anywhere}.spr small{color:var(--mut);font-size:13.5px;font-weight:400}.spa{order:1;flex-basis:100%;padding:8px 0 0 54px}.spa .acp{margin:0}
 .spz{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}.pfs2{display:flex;flex:none!important;width:42px}.pfs2 .pfa{width:42px;height:42px}.pfs2:has(.pfa+.pfa){flex-wrap:wrap}.pfs2:has(.pfa+.pfa) .pfa{width:26px;height:26px;font-size:9.5px;margin:0 -5px -5px 0;box-shadow:0 0 0 2px var(--card)}
 .msg{white-space:pre-wrap;user-select:text;border:1px solid var(--line);border-radius:18px 18px 18px 5px;background:var(--card);padding:12px 14px;margin:0 0 12px;line-height:1.55;overflow-wrap:anywhere}.bil #rcView .b{display:none}.splw{width:100%}
+/* mates.js */
+.mtp .splw{margin-top:4px}.mtb{margin-top:8px}.mtb .b{flex:1}.mtp p{margin:0 0 6px}.mtp .spr{margin-bottom:8px}
+.sps>div>b,.spc>div>b,.spz>b{flex:none}

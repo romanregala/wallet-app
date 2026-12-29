@@ -25,7 +25,7 @@ const BG_TXT = {
   more: ['Four more pages live here', [['pie', 'Budgets', 'Spending limits and savings goals'], ['ppl', 'Debts', 'Who owes what'], ['chart', 'Reports', 'Where your money went'], ['gear', 'Settings', 'Themes, security and backup']]],
   budgets: ['Limits for spending, goals for saving', [['pie', 'Budgets', 'A limit for a month, a year or a trip'], ['flag', 'Goals', 'How much to set aside each payday'], ['chart', 'Colors', 'Amber is close to the limit, red is over']]],
   people: ['Who owes what', [['swap', 'Lend and borrow', 'Each debt, and what’s been paid back'], ['ppl', 'Split a bill', 'Evenly, by item or typed amounts'], ['moneyIn', 'Paid back?', 'Tap the circle beside their name']]],
-  reports: ['Where your money went', [['cal', 'Pick a month or year', 'See money in, out and left'], ['spark', 'What stands out', 'Only what’s different from usual'], ['trip', 'Trips and labels', 'The total for each trip']]],
+  reports: ['Where your money went', [['cal', 'Pick a month or year', 'See money in, out and left'], ['spark', 'What stands out', 'Only what’s different from usual'], ['trip', 'Trips and labels', 'The total, and who owes whom']]],
   settings: ['Make Wallet yours', [['gear', 'Themes', 'Six looks, light and dark'], ['lockG', 'Security', 'Lock Wallet and hide amounts'], ['helpI', 'Help', 'Every feature, step by step']]]
 };
 const guideOf = k => k === 'more' ? ['more', 'More', 'more', '#c02a6b'] : TABS.find(t => t[0] === k);

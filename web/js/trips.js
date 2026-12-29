@@ -35,7 +35,7 @@ function tripBanner() { // on Home, while a trip is set
   const n = S.trip, l = n && labelOf(n); if (!l) return '';
   const soon = l.from > today(), over = l.to && l.to < today();
   const say = soon ? `<b>${esc(n)}</b> starts ${esc(dShort(l.from))}. New records get its label from that day.` : over ? `<b>${esc(n)}</b> ended ${esc(dShort(l.to))}. New records no longer get its label.` : `On a trip: <b>${esc(n)}</b>, ${money(tripInfo(n).total)} so far. New records get this label.`;
-  return `<div class="note row"><span style="flex:1 1 220px">${say}</span><button class="b s" data-a="trip" data-v="${esc(n)}">See trip</button><button class="b s" data-a="endTrip">${soon ? 'Cancel' : over ? 'Done' : 'End trip'}</button></div>`;
+  return `<div class="note row"><span style="flex:1 1 220px">${say}</span><button class="b s" data-a="trip" data-v="${esc(n)}">See trip</button>${!soon && matesOn(n) ? `<button class="b s" data-a="tripClose" data-v="${esc(n)}">${over ? 'Settle and close' : 'End trip'}</button>` : `<button class="b s" data-a="endTrip">${soon ? 'Cancel' : over ? 'Done' : 'End trip'}</button>`}</div>`;
 }
 
 function tripSheet(name) {
@@ -44,31 +44,32 @@ function tripSheet(name) {
   const bar = (v, m) => `<div class="meter"><i style="width:${v / (m || 1) * 100}%;background:${esc(labColor(name))}"></i></div>`, mm = Math.max(...ms.map(m => m[1]), 1);
   const row = ([c, v]) => `<div class="item"><span class="row">${catIc(c)}<span style="flex:1"><span class="row"><b>${esc(c)}</b><span class="sp"></span><b class="num">${money(v)}</b></span>${bar(v, cats[0][1])}<span class="small mut">${Math.round(v / t.total * 100)}% of the total</span></span></span></div>`;
   openSheet(name, `<div class="pyh" style="--c:${esc(labColor(name))}"><div><b class="num">${money(t.total)}</b><span class="small mut">${esc(tripWhen(t))}, ${t.n.toLocaleString()} ${t.n === 1 ? 'expense' : 'expenses'}</span></div></div>
-   ${t.from && t.days ? `<div class="panel"><div class="three two"><span>A day, over ${t.days} ${t.days === 1 ? 'day' : 'days'}<b class="num">${money(t.during / t.days)}</b></span><span>Paid before or after<b class="num">${money(t.around)}</b></span></div></div>` : t.from ? '' : '<p class="note">Add the trip’s dates to see the cost per day.</p>'}
+   ${matesPanel(name)}${t.from && t.days ? `<div class="panel"><div class="three two"><span>A day, over ${t.days} ${t.days === 1 ? 'day' : 'days'}<b class="num">${money(t.during / t.days)}</b></span><span>Paid before or after<b class="num">${money(t.around)}</b></span></div></div>` : t.from ? '' : '<p class="note">Add the trip’s dates to see the cost per day.</p>'}
    ${bud.length ? `<div class="panel"><h2>Budget</h2>${bud.map(budgetRow).join('')}</div>` : ''}
-   <div class="pya sec"><button class="b" data-a="tripRecs" ${at}>${icon('list')}See records</button><button class="b" data-a="tripDates" ${at}>${icon('cal')}${t.from ? 'Change dates' : 'Add dates'}</button>${bud.length ? `<button class="b" data-a="labEdit" ${at}>${icon('pen')}Edit label</button>` : `<button class="b" data-a="tripBud" ${at}>${icon('pie')}Set a budget</button>`}</div>
+   <div class="pya sec"><button class="b" data-a="tripRecs" ${at}>${icon('list')}See records</button><button class="b" data-a="tripDates" ${at}>${icon('cal')}Dates and people</button>${bud.length ? `<button class="b" data-a="labEdit" ${at}>${icon('pen')}Edit label</button>` : `<button class="b" data-a="tripBud" ${at}>${icon('pie')}Set a budget</button>`}</div>
    ${cats.length ? `<div class="panel"><h2>Where it went</h2>${cats.slice(0, 6).map(row).join('')}${cats.length > 6 ? `<details class="why"><summary>${cats.length - 6} more<span class="sp"></span><span class="chev">${icon('chev')}</span></summary>${cats.slice(6).map(row).join('')}</details>` : ''}</div>` : '<p class="empty">Nothing spent with this label yet.</p>'}
    ${ms.length > 1 ? `<div class="panel"><h2>By month</h2>${ms.map(([m, v]) => `<div class="item"><span class="row"><b>${esc(mName(m))}</b><span class="sp"></span><span class="num">${money(v)}</span></span>${bar(v, mm)}</div>`).join('')}</div>` : ''}`, 'trip:' + name, () => tripSheet(name));
 }
 
 let TF = null; // the trip being started, or the one whose dates change: { name, old, from, to }
 function tripForm(name) {
-  const l = name && labelOf(name); TF = { old: l ? name : '', from: l?.from || (l ? '' : today()), to: l?.to || '' };
+  const l = name && labelOf(name); TF = { who: [...(l?.who || [])], old: l ? name : '', from: l?.from || (l ? '' : today()), to: l?.to || '' };
   const d = (k, n) => `<div class="pyd"><span>${n}</span><button type="button" class="b" data-a="tripPick" data-k="${k}">${icon('cal')}<span id="tf-${k}"></span></button></div>`;
-  openSheet(l ? 'Dates for ' + name : 'Start a trip', `${l ? '' : '<label>Name, with the year<input id="tfN" maxlength="40" autocomplete="off" placeholder="Japan 2027"></label>'}
+  openSheet(l ? 'Dates and people' : 'Start a trip', `${l ? '' : '<label>Name, with the year<input id="tfN" maxlength="40" autocomplete="off" placeholder="Japan 2027"></label>'}
    <div class="g2">${d('from', 'First day')}${d('to', 'Last day')}</div><p class="small mut" style="margin:10px 0 16px">${l ? 'The cost per day uses these dates. No records change.' : 'New records get this label from the first day to the last. If you don’t know the last day yet, leave it and tap “End trip” on Home when you’re back.'}</p>
+   ${matesBox()}
    ${l ? '' : `<label>Trip budget in pesos, if you want one<input id="tfB" inputmode="decimal" autocomplete="off" maxlength="40" placeholder="0.00"></label>${S.trip ? `<p class="note">This takes over from ${esc(S.trip)}, which stops labeling new records.</p>` : ''}`}
-   <button type="button" class="b p" style="width:100%" data-a="tripSave">${l ? 'Save dates' : 'Start trip'}</button>`);
+   <button type="button" class="b p" style="width:100%" data-a="tripSave">${l ? 'Save' : 'Start trip'}</button>`);
   tripShow(); $('#tfN')?.focus();
 }
 function tripShow() { $('#tf-from').textContent = TF.from ? dShort(TF.from) : 'Pick a day'; $('#tf-to').textContent = TF.to ? dShort(TF.to) : TF.old ? 'Pick a day' : 'Not sure yet' }
 function tripSave() {
-  if (!TF.from) return toast('Pick the first day'); if (TF.to && TF.to < TF.from) return toast('The last day is before the first day');
-  if (TF.old) { const l = labelOf(TF.old); if (l) { l.from = TF.from; l.to = TF.to; saveS() } return goBack() }
+  if (!TF.from && !TF.old) return toast('Pick the first day'); if (TF.to && TF.to < TF.from) return toast('The last day is before the first day');
+  if (TF.old) { const l = labelOf(TF.old); if (l) { l.from = TF.from; l.to = TF.to; if (TF.who.length) l.who = TF.who; else delete l.who; saveS() } return goBack() }
   const n = $('#tfN').value.trim(), b = $('#tfB').value.trim(), v = b ? calc(b) : 0;
   if (!n) return toast('Give the trip a name'); if (b && !(v > 0)) return toast('The budget is not a number');
   if (S.labels.some(l => norm(l.name) === norm(n))) return toast(`You already have ${n}. Add the year, such as ${n.replace(/\s*\d{4}$/, '')} ${+TF.from.slice(0, 4) + (/\d{4}$/.test(n) ? 1 : 0)}`);
-  delete S.labelAlias[n]; S.labels.push({ name: n, color: freshColor(), from: TF.from, to: TF.to }); S.trip = n;
+  delete S.labelAlias[n]; S.labels.push({ name: n, color: freshColor(), from: TF.from, to: TF.to, ...(TF.who.length ? { who: TF.who } : {}) }); S.trip = n;
   if (v > 0) S.budgets.push(tripBudget(n, v));
   rebuild(); saveS(); closeSheet(); toast(TF.from > today() ? `${n} is set. It starts ${dShort(TF.from)}` : `${n} started. New records get its label`);
 }

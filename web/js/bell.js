@@ -13,7 +13,7 @@ function bellSheet(was = seenOf()) {
   const n = inBell(), now = n.pay.filter(x => x.g <= 0), soon = n.pay.filter(x => x.g > 0), old = clearedList().length;
   const row = (x, name, h) => `<div class="nt">${was.has(x.k) ? '' : '<i class="nwd"><span class="vh">New</span></i>'}<div class="ntb">${h}</div><button type="button" class="ntx" data-a="bellClear" data-k="${esc(x.k)}" aria-label="Clear ${esc(name)}" title="Clear">${icon('x')}</button></div>`;
   const line = (x, c, i, tag, at) => row(x, x.t, `<${tag} class="line" ${at}><span class="ic" style="--c:${c}">${icon(i)}</span><span><span class="t">${esc(x.t)}</span><span class="small mut">${esc(x.x)}</span></span></${tag}>`);
-  const list = (t, g, l, h) => l.length ? `<div class="nth"><h3>${t}</h3><button type="button" class="lnk" data-a="bellClear" data-g="${g}" aria-label="Clear ${t}">Clear</button></div><div class="ntl">${l.map(h).join('')}</div>` : '', payN = x => row(x, x.p.name, payRow(x.p));
+  const list = (t, g, l, h) => l.length ? `<div class="nth"><h3>${t}</h3><button type="button" class="lnk" data-a="bellClear" data-g="${g}" aria-label="Clear ${t}">Clear</button></div><div class="nlst">${l.map(h).join('')}</div>` : '', payN = x => row(x, x.p.name, payRow(x.p));
   const news = bellAll ? n.news : n.news.slice(0, NEWS_FEW), any = allNotices(n).length;
   openSheet('Notifications', `${any ? '<button type="button" class="b s ntall" data-a="bellClear" data-g="all">Clear all</button>' : '<p class="empty">You’re all caught up.</p>'}
    ${list('Due now', 'now', now, payN)}${list('Due in the next 7 days', 'soon', soon, payN)}${list('Heads up', 'heads', n.heads, x => line(x, x.c, x.i, 'button', x.at))}

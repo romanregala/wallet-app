@@ -1,10 +1,24 @@
 {
-  "code": 38,
-  "name": "1.38",
-  "news": "Split a bill evenly, by item or by typed amounts, whether you paid or someone else did. A service charge follows the size of each order. Start it from an expense, from a scanned receipt (Wallet reads the items where it can), or with Split a bill in Debts. Debts keeps each bill together. Tap the circle beside someone when they pay, or send them their share as a message. Several bills with one person can be settled at once, as one amount. Two tickets on one photo: an amount whose first digit was hard to read is now put right. How did you pay? is now four bills to tap, with your change below them. The version number is back in the middle. In 1.37: Hold an icon in the bottom bar to see a picture guide of what that page is for. A normal tap still opens the page. Budgets, Debts, Reports and Settings have one too: tap More, then hold one of them. The version number is now at the bottom right. In 1.36: Scanning adds up separate tickets on one paper, and shows each amount. Change a scanned shop’s name once, such as to “P2P bus”, and Wallet uses your name for it next time. Transport tickets go under Commute, and more dates are read. Tell adds amounts, such as “bus 120 + 120” or “120 x 2”, and understands how your change came back. The version number is at the bottom of the app. Tap it to see what’s new. From the next update on, Wallet skips Android’s “Update this app?” question where your phone allows it.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-38.apk",
-  "sha256": "08abf2d4c9569ab94b77333210877e548d140142aed4c740fb948002fc5f09c9",
+  "code": 39,
+  "name": "1.39",
+  "news": "Going on a trip with someone? Add who’s coming when you start it, or later under Dates and people. New bills are split with them. The trip’s page shows everyone’s spending, your own share and who owes whom. Settle and close: tick who has paid, send everyone the summary, then close the trip. You can open it again, and anything unpaid stays in Debts. Bills in foreign money: type the amount as it was, with the rate, and Wallet remembers both for the next bill. Amounts no longer run off the edge on small screens when you split a bill. Checking a receipt: one tap on Correct clears “Not sure”, and so does choosing the same category or date again. Notifications are one under the other again. In 1.38: Split a bill evenly, by item or by typed amounts, whether you paid or someone else did. A service charge follows the size of each order. Start it from an expense, from a scanned receipt (Wallet reads the items where it can), or with Split a bill in Debts. Debts keeps each bill together. Tap the circle beside someone when they pay, or send them their share as a message. Several bills with one person can be settled at once, as one amount. Two tickets on one photo: an amount whose first digit was hard to read is now put right. How did you pay? is now four bills to tap, with your change below them. The version number is back in the middle. In 1.37: Hold an icon in the bottom bar to see a picture guide of what that page is for. A normal tap still opens the page. Budgets, Debts, Reports and Settings have one too: tap More, then hold one of them. The version number is now at the bottom right.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-39.apk",
+  "sha256": "00ccc1b24a940af5f4603ba055a8fa9b5a85bcc9482a9342eb93a0ad4b86ec23",
   "log": [
+    {
+      "code": 39,
+      "name": "1.39",
+      "date": "2026-12-29",
+      "news": [
+        "Going on a trip with someone? Add who’s coming when you start it, or later under Dates and people. New bills are split with them",
+        "The trip’s page shows everyone’s spending, your own share and who owes whom",
+        "Settle and close: tick who has paid, send everyone the summary, then close the trip. You can open it again, and anything unpaid stays in Debts",
+        "Bills in foreign money: type the amount as it was, with the rate, and Wallet remembers both for the next bill",
+        "Amounts no longer run off the edge on small screens when you split a bill",
+        "Checking a receipt: one tap on Correct clears “Not sure”, and so does choosing the same category or date again",
+        "Notifications are one under the other again"
+      ]
+    },
     {
       "code": 38,
       "name": "1.38",
