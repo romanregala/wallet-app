@@ -21,8 +21,8 @@ function swipeEnd(go) {
 function swipeDel(id) {
   const t = T.get(id), l = setOf(t), n = l.length - 1, key = TRAIL[TRAIL.length - 1];
   const again = () => { if (sheetOpen() && key?.again && !$('#rec, #ask')) key.again() }; // a list in a window shows the change too
-  sure('Delete this record?', `${t.note || t.cat || t.person || 'Transfer'}, ${money(t.amt, t.cur)}${n ? `. ${n === 1 ? 'The record' : `The ${n} records`} linked to it will be deleted too` : ''}.`, 'Yes, delete', () => {
-    const raw = l.map(clone); delTx(l.map(x => x.id)); again(); toast(n ? l.length + ' linked records deleted' : 'Deleted', () => { putTx(raw); again() });
+  sure('Delete this record?', `${t.note || t.cat || t.person || 'Transfer'}, ${money(t.amt, t.cur)}${n ? `. ${n === 1 ? 'The record' : `The ${n} records`} linked to it will be deleted too` : ''}. You can bring ${n ? 'them' : 'it'} back for 30 days.`, 'Yes, delete', () => {
+    const raw = l.map(clone); delTx(l.map(x => x.id), true); again(); toast(n ? l.length + ' linked records deleted' : 'Deleted', () => { putTx(raw); again() });
   });
 }
 function swipeCopy(id) { openForm(T.get(id)); ACT.again() }

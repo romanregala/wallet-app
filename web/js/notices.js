@@ -2,6 +2,7 @@
 
 /* What changed in the app, newest first. Add a line here with every update worth knowing. */
 const NEWS = [
+  ['bin', '2026-12-29', 'Bring back deleted records', 'They stay in Settings, Recently deleted, for 30 days.'],
   ['planner', '2026-12-29', 'Plan your salary', 'Planner, under More, divides it until the next payday. Change any part to fit you.'],
   ...(window.Phone ? [['text', '2026-12-29', 'Pick your font and text size', 'In Settings, Theme and text. The text size is for the phone only.']] : []),
   ['guide', '2026-12-29', 'A guide for every page', 'Hold a page’s icon in the menu, or see them all in Settings, Help.'],

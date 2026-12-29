@@ -79,7 +79,7 @@ function bulkAcct(l) {
 }
 function bulkDel(l) {
   const ids = new Set(l.map(t => t.id)), g = new Set(l.filter(t => !t.rb).map(t => t.g).filter(Boolean)), all = [...l, ...[...T.values()].filter(t => t.g && g.has(t.g) && !ids.has(t.id))], x = all.length - l.length;
-  sure(`Delete ${nRec(l.length)}?`, `${bulkSum(l)}. Your balances change too.${x ? ` ${nRec(x)} linked to them will also be deleted.` : ''}`, 'Yes, delete', () => { const raw = all.map(clone); delTx(all.map(t => t.id)); bulkDone(`${nRec(raw.length)} deleted`, () => putTx(raw)) });
+  sure(`Delete ${nRec(l.length)}?`, `${bulkSum(l)}. Your balances change too.${x ? ` ${nRec(x)} linked to them will also be deleted.` : ''} You can bring ${all.length > 1 ? 'them' : 'it'} back for 30 days.`, 'Yes, delete', () => { const raw = all.map(clone); delTx(all.map(t => t.id), true); bulkDone(`${nRec(raw.length)} deleted`, () => putTx(raw)) });
 }
 Object.assign(ACT, {
   bulkStart: () => bulkStart(), bulkEnd, bulkOk: () => { RU = null; $('#recs').innerHTML = VIEW.recs() }, bulkUndo: () => { const u = RU; RU = null; u?.undo(); render(); toast('Put back as before') },

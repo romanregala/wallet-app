@@ -1,0 +1,7 @@
+/* Settings, Recently deleted */
+.bnr{border-top:1px solid var(--line);padding:4px 0 12px}.day+.bnr,.bnm+.bnr{border-top:0}
+.bnr .tx,.bnl .tx{border-bottom:0}.bnr .tx{width:100%;padding-bottom:6px}.bnr>div{padding-left:58px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bnr .b.s,.bnm .b.s{display:inline-flex;align-items:center;gap:6px;flex:none}.bnr .b.s svg{width:18px;height:18px}
+.bnm{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;padding:10px 12px;border-radius:16px;border:1.5px solid var(--line);font-size:14px;font-weight:600}
+.bnp .day{display:flex;justify-content:space-between;gap:10px;margin-top:16px}
+.bnl{margin:10px 0 16px}.bnl .tx{pointer-events:none;width:100%}.bnl+.splw+.splw{margin-top:10px}

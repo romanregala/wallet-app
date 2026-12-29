@@ -2,7 +2,8 @@
    settings  data/users/<me>/settings              one document (accounts, categories, budgets, plans, …)
    entries   data/users/<me>/settings/txns/<id>    one document per entry added or edited in the app
    history   data/users/<me>/settings/hist/<month> imported entries, one document per month
-   An edited history entry is saved in txns under the same id and wins; a deleted one is saved there as {id, del:true}. */
+   An edited history entry is saved in txns under the same id and wins; a deleted one is saved there as {id, del:true},
+   with the record itself for 30 days when I deleted it myself (bin.js). */
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const r2 = n => Math.round((+n || 0) * 100) / 100;
 const pad = n => String(n).padStart(2, '0');
@@ -68,12 +69,11 @@ async function putTx(list) {
   queue(list.map(t => ['t:' + t.id, clone(t)]));
 }
 const inHist = id => { const t = T.get(id); return !!t && !!t.old };
-async function delTx(ids) {
-  const out = [];
+async function delTx(ids, keep) { // keep: it can be brought back for 30 days (bin.js)
+  const out = [], at = Date.now();
   for (const id of [].concat(ids)) {
-    const old = inHist(id); T.delete(id);
-    if (old) over.set(id, { id, del: true }); else over.delete(id);
-    out.push(['t:' + id, old ? { id, del: true } : null]);
+    const old = inHist(id), v = keep && T.has(id) ? { id, del: true, at, was: clone(T.get(id)) } : old ? { id, del: true } : null; T.delete(id);
+    v ? over.set(id, v) : over.delete(id); out.push(['t:' + id, v && clone(v)]);
   }
   mode === 'local' ? localTx() : queue(out);
   changed();
