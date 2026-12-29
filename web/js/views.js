@@ -43,7 +43,7 @@ function dayList(l) {
   return h;
 }
 const meter = (v, lim) => { const p = lim > 0 ? v / lim * 100 : 0; return `<div class="meter"><i class="${p > 100 ? 'over' : p >= 80 ? 'warn' : ''}" style="width:${Math.max(0, Math.min(p, 100))}%"></i></div>` };
-const budgetRow = b => `<button class="item" data-a="budget" data-id="${esc(b.id)}"><span class="row"><b>${esc(b.name)}</b><span class="sp"></span><span class="num ${b.left < 0 ? 'out' : ''}"><b>${b.left < 0 ? money(-b.left) + ' over' : money(b.left) + ' left'}</b></span></span>${meter(b.spent, b.limit)}<span class="small mut num">${money(b.spent)} of ${money(b.limit)}</span></button>`;
+const budgetRow = b => budRow(b);
 function payRow(p) {
   const cc = p.date === p.next && isVaryCard(p), co = cc && cardInfo(cc).owed, d = new Date(p.date + 'T00:00'), g = dayGap(today(), p.date), inn = p.type === 'income' || (p.type === 'person' && p.dir === 'in'), yr = p.date.slice(0, 4) !== today().slice(0, 4) ? { year: 'numeric' } : {};
   return `<div class="pay"><button class="line" data-a="planSheet" data-id="${esc(p.id)}"><span class="date ${g < 0 ? 'late' : ''}">${d.toLocaleDateString('en', { month: 'short' })}<b>${d.getDate()}</b></span><span><span class="t">${esc(p.name)}</span><span class="small mut">${g < 0 ? `<span class="out">${-g} day${g < -1 ? 's' : ''} late</span>` : g === 0 ? 'Today' : g === 1 ? 'Tomorrow' : g > 30 ? esc(fdate(p.date, { month: 'long', day: 'numeric', ...yr })) : `In ${g} days`}${co > .5 && co * rate(cc.cur) > p.php + .5 && p.php > 0 ? `<span class="cowe">${money(co, cc.cur)} owed in all</span>` : ''}</span></span><b class="num ${inn ? 'in' : g < 0 ? 'out' : ''}">${p.php > 0 ? (inn ? '+' : '') + money(p.php) : `<span class="mut">${planGroup(p) === 'card' ? co > .5 ? 'Paid' : 'Nothing owed' : 'Varies'}</span>`}</b></button></div>`;
@@ -92,7 +92,7 @@ const VIEW = {
   },
   budgets() {
     const g = [['month', 'This month'], ['year', 'This year'], ['once', 'One-time']];
-    return `<div class="row sec"><button class="b p" data-a="budget">Add budget</button><button class="b" data-a="goal">Add goal</button>${hq('budget')}</div><div class="pack">${g.map(([k, n]) => { const l = budgets().filter(b => b.period === k); return l.length ? `<div class="panel" data-fold="bud-${k}"><h2>${n}</h2>${l.map(budgetRow).join('')}</div>` : '' }).join('') || '<p class="empty" data-fold="bud-none">No budgets yet. A budget can cover several categories, a label, or a trip.</p>'}
+    return `<div class="row sec"><button class="b p" data-a="budget">Add budget</button><button class="b" data-a="goal">Add goal</button>${hq('budget')}</div><div class="pack">${g.map(([k, n]) => { const l = budgets().filter(b => b.period === k); return l.length ? `<div class="panel" data-fold="bud-${k}"><div class="row"><h2>${n}</h2>${budPill(l.filter(b => b.left < 0).length)}</div>${l.map(budgetRow).join('')}</div>` : '' }).join('') || '<p class="empty" data-fold="bud-none">No budgets yet. A budget can cover several categories, a label, or a trip.</p>'}
     <div class="panel" data-fold="bud-goals">${goalList()}</div></div>`;
   },
   planned() {
