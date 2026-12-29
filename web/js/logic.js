@@ -82,11 +82,11 @@ const people = () => cached('ppl', () => {
   for (const p of S.people) { const x = P(p.name); x.bal += +p.start || 0; x.kept = !p.off; x.off = !!p.off; x.gone = !!p.gone }
   for (const d of debts()) { const p = P(d.person); p.bal += d.left - r2(d.recs.reduce((a, t) => a + signed(t), 0)); p.tied = (p.tied || 0) + d.left; if (d.date > p.last) p.last = d.date }
   for (const t of txs()) if (t.type === 'person' && t.person) { const p = P(t.person), v = signed(t); if (t.old && !t.debt) p.hist += v; else { p.bal += v; p.nw++ } p.n++; if (!p.last) p.last = t.date }
-  for (const p of Object.values(o)) { p.bal = r2(p.bal); p.hist = r2(p.hist); p.rest = r2(p.bal - (p.tied || 0)) }
+  for (const p of Object.values(o)) { p.bal = r2(p.bal); p.hist = r2(p.hist); p.rest = r2(p.bal - (p.tied || 0)); if (debts().some(d => d.open && d.person === p.name)) { p.kept = true; p.off = p.gone = false } }
   return Object.values(o).sort((a, b) => (Math.abs(b.bal) > .5) - (Math.abs(a.bal) > .5) || Math.abs(b.bal) - Math.abs(a.bal) || b.last.localeCompare(a.last));
 });
 
-/* The People list holds only those added to it or used in a new record. Names from imported history are just suggestions, unless hidden. */
+/* The People list holds only those added to it, used in a new record, or with an open debt, which also can't be hidden. Names from imported history are just suggestions, unless hidden. */
 const circle = () => people().filter(p => !p.off && (p.kept || p.nw));
 const names = () => people().filter(p => !p.off).sort((a, b) => !!(b.kept || b.nw) - !!(a.kept || a.nw)).map(p => p.name);
 

@@ -39,7 +39,8 @@ function guideShow(k, from) { // from: the icon that was held
   for (const b of d.querySelectorAll('.tb2 button')) { const on = r && (b.dataset.go || 'more') === k; b.classList.toggle('gon', !!on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current') }
   d.onclick = e => {
     e.stopPropagation(); const b = e.target.closest('button'); if (!b && e.target.closest('.gA')) return; d.close(); const x = b?.dataset.x; if (!b || x === 'shut') return;
-    const to = x === 'go' ? k : x ? '' : b.dataset.go || 'more'; $('#moreM').close();
+    const to = x === 'go' ? k : x ? '' : b.dataset.go || 'more'; if (to === 'more' && $('#moreM').open) return; // More is still there behind the guide; opening it again would flash
+    $('#moreM').close();
     if (x === 'help') setHelp('help')(); else if (to === 'more') moreMenu(); else { clearV(); go(to) } setTimeout(() => leaveSteps());
   };
   local.set('pl2-guide', 1); if (d.open) d.querySelector('#gdT').focus({ preventScroll: true }); else d.showModal(); leaveSteps();

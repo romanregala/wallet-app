@@ -39,7 +39,8 @@ function openSplit(f, o = {}) {
   const sp = (f.split || []).filter(x => x.who?.trim()), i = f.bl || {}; const trip = !o.id && (f.labels || []).find(n => tripWho(n).length), mates = trip ? tripWho(trip) : [], lastCur = trip && !f.cur && tripBills(trip)[0]?.cur;
   SPL = { step: 1, payer: null, who: sp.length ? sp.map(x => x.who.trim()) : [...mates], mates, how: i.how || (sp.length ? 'own' : 'even'), items: [], own: Object.fromEntries(sp.map(x => [x.who.trim(), String(x.amt)])), n: Math.max(2, mates.length + 1), paid: { ...i.paid }, ...o, f: { labels: [], date: today(), cur: lastCur || 'PHP', rate: lastCur && lastCur !== 'PHP' ? rate(lastCur) : '', note: '', cat: '', acct: '', ...clone({ ...f, newRc: undefined }), newRc: f.newRc, amt: String(f.amt || '') } };
   SPL.items = (i.items || o.items || []).map(x => x.id ? { ...x, a: String(x.a) } : newItem(x.n, x.a.toFixed(2))); if (!i.how && o.items?.length) SPL.how = 'item';
-  TRAIL = o.back ? [...TRAIL.filter(x => x.key !== 'from'), { key: 'from', ...o.back }] : []; splDraw();
+  const kept = TRAIL.filter(x => x.key !== 'from'); // going back leaves nothing of the split behind, or the two windows would lead to each other for ever
+  TRAIL = o.back ? [...kept, { key: 'from', ...o.back, again: () => { SPL = null; TRAIL = [...kept]; o.back.again() } }] : []; splDraw();
 }
 const splTotal = () => { const n = calc(SPL.f.amt); return n > 0 ? n : 0 };
 const splAll = () => Shares.all({ total: splTotal(), how: SPL.how, who: ['', ...SPL.who], items: SPL.items.map(x => ({ ...x, a: calc(x.a) || 0 })), own: Object.fromEntries(SPL.who.map(w => [w, calc(SPL.own[w] || '') || 0])) });
@@ -110,7 +111,7 @@ const splOff = (s, n) => { for (const x of s.items) x.w = x.w.filter(w => w !== 
 function splPeople() { splPull(); const s = SPL, had = [...s.who]; namePick('Who shares it?', s.who, () => { for (const n of s.who) if (!had.includes(n)) for (const x of s.items) x.w.push(n); for (const n of had) if (!s.who.includes(n)) splOff(s, n); if (SPL === s && $('#spF')) splDraw() }) }
 const splTap = go => d => { splPull(); go(d, SPL); splDraw() };
 Object.assign(ACT, {
-  split: () => { pull(); const f = F, tell = BACK?.leave && BACK; if (tell) { const kept = [...TRAIL]; return openSplit(f, { back: { title: 'New record', again: () => { TRAIL = kept; openForm(f, true) } }, use: x => { TRAIL = kept; openForm({ ...f, ...x }, true) } }) } openSplit(f, { back: { title: 'New record', again: () => openForm(f, true) } }) },
+  split: () => { pull(); const f = F, tell = BACK?.leave && BACK; if (tell) { const kept = [...TRAIL]; return openSplit(f, { back: { title: 'New record', again: () => openForm(f, true) }, use: x => { TRAIL = kept; openForm({ ...f, ...x }, true) } }) } openSplit(f, { back: { title: 'New record', again: () => openForm(f, true) } }) },
   billNew: () => openSplit({ labels: tripNow() ? [tripNow()] : [] }),
   splFx: splTap((d, s) => { s.fx = 1 }), splPayer: splTap((d, s) => { s.payer = d.v === 'me' ? null : s.payer || '' }), splBy: splTap((d, s) => { s.payer = d.v }), splHow: splTap((d, s) => { s.how = d.v; if (d.v === 'item' && !s.items.length) s.items.push(newItem()) }),
   splSame: splTap((d, s) => { for (const n of lastWho()) if (!s.who.includes(n)) { s.who.push(n); for (const x of s.items) x.w.push(n) } }), splDrop: splTap((d, s) => { s.who = s.who.filter(n => n !== d.v); splOff(s, d.v) }), splElse: () => { splPull(); const s = SPL, l = s.payer ? [s.payer] : []; namePick('Who paid?', l, () => { if (l[0]) s.payer = l[0]; if (SPL === s && $('#spF')) splDraw() }, true) }, splAdd: splPeople,
