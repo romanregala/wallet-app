@@ -1,10 +1,19 @@
 {
-  "code": 31,
-  "name": "1.31",
-  "news": "New transfers fill in the note you usually use. Wallet asks before saving a note or category that doesn’t match what you usually do. Settings has a new Tidy up page to fix older records saved in different ways, with Undo. In 1.30: Budgets have a “Leave out trips” switch, so records with a trip or project label don’t count in your everyday budgets. It is off until you turn it on. In 1.29: The Budgets page matches the new box on Home: each budget has its picture, what you spent, the percent and how far past the limit you are.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-31.apk",
-  "sha256": "13152e1cc8875cac24d7448792ab6a10ec29eef29b41cc8de4f37432320f7692",
+  "code": 32,
+  "name": "1.32",
+  "news": "In Records, tap Select or hold a record to change many at once: category, label, note, account or delete. You see the old and new values before saving, and Undo stays on the page. In 1.31: New transfers fill in the note you usually use. Wallet asks before saving a note or category that doesn’t match what you usually do. Settings has a new Tidy up page to fix older records saved in different ways, with Undo. In 1.30: Budgets have a “Leave out trips” switch, so records with a trip or project label don’t count in your everyday budgets. It is off until you turn it on.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-32.apk",
+  "sha256": "27148328ef6fbac524302c4d8d3f0fb4bfb9ae96416b4f1033a55f6ecd5ba2f5",
   "log": [
+    {
+      "code": 32,
+      "name": "1.32",
+      "date": "2026-12-29",
+      "news": [
+        "In Records, tap Select or hold a record to change many at once: category, label, note, account or delete",
+        "You see the old and new values before saving, and Undo stays on the page"
+      ]
+    },
     {
       "code": 31,
       "name": "1.31",

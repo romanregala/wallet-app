@@ -34,7 +34,7 @@ function render() {
   showLook(); showSkin(); $('#fab').hidden = tab === 'settings' || !!V.ord;
   if (!ready || DR || HD) return; const el = document.activeElement, id = el && $('#view').contains(el) && el.id, sel = id && el.selectionStart, val = id && el.value, rev = $('#rev') && !$('#rev').hidden && $('#rev').innerHTML;
   $('#title').textContent = TABS.find(t => t[0] === tab)[1]; $('#view').innerHTML = VIEW[tab](); showSync(); selBar();
-  if (tab === 'records') perShow(perAt ?? perPage(V.per)); else perAt = null;
+  if (tab === 'records') perShow(perAt ?? perPage(V.per)); else perAt = null; bulkBar();
   packWatch.disconnect(); pack(); document.querySelectorAll('.pack, .pack>*').forEach(e => packWatch.observe(e));
   if (rev && $('#rev')) { $('#rev').hidden = false; $('#rev').innerHTML = rev }
   if (id && $('#' + id)) { const e = $('#' + id); if ('value' in e) e.value = val; e.focus({ preventScroll: true }); try { e.setSelectionRange(sel, sel) } catch (x) { } }

@@ -6,7 +6,7 @@ let steps = history.state?.g || 0, leaving = false; // steps: how many are left 
 const openPop = () => ['#sure', '#helpD', '#crop', '#icD', '#cal', '#plusM', '#moreM'].map(q => $(q)).find(d => d.open);
 const perOpen = () => tab === 'records' && V.fl && innerWidth <= 860;
 const sheetOpen = () => !$('#sheet').hidden;
-const depth = () => (openPop() ? 1 : 0) + (sheetOpen() ? 1 + (BACK ? 1 : 0) : 0) + (tab !== 'home' || V.ord ? 1 : 0) + (perOpen() ? 1 : 0) + (V.back ? 1 : 0) + (tab === 'settings' && V.set && !setWide() ? 1 : 0) + (tab === 'home' && (homeSel || homeMany.length) ? 1 : 0);
+const depth = () => (openPop() ? 1 : 0) + (bulkOn() ? 1 : 0) + (sheetOpen() ? 1 + (BACK ? 1 : 0) : 0) + (tab !== 'home' || V.ord ? 1 : 0) + (perOpen() ? 1 : 0) + (V.back ? 1 : 0) + (tab === 'settings' && V.set && !setWide() ? 1 : 0) + (tab === 'home' && (homeSel || homeMany.length) ? 1 : 0);
 function typedInForm() { // is there something in the record form that isn't saved?
   if (!F || !$('#rec')) return false; pull(); if (F.newRc?.length) return true; const t = F.id && T.get(F.id);
   return t ? ['amt', 'note', 'cat', 'acct', 'to', 'date', 'person'].some(k => String(F[k] ?? '') !== String(t[k] ?? '')) : !!(F.amt || F.note);
@@ -17,6 +17,7 @@ function stepBack() { // closes the thing on top; false when only Home is left
     const out = () => BACK ? goBack() : closeSheet(); if (window.Phone?.scanning?.()) { ACT.close(); return true }
     if (typedInForm() && !BACK?.leave) sure('Discard this record?', 'What you typed isn’t saved yet.', 'Yes, discard', out); else out(); return true;
   }
+  if (bulkOn()) { bulkEnd(); return true }
   if (perOpen()) { ACT.filt(); return true }
   if (V.ord) { V.ord = false; render(); return true }
   if (V.back) { ACT.pageBack({}); return true }
