@@ -2,6 +2,8 @@
 
 /* What changed in the app, newest first. Add a line here with every update worth knowing. */
 const NEWS = [
+  ...(window.Phone ? [['text', '2026-12-29', 'Pick your font and text size', 'In Settings, Theme and text. The text size is for the phone only.']] : []),
+  ['guide', '2026-12-29', 'A guide for every page', 'Hold a page’s icon in the menu, or see them all in Settings, Help.'],
   ['split', '2026-12-29', 'Split a bill', 'Evenly, by item or typed amounts, whoever paid. Debts shows who still has to pay.'],
   ['bill', '2026-12-29', 'Pay only a card’s statement', 'Planned shows what’s due, with the card’s total debt beside it. Enter the statement once a month for exact amounts.'],
   ['thumb', '2026-12-29', 'Account buttons by your thumb', 'On a phone, select an account on Home and its Details and Records appear above the + button.'],

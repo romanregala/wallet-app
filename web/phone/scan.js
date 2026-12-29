@@ -76,9 +76,11 @@ function draftOf(r) {
   const at = r.paidBy === 'cash' && bill ? bill : named || usual, cur = acct(at)?.cur || 'PHP';
   const f = { type: 'expense', amt: r.total ? r.total.toFixed(2) : '', cur, rate: cur === 'PHP' ? '' : rate(cur), date: r.date || today(), note: old ? old.note : r.shop, cat, acct: at, labels: tripNow() ? [tripNow()] : [], split: [], dir: 'in', src: 'scan', pay: '', coins: '', chg: '' };
   f.gave = r.gave || 0; if (r.cash) paidWith(f, r.total)
-  const ask = { amt: !r.total ? 'Couldn’t find it. Please type it' : r.totalSure ? '' : 'Not sure. Please check', note: r.shop || old ? (old || r.shopSure ? '' : 'Not sure. Please check') : 'Couldn’t find it', cat: !cat ? 'Please choose one' : old || r.shopSure ? '' : 'Not sure. Please check', date: !r.date ? 'Not found, so today' : r.dateSure ? '' : 'Not sure. Please check', acct: r.paidBy === 'card' && acct(at)?.kind !== 'Credit card' ? 'It looks paid by card' : '' };
+  const ask = { amt: !r.total ? 'Couldn’t find it. Please type it' : r.totalSure ? '' : 'Not sure. Please check', note: r.shop || old ? (old || r.shopSure ? '' : 'Not sure. Please check') : 'Couldn’t find it', cat: !cat ? 'Please choose one' : old || r.shopSure ? '' : 'Not sure. Please check', date: !r.date ? 'Not found, so today' : r.dateSure || r.date === today() ? '' : 'Not sure. Please check', acct: r.paidBy === 'card' && acct(at)?.kind !== 'Credit card' ? 'It looks paid by card' : '' };
   return { f, ask, as, old: !!old };
 }
+/* a guess that is right needs one tap on its small check */
+const okBtn = (k, a) => a === 'Not sure. Please check' ? `<button type="button" class="sok" data-a="scanOk" data-v="${k}" aria-label="This is right"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Correct</span></button>` : '';
 /* the bill handed over, and its change */
 const paidWith = (f, n) => { const on = f.gave > n; f.pay = on ? 'b' + f.gave : ''; f.chg = on ? String(coinPart(r2(f.gave - n)) || '') : ''; f.coins = '' };
 function scanNext() {
@@ -90,11 +92,11 @@ const markHtml = r => (r.parts?.map(p => p.box) || [r.box]).map(b => markOf(r, b
 const samePay = f => { const n = calc(f.amt); return n > 0 && txs().find(t => t.type === 'expense' && t.date === f.date && t.acct === f.acct && Math.abs((t.total || t.amt) - n) < .005) };
 function scanDraw() {
   const s = SCAN, x = s.shots[s.i], { f, ask, read: r } = x, last = s.i === s.shots.length - 1, many = s.shots.length > 1; F = f; f.scan = () => { scanPull(); scanTell() };
-  const row = (k, label, ctl) => `<div class="scr${ask[k] ? ' q' : ''}" data-r="${k}"><span class="k">${label}</span><div>${ctl}${ask[k] ? `<small>${ask[k]}</small>` : ''}</div></div>`;
+  const row = (k, label, ctl) => `<div class="scr${ask[k] ? ' q' : ''}" data-r="${k}"><span class="k">${label}</span><div>${ctl}${ask[k] ? `<small>${ask[k]}${okBtn(k, ask[k])}</small>` : ''}</div></div>`;
   openSheet(many ? `Receipt ${s.i + 1} of ${s.shots.length}` : 'Check your receipt', `<form class="scn" id="scF" autocomplete="off">${many ? `<div class="scp" aria-hidden="true">${s.shots.map((_, i) => `<i${i <= s.i ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
     ${r.failed || !r.found ? '<p class="note">Wallet couldn’t read this photo. You can still fill it in here.</p>' : ''}
     <div class="sct"><button type="button" class="scv" data-a="scanBig" aria-label="Show the photo bigger"><span><img alt="" src="${jpg(x.small)}">${markHtml(r)}</span></button>
-      <label class="${ask.amt ? 'q' : ''}" data-r="amt">Total<span class="sca"><b>${esc(SYM[f.cur] || f.cur)}</b><input id="scAmt" inputmode="decimal" placeholder="0.00" value="${esc(f.amt)}"></span><small>${ask.amt || 'Tap the photo to compare'}</small></label></div>
+      <label class="${ask.amt ? 'q' : ''}" data-r="amt">Total<span class="sca"><b>${esc(SYM[f.cur] || f.cur)}</b><input id="scAmt" inputmode="decimal" placeholder="0.00" value="${esc(f.amt)}"></span><small>${ask.amt ? ask.amt + okBtn('amt', ask.amt) : 'Tap the photo to compare'}</small></label></div>
     ${r.rest?.length ? `<div class="sco">${r.parts ? `<p class="scq"><b>${nOf(r.parts.length, 'ticket')} added up</b><span>${r.parts.map(p => exact(p.n, f.cur)).join(' + ')}</span></p>` : ''}<span class="small mut">${r.parts ? 'Only one of them is yours? Tap it' : r.rest.some(o => o.parts) ? 'More than one ticket? Tap their sum' : ask.amt ? 'Is it one of these?' : 'Wrong total? Tap the right one'}</span><div class="chips">${r.rest.map((o, i) => `<button type="button" class="chip" data-a="scanAmt" data-i="${i}">${exact(o.n, f.cur)}</button>`).join('')}</div></div>` : ''}
     <div class="scf">${row('note', 'Shop', `<input id="scNote" maxlength="80" aria-label="Shop" placeholder="Name of the shop" value="${esc(f.note)}"><div id="scNm"></div>`)}
       ${row('cat', 'Category', `<select id="scCat" aria-label="Category">${f.cat ? '' : '<option value="">Choose a category</option>'}${opts(S.cats.expense, f.cat)}</select>`)}
@@ -124,7 +126,11 @@ function scanTell() {
   const t = samePay(f), w = $('#scSame'); w.hidden = !t; if (t) w.textContent = `You already have ${money(t.total || t.amt, t.cur)} on this day from this account${t.note ? `: ${t.note}` : ''}. Skip this one if it’s the same.`;
 }
 const seenRow = k => { const x = SCAN.shots[SCAN.i], e = $(`#scF [data-r=${k}]`); if (!x.ask[k] || !e) return; x.ask[k] = ''; e.classList.remove('q'); const s = e.querySelector('small'); if (k === 'amt') s.textContent = 'Tap the photo to compare'; else s?.remove() };
-$('#sheet').addEventListener('input', e => { if (!e.target.closest('#scF')) return; const k = { scAmt: 'amt', scNote: 'note', scCat: 'cat', scDate: 'date', scAcct: 'acct' }[e.target.id]; scanPull(); if (k === 'acct' && !SCAN.shots[SCAN.i].f.pay) paidWith(SCAN.shots[SCAN.i].f, calc(SCAN.shots[SCAN.i].f.amt) || 0); if (k) { SCAN.shots[SCAN.i].mine = true; seenRow(k) } scanTell(); scanNames() });
+$('#sheet').addEventListener('input', e => { if (!e.target.closest('#scF')) return; const k = { scAmt: 'amt', scNote: 'note', scCat: 'cat', scDate: 'date', scAcct: 'acct' }[e.target.id]; scanPull(); if (k === 'acct' && !SCAN.shots[SCAN.i].f.pay) paidWith(SCAN.shots[SCAN.i].f, calc(SCAN.shots[SCAN.i].f.amt) || 0); if (k) { SCAN.shots[SCAN.i].mine = true; seenRow(k) } if (k === 'note') catFits(); scanTell(); scanNames() });
+/* choosing the same category or date again also says it's right, and so does a note that always had this category */
+const catFits = () => { const f = SCAN.shots[SCAN.i].f, n = norm(f.note), l = n ? txs().filter(t => t.type === 'expense' && norm(t.note || '') === n) : []; if (l.length && l.filter(t => t.cat === f.cat).length > l.length / 2) seenRow('cat') };
+$('#sheet').addEventListener('same', e => { if (e.target.closest('#scF')) seenRow({ scCat: 'cat', scAcct: 'acct' }[e.target.id]) });
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'scDate') seenRow('date') });
 $('#sheet').addEventListener('submit', e => { if (e.target.id !== 'scF') return; e.preventDefault(); e.stopImmediatePropagation(); scanSave() }, true);
 function scanSave() {
   scanPull(); const s = SCAN, x = s.shots[s.i], f = x.f; let b;
@@ -153,7 +159,8 @@ Object.assign(ACT, {
     const o = await cropPhoto(c, 1, 1, true); if (!o || SCAN !== s || s.shots.length >= SCAN_MAX) return; s.shots.push(shotOf(o)); if ($('.scn')) scanSheet() },
   scanPick: () => scanPic.click(), scanDrop: d => { SCAN.shots.splice(+d.i, 1); scanSheet() }, scanRead, scanBig, scanCrop: d => scanCrop(+d.i),
   scanAmt: d => { scanPull(); const x = SCAN.shots[SCAN.i], r = x.read, o = r.rest[+d.i], was = calc(x.f.amt); x.read = { ...r, box: o.box, parts: o.parts || null, rest: [...(was > 0 ? [{ n: was, box: r.box, parts: r.parts }] : []), ...r.rest.filter(y => y !== o)].slice(0, 3) }; x.f.amt = o.n.toFixed(2); x.ask.amt = ''; x.mine = true; paidWith(x.f, o.n); scanDraw() },
-  scanName: d => { scanPull(); const x = SCAN.shots[SCAN.i]; x.f.note = $('#scNote').value = d.v; x.mine = true; seenRow('note'); scanNames() },
+  scanName: d => { scanPull(); const x = SCAN.shots[SCAN.i]; x.f.note = $('#scNote').value = d.v; x.mine = true; seenRow('note'); catFits(); scanNames() },
+  scanOk: d => { scanPull(); seenRow(d.v); scanTell() },
   scanForget: () => { scanPull(); const x = SCAN.shots[SCAN.i]; x.f.note = $('#scNote').value = x.as.as; x.mine = true; scanNames() },
   scanSkip: () => { const s = SCAN; if (s.shots.length === 1) return stopScan(); s.i++; scanNext() },
   scanCash: () => { scanPull(); const x = SCAN.shots[SCAN.i]; x.f.acct = cashOf().bill; x.ask.acct = ''; paidWith(x.f, calc(x.f.amt) || 0); scanDraw() },

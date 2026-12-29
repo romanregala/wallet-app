@@ -60,7 +60,7 @@ function drawTell() {
   const ans = t.answer && `<div class="panel"><p class="answer" id="tlAns"></p>${t.answer.l?.length ? dayListPlain(t.answer.l) : ''}${t.answer.more ? '<p class="small mut" style="padding-top:8px">The largest ones are shown.</p>' : ''}</div>`;
   openSheet('✨ Tell', `<form id="tlf"><textarea id="tlIn" rows="2" maxlength="600" aria-label="What happened?" placeholder="e.g. ${esc(examples()[0])}">${esc(t.text)}</textarea><div id="tlHelp"></div>
    ${t.msg ? `<p class="note" role="status">${esc(t.msg)}</p>` : ''}${ans || ''}
-   ${c ? c.map(cardHtml).join('') + `<datalist id="tlp">${names().map(n => `<option>${esc(n)}</option>`).join('')}</datalist>` : t.answer ? '' : tellNote() + guide()}
+   ${c ? c.map(cardHtml).join('') + `${pplList().replace('"ppl"', '"tlp"')}` : t.answer ? '' : tellNote() + guide()}
    <div class="foot">${c?.length ? `<button type="button" class="b p" data-a="tlSave">${c.length > 1 ? `Save all ${c.length}` : c[0].kind === 'del' ? 'Delete' : c[0].kind === 'fix' ? 'Change it' : 'Save'}</button>` : `<button class="b p"${t.busy ? ' disabled' : ''}>${t.busy ? 'Reading…' : t.answer ? 'Look again' : 'Fill it in'}</button>`}${ai && (c ? c.every(x => x.kind === 'entry') : t.answer) ? `<button type="button" class="b" data-a="tlAsk"${t.busy ? ' disabled' : ''}>${t.busy ? 'Asking…' : '✨ Ask Claude'}</button>` : ''}</div></form>`);
   $('#box').classList.add('mine'); if (t.answer) $('#tlAns').textContent = t.answer.text; if (same) $('#box').scrollTop = y; if (!c && !t.answer) $('#tlHelp').innerHTML = helpHtml(t.text);
 }

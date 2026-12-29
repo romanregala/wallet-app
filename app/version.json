@@ -1,18 +1,45 @@
 {
-  "code": 39,
-  "name": "1.39",
-  "news": "Help now starts with a guide for every page. While a guide is open, hold another icon to switch to its guide. Guides have an × to close them. In 1.38: Split a bill evenly, by item or by typed amounts, whether you paid or someone else did. A service charge follows the size of each order. Start it from an expense, from a scanned receipt (Wallet reads the items where it can), or with Split a bill in Debts. Debts keeps each bill together. Tap the circle beside someone when they pay, or send them their share as a message. Several bills with one person can be settled at once, as one amount. Two tickets on one photo: an amount whose first digit was hard to read is now put right. How did you pay? is now four bills to tap, with your change below them. The version number is back in the middle. In 1.37: Hold an icon in the bottom bar to see a picture guide of what that page is for. A normal tap still opens the page. Budgets, Debts, Reports and Settings have one too: tap More, then hold one of them. The version number is now at the bottom right.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-39.apk",
-  "sha256": "b994869a60959f6fcc8fd9f18d31fae2f37326afcb7d7fbeaa2056cfe19a10e1",
+  "code": 41,
+  "name": "1.41",
+  "news": "Pick a font: Figtree (as before), Roboto, Nunito or Inter. It’s in Settings, under Theme and text. Pick a text size on the phone: Small, Normal, Large or Extra large. Icons and buttons grow with it. Help now starts with a guide for every page. While a guide is open, hold another icon to switch to its guide, or tap × to close it. Cleared news about Wallet can be put back in the notifications too. In 1.40: Choosing people is easier: tap a face, or type to find or add a name. It’s the same for splits, trips and new records. Only your own people show first. Names from old records appear when you search for them. New People page in Debts: keep, hide, add, rename or remove someone. Past records stay as they are. Same person under two names? Change one name to the other, and Wallet joins them. In 1.39: Going on a trip with someone? Add who’s coming when you start it, or later under Dates and people. New bills are split with them. The trip’s page shows everyone’s spending, your own share and who owes whom. Settle and close: tick who has paid, send everyone the summary, then close the trip. You can open it again, and anything unpaid stays in Debts. Bills in foreign money: type the amount as it was, with the rate, and Wallet remembers both for the next bill. Amounts no longer run off the edge on small screens when you split a bill. Checking a receipt: one tap on Correct clears “Not sure”, and so does choosing the same category or date again. Notifications are one under the other again.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-41.apk",
+  "sha256": "425109f9285ba5d3fd5fd9caf3ece6fb646852acbbfecc4af8c7d33f5fe2ef9c",
   "log": [
+    {
+      "code": 41,
+      "name": "1.41",
+      "date": "2026-12-29",
+      "news": [
+        "Pick a font: Figtree (as before), Roboto, Nunito or Inter. It’s in Settings, under Theme and text",
+        "Pick a text size on the phone: Small, Normal, Large or Extra large. Icons and buttons grow with it",
+        "Help now starts with a guide for every page",
+        "While a guide is open, hold another icon to switch to its guide, or tap × to close it",
+        "Cleared news about Wallet can be put back in the notifications too"
+      ]
+    },
+    {
+      "code": 40,
+      "name": "1.40",
+      "date": "2026-12-29",
+      "news": [
+        "Choosing people is easier: tap a face, or type to find or add a name. It’s the same for splits, trips and new records",
+        "Only your own people show first. Names from old records appear when you search for them",
+        "New People page in Debts: keep, hide, add, rename or remove someone. Past records stay as they are",
+        "Same person under two names? Change one name to the other, and Wallet joins them"
+      ]
+    },
     {
       "code": 39,
       "name": "1.39",
       "date": "2026-12-29",
       "news": [
-        "Help now starts with a guide for every page",
-        "While a guide is open, hold another icon to switch to its guide",
-        "Guides have an × to close them"
+        "Going on a trip with someone? Add who’s coming when you start it, or later under Dates and people. New bills are split with them",
+        "The trip’s page shows everyone’s spending, your own share and who owes whom",
+        "Settle and close: tick who has paid, send everyone the summary, then close the trip. You can open it again, and anything unpaid stays in Debts",
+        "Bills in foreign money: type the amount as it was, with the rate, and Wallet remembers both for the next bill",
+        "Amounts no longer run off the edge on small screens when you split a bill",
+        "Checking a receipt: one tap on Correct clears “Not sure”, and so does choosing the same category or date again",
+        "Notifications are one under the other again"
       ]
     },
     {

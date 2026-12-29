@@ -33,7 +33,7 @@ function openPick(s) {
   d.classList.add('accts'); d.classList.toggle('plain', !rich(s));
   d.onclick = e => {
     e.stopPropagation(); const b = e.target.closest('button'); if (e.target === d || b?.dataset.a) return d.close();
-    if (b && 'v' in b.dataset) { const v = b.dataset.v, was = s.value; d.close(); if (v !== was) { s.value = v; paintPick(s); for (const k of ['input', 'change']) s.dispatchEvent(new Event(k, { bubbles: true })) } }
+    if (b && 'v' in b.dataset) { const v = b.dataset.v, was = s.value; d.close(); if (v !== was) { s.value = v; paintPick(s); for (const k of ['input', 'change']) s.dispatchEvent(new Event(k, { bubbles: true })) } else s.dispatchEvent(new Event('same', { bubbles: true })) }
   };
   d.onkeydown = e => e.stopPropagation(); d.onclose = () => { d.onclose = d.onclick = d.onkeydown = null; d.classList.remove('accts', 'plain') };
   d.showModal(); d.scrollTop = 0; d.querySelector('[aria-pressed=true]')?.focus();
