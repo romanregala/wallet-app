@@ -38,5 +38,5 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:var(--sat);backgrou
 .scq{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 8px;padding:10px 14px;border:1px solid color-mix(in srgb,#0a5cff 45%,var(--line));border-radius:14px;font-size:15px}.scq span{color:var(--mut);font-weight:600}
 /* the version number at the bottom */
 .vert{display:flex;align-items:center;gap:7px;width:max-content;min-height:36px;border:0;background:none;color:var(--mut);font-size:12px;font-weight:600;letter-spacing:.02em}.vert i{width:6px;height:6px;border-radius:50%;background:var(--blue)}.vert span{color:var(--blue);font-weight:700}
-#ver2{margin:22px auto 0;padding:0 12px}#ver1{padding:0 12px}.bulk #ver2{display:none}@media(min-width:861px){html:not([data-noside]) #ver2{display:none}}
+#ver2{margin:22px 0 0 auto;padding:0 4px}@media(min-width:861px){#ver2{margin-right:78px}}.bulk #ver2{display:none}
 #scNm:not(:empty){margin-top:6px}#scNm p{margin:0}#scNm .chips{margin-top:6px;padding-bottom:2px}#scNm .chip{min-height:38px;padding:6px 13px;font-size:14px;flex:none;background:var(--card)}#scNm .lnk{min-height:0;padding:0;font-size:inherit}

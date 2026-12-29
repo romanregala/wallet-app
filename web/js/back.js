@@ -3,7 +3,7 @@
    leaves as many steps as there are things to close, plus one for the warning before leaving. Whether the button reaches
    this page at all is up to the app that shows it. */
 let steps = history.state?.g || 0, leaving = false; // steps: how many are left to take back
-const openPop = () => ['#sure', '#helpD', '#crop', '#icD', '#cal', '#plusM', '#moreM'].map(q => $(q)).find(d => d.open);
+const openPop = () => ['#sure', '#helpD', '#crop', '#icD', '#cal', '#plusM', '#guideD', '#moreM'].map(q => $(q)).find(d => d.open);
 const perOpen = () => tab === 'records' && V.fl && innerWidth <= 860;
 const sheetOpen = () => !$('#sheet').hidden;
 const depth = () => (openPop() ? 1 : 0) + (bulkOn() ? 1 : 0) + (sheetOpen() ? 1 + (BACK ? 1 : 0) : 0) + (tab !== 'home' || V.ord ? 1 : 0) + (perOpen() ? 1 : 0) + (V.back ? 1 : 0) + (tab === 'settings' && V.set && !setWide() ? 1 : 0) + (tab === 'home' && (homeSel || homeMany.length) ? 1 : 0);
