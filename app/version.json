@@ -1,10 +1,18 @@
 {
-  "code": 34,
-  "name": "1.34",
-  "news": "A new record fills the whole phone screen, with bigger number keys. The button beside × switches to the smaller window and back. Wallet remembers your choice. In 1.33: While selecting records you can pick dates, such as This week, and the other filters above the list. Only records the list shows stay selected. The date popup also has Last 7 days, Last 30 days and Any dates. In 1.32: In Records, tap Select or hold a record to change many at once: category, label, note, account or delete. You see the old and new values before saving, and Undo stays on the page.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-34.apk",
-  "sha256": "77fced64ff7eacdc28741d70f086665bcff36020b8cf19b28e6c9d46dd11f85c",
+  "code": 35,
+  "name": "1.35",
+  "news": "In Records, tap a record’s icon to see only that kind, such as Groceries, transfers or the wrench. Tap it again to see everything. In 1.34: A new record fills the whole phone screen, with bigger number keys. The button beside × switches to the smaller window and back. Wallet remembers your choice. In 1.33: While selecting records you can pick dates, such as This week, and the other filters above the list. Only records the list shows stay selected. The date popup also has Last 7 days, Last 30 days and Any dates.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-35.apk",
+  "sha256": "84fdb635e4c7468e5ebe76f834a8a4764835ebfc0e81117b1ff58374120570a3",
   "log": [
+    {
+      "code": 35,
+      "name": "1.35",
+      "date": "2026-12-29",
+      "news": [
+        "In Records, tap a record’s icon to see only that kind, such as Groceries, transfers or the wrench. Tap it again to see everything"
+      ]
+    },
     {
       "code": 34,
       "name": "1.34",
