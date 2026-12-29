@@ -1,0 +1,15 @@
+/* The money planner (planner.js) */
+.mpc .row{gap:8px}.mpb{display:flex;gap:3px;height:14px;margin:14px 0 6px}.mpb i{min-width:4px;border-radius:5px;background:var(--c)}
+.mpr{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left}h2+.mpr{border-top:0}.mpb+.mpr{border-top:0}
+.mpi{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;flex:none;color:light-dark(var(--c),color-mix(in srgb,var(--c) 45%,#fff));background:color-mix(in srgb,var(--c) 15%,var(--bg))}.mpi svg{width:22px;height:22px}
+.mpx{flex:1;min-width:0}.mpx b{display:block;font-size:16px;overflow-wrap:anywhere}.mpx small{display:block;color:var(--mut);font-size:13.5px;line-height:1.35}.mpr>.num,.mpm>.num,.mpe>.num{white-space:nowrap;font-size:16px}.mpr .chev svg{width:16px;height:16px}
+.mpw{display:flex;gap:10px;align-items:flex-start;margin:12px 0;padding:12px 14px;border:1.5px solid color-mix(in srgb,var(--ambert) 50%,var(--line));border-radius:14px;font-size:14.5px;line-height:1.4}.mpw.i{border-color:color-mix(in srgb,var(--bluet) 40%,var(--line))}.mpw svg{flex:none;width:20px;height:20px;color:var(--ambert)}.mpw.i svg{color:var(--bluet)}.mpw small{display:block;color:var(--mut);font-size:13px}
+.mpg{display:flex;gap:10px;margin-top:12px}.mpg .b{flex:1;justify-content:center}.mpg .b.p{flex:1.5}.mpn{margin:14px 4px 0}
+.mpm{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}h2+.mpm{border-top:0}.mpm>span:first-child{width:38px;flex:none;padding-top:2px;font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase}
+.mpe{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.mpe:first-child{border-top:0}
+.mps{display:flex;align-items:center;gap:6px;flex:none}.mps button{width:40px;height:44px;border:1.5px solid var(--line);border-radius:12px;background:none;color:inherit;font-size:20px;font-weight:600;touch-action:manipulation}.mps input{width:78px;height:44px;padding:0 4px;margin:0;text-align:center;font-weight:700}.mps.one input{width:170px}
+.mph{padding:0 6px 0 0!important;gap:0!important}.mph .nb{background:none!important;box-shadow:none;border:0;display:flex;flex:1;min-width:0;align-items:center;gap:12px;padding:11px 14px;text-align:left}.mph .small{white-space:normal!important}
+@media(max-width:400px){.mpe{flex-wrap:wrap}.mpe .mpx{flex-basis:140px}.mps{margin-left:auto}}
+@media(max-width:352px){.mpr{gap:9px}.mpi{width:36px;height:36px}.mpr>.num,.mpm>.num{font-size:15px}.mpg{flex-wrap:wrap}.mps input{width:70px}}
+/* an odd last tile in More fills its row */
+.moi[data-go=settings]:nth-of-type(odd){grid-column:1/-1;min-height:0;grid-template-columns:auto 1fr;align-items:center;gap:14px}

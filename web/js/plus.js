@@ -37,6 +37,7 @@ const MORE = {
     return [t.owed > .5 && `You’re owed ${money(t.owed)}`, t.out > .5 && `${does} ${money(t.out)}`].filter(Boolean).join('. ') || 'Nothing owed';
   },
   reports: () => { const o = flow(monthTx(thisMonth())).o; return o ? `Spent ${money(o)} this month` : 'Nothing spent yet this month' },
+  planner: () => { const o = mpPlan(); return !o ? 'Divide your salary' : o.used ? `${roundly(Math.max(0, o.day - o.spent))} left for daily spending` : o.recent ? 'A plan for your salary' : `Next salary ${dayTxt(o.from)}` },
   settings: () => window.Phone ? 'Themes, reminders, security' : 'Themes, categories, backup',
 };
 function moreMenu() {
