@@ -187,7 +187,7 @@ function worthSheet() {
   const w = worth(), part = (k, name, sub) => w[k].length ? `<details class="wl"><summary><span><b>${name}</b><span class="small mut">${sub}</span></span><b class="num">−${money(w[k].sum)}</b><span class="chev">${icon('chev')}</span></summary>${w[k].map(([n, v]) => `<div class="row"><span>${esc(n)}</span><span class="sp"></span><span class="num">${money(v)}</span></div>`).join('')}</details>` : '';
   openSheet('Net and gross', `${woRows().length > 2 ? `<button type="button" class="line cki wow" data-a="networth"><span class="ic" style="--c:#1d6fb8">${icon('chart')}</span><span><span class="t">Net worth over time</span><span class="small mut">Month by month</span></span><span class="b s">See</span></button>` : ''}<div class="wl top"><span><b>Gross</b><span class="small mut">All the money in your accounts</span></span><b class="num">${money(w.gross)}</b></div>
    ${part('debt', 'Debts', 'What you owe on cards')}${part('held', 'Held for others', 'Not your money')}${part('lock', 'Set aside', 'Savings, investments and other accounts you left out')}${part('out', 'Archived', 'Accounts you no longer use')}
-   <div class="wl tot"><span><b>Net</b><span class="small mut">What you can use now</span></span><b class="num">${money(w.net)}</b></div>
+   <div class="wl tot"><span><b>Net</b><span class="small mut">What you can use now</span></span><b class="num${w.net < 0 ? ' neg' : ''}">${money(w.net)}</b></div>
    <p class="small mut" style="margin-top:14px">To move an account in or out of net, open it, then “Account options”, and switch “Count in net”. Loans that aren’t an account here, such as a home loan, aren’t taken off.</p>`, 'worth', worthSheet);
 }
 function setAcct(id, k, on) {

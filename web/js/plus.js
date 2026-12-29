@@ -2,7 +2,7 @@
    less common things on top, quick ways to add in the middle, plain records at the bottom. */
 const PLUS = [
   ['pls', [['person', 'For someone', 'ppl', '#5a4fcf'], ['topup', 'Top up', 'topup', '#00707a'], ['tpl', 'Template', 'star', '#b26a00'], ['trip', 'Start a trip', 'trip', '#0a6a8a']]],
-  ['plq', [['scan', 'Scan receipts', 'camera', '#7a3fb0'], ['tell', 'Tell', '', '#8a5a00']]],
+  ['plq', [['tell', 'Tell', '', '#8a5a00'], ['scan', 'Scan receipts', 'camera', '#7a3fb0']]],
   ['plb', [['transfer', 'Transfer', 'swap', '#0b57d0'], ['income', 'Income', 'moneyIn', '#0a7a43'], ['expense', 'Expense', 'moneyOut', '#c5221f']]],
 ];
 Object.assign(P, { trip: 'M12 21c-4-4-7-7.500-7-11a7 7 0 0 1 14 0c0 3.500-3 7-7 11zM12 7.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 1 0 0-5', topup: 'M12 3v11M7 9l5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4', moneyOut: 'M7 17L17 7M9 7h8v8', moneyIn: 'M17 7L7 17M15 17H7V9' });

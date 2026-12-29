@@ -32,10 +32,23 @@ const Receipt = (() => {
     };
     let best = { bad: Infinity }; for (const b of [0, -.5, .5, -1, 1, -1.5, 1.5]) { const seen = slope(b); for (const k of [0, ...Array.from({ length: 20 }, (_, i) => (i < 10 ? i - 10 : i - 9) * .01)]) { const g = group(seen[0] + k, b, seen); if (g.bad < best.bad) best = g } }
     const { out } = best;
-    return out.sort((a, b) => a.y - b.y).map(r => {
+    return unwrap(out.sort((a, b) => a.y - b.y).map(r => {
       r.l.sort((a, b) => a.x1 - b.x1); const t = r.l.map(o => o.t).join('  '), xs = r.l.flatMap(o => o.p.filter((_, i) => i < 8 && i % 2 === 0)), ys = r.l.flatMap(o => o.p.filter((_, i) => i < 8 && i % 2));
       return { t, w: words(t), h: r.h, y: r.y, m: amounts(t), box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
-    });
+    }));
+  }
+  /* Big letters may not fit on the paper: "Total Amount Due: P165.0" with the last "0" on the next line. The end goes back to its amount. */
+  function unwrap(rs) {
+    const out = []; for (let i = 0; i < rs.length; i++) {
+      const r = rs[i], n = rs[i + 1], end = n && /^[\doOD.,\s]+$/.test(n.t) ? n.t.replace(/[oOD]/g, '0').replace(/\s/g, '') : ''; let ok = false;
+      if (end && !r.m.length && n.y - r.y < 2.2 * Math.max(r.h, n.h) && n.box[0] > (r.box[0] + r.box[2]) / 2 && /(₱|\bphp|\bp|:)\s?[\doO][\doO.,\s]*$/i.test(r.t)) {
+        const t = r.t.replace(/(?<=[\d.,])[oO]/g, '0'); ok = /\d[.,]\d$/.test(t) && /^\d$/.test(end) || /\d[.,]$/.test(t) && /^\d\d$/.test(end) || /,\d{0,2}$/.test(t) && /^\d{1,3}\.\d\d$/.test(end) && (t.match(/\d*$/)[0] + end.split('.')[0]).length === 3;
+      }
+      else if (end && /^[.,]\d\d$/.test(end) && /(₱|\bphp|\bp)\s?[\d,]+$/i.test(r.t) && n.y - r.y < 2.2 * Math.max(r.h, n.h)) ok = true;
+      if (!ok) { out.push(r); continue }
+      const t = r.t.replace(/(?<=[\d.,])[oO]/g, '0') + end; out.push({ ...r, t, w: words(t), m: amounts(t), box: [Math.min(r.box[0], n.box[0]), r.box[1], Math.max(r.box[2], n.box[2]), n.box[3]] }); i++;
+    }
+    return out;
   }
 
   /* Amounts in a row, left to right. Only ones with centavos count, or with a peso sign, so quantities and codes stay out. */
@@ -63,6 +76,7 @@ const Receipt = (() => {
   function dueVal(rs, i, two) { // beside it, also without centavos; else the nearest amount standing alone
     const at = two ? [i, i + 1] : [i]; for (const k of at) { const v = !alone(rs[k]) && !dotless(rs[k].t) && !rs[k].m.length ? null : val(rs, k); if (v && v[1] === k) return v }
     for (const k of at) { const m = rs[k].t.replace(/(?<=\d)[oO]/g, '0').match(/(?:^|\s)(\d{1,3}(?:,\d{3})+|\d{1,6})\s*$/); if (m && +m[1].replace(/,/g, '') > 0) return [+m[1].replace(/,/g, ''), k, true] }
+    for (const k of at) { const m = rs[k].t.replace(/(?<=[\d.,])[oO]/g, '0').match(/(\d{1,3}(?:,\d{3})+|\d{1,6})[.,](\d?)\s*$/); if (m && +m[1].replace(/,/g, '') > 0) return [+(m[1].replace(/,/g, '') + '.' + (m[2] || 0)), k, true] } // its last digit wasn't seen
     const y = rs[i].y, l = [i - 1, at[at.length - 1] + 1].filter(k => alone(rs[k]) && Math.abs(rs[k].y - y) < 2.2 * Math.max(rs[i].h, rs[k].h)).sort((a, b) => Math.abs(rs[a].y - y) - Math.abs(rs[b].y - y)); return l.length ? [rs[l[0]].m[0], l[0], true] : null;
   }
   const CHANGE = /\b(chan[gcq]e|chg|sukli)\b/;
