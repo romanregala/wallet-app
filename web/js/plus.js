@@ -41,7 +41,7 @@ const MORE = {
 };
 function moreMenu() {
   const d = $('#moreM'); if (d.open) return d.close();
-  d.innerHTML = `<div class="mop"><h2 class="vh">More</h2>${TABS.filter(t => !BAR.includes(t[0])).map(([k, n, i, c]) => `<button type="button" class="moi" data-go="${k}" style="--c:${c}"${tab === k ? ' aria-current="page"' : ''}><span class="moc">${icon(i)}</span><span><b>${n}</b><small>${MORE[k]()}</small></span></button>`).join('')}</div><div class="tb2">${tabBar(true)}</div>`;
+  d.innerHTML = `<div class="mop"><h2 class="vh">More</h2>${TABS.filter(t => !BAR.includes(t[0])).map(([k, n, i, c]) => `<button type="button" class="moi" data-go="${k}" style="--c:${c}"${tab === k ? ' aria-current="page"' : ''}><span class="moc">${icon(i)}</span><span><b>${n}</b><small>${MORE[k]()}</small></span></button>`).join('')}${local.get('pl2-guide') ? '' : '<p class="moh">Hold an icon to see what its page is for</p>'}</div><div class="tb2">${tabBar(true)}</div>`; // the hint goes away once a guide has been opened
   d.onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b && e.target.closest('.mop')) return; d.close(); if (b?.dataset.go) go(b.dataset.go) };
   d.showModal(); d.querySelector('.moi').focus({ preventScroll: true });
 }
