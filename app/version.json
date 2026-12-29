@@ -1,10 +1,19 @@
 {
-  "code": 33,
-  "name": "1.33",
-  "news": "While selecting records you can pick dates, such as This week, and the other filters above the list. Only records the list shows stay selected. The date popup also has Last 7 days, Last 30 days and Any dates. In 1.32: In Records, tap Select or hold a record to change many at once: category, label, note, account or delete. You see the old and new values before saving, and Undo stays on the page. In 1.31: New transfers fill in the note you usually use. Wallet asks before saving a note or category that doesn’t match what you usually do. Settings has a new Tidy up page to fix older records saved in different ways, with Undo.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-33.apk",
-  "sha256": "e2acb4288a51b82ebb430f2b1dc809429142e42edc3bc641063b87b51ef703ef",
+  "code": 34,
+  "name": "1.34",
+  "news": "A new record fills the whole phone screen, with bigger number keys. The button beside × switches to the smaller window and back. Wallet remembers your choice. In 1.33: While selecting records you can pick dates, such as This week, and the other filters above the list. Only records the list shows stay selected. The date popup also has Last 7 days, Last 30 days and Any dates. In 1.32: In Records, tap Select or hold a record to change many at once: category, label, note, account or delete. You see the old and new values before saving, and Undo stays on the page.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-34.apk",
+  "sha256": "77fced64ff7eacdc28741d70f086665bcff36020b8cf19b28e6c9d46dd11f85c",
   "log": [
+    {
+      "code": 34,
+      "name": "1.34",
+      "date": "2026-12-29",
+      "news": [
+        "A new record fills the whole phone screen, with bigger number keys",
+        "The button beside × switches to the smaller window and back. Wallet remembers your choice"
+      ]
+    },
     {
       "code": 33,
       "name": "1.33",

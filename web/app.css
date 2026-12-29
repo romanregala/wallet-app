@@ -384,3 +384,10 @@ button.nauto{border:0;background:none;padding:4px 2px;margin:0 0 4px;min-height:
 .bkn{margin:0 0 10px;font-size:14px}.bkv{border:1.5px solid var(--line);border-radius:16px;padding:2px 14px;margin:0 0 12px}.bkv>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}.bkv>div:first-child{border-top:0}.bkv span{min-width:0;overflow-wrap:anywhere}.bkv s{color:var(--mut)}.bkv b{color:var(--greent)}#cal .seg{margin:0 0 14px}.tdd .bux{padding:0;width:40px;font-size:20px}#cal.accts .bkv,#cal.accts .bkn,#cal.accts .tdb{margin-inline:6px}
 .bulk #recs .sum{display:none}
 #bulkF{display:none}@media(max-width:860px){#bulkF{display:flex}}
+/* the new record window over the whole phone */
+@media(max-width:860px){#box.padded.full{--pt:var(--sat,env(safe-area-inset-top,0px));height:100dvh;max-height:100dvh;box-sizing:border-box;border-radius:0;padding-top:calc(12px + var(--pt))}
+.full .pg1:not([hidden]){display:flex;flex-direction:column}.full .pg1>*{flex:none}.full .pg1 .pam{flex:1 1 84px;display:flex;flex-direction:column;justify-content:center}.full .pg1 .pam .amt input{font-size:clamp(44px,8dvh,68px);min-height:clamp(60px,10dvh,92px)}
+.full .pg1 .keys{flex:4 1 auto;grid-auto-rows:minmax(clamp(38px,5.6dvh,60px),1fr);max-height:52dvh;gap:8px}.full .pg1 .keys button{min-height:0!important;font-size:28px;border-radius:18px}}
+.pfs svg{width:20px;height:20px}#box.padded .pfs{color:var(--ink)}
+@media(max-width:400px){.pdots{display:none}}
+@media(max-width:860px) and (max-height:700px){.full .pg1 .pam{flex-basis:70px;padding-block:4px}.full .pg1 .keys{gap:6px}}

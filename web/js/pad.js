@@ -4,10 +4,15 @@ const usesPad = f => !f.id && !f.src && matchMedia('(max-width:860px)').matches;
 const xBtn = `<button type="button" class="b x" data-a="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
 const tileBtn = (name, a, inner) => `<div class="ptl"><span class="lb">${name}</span><button type="button" class="acp" data-a="${a}">${inner}<span class="chev">${icon('chev')}</span></button></div>`;
 const tileTxt = (t, none) => `<span class="act"><span class="acn${t ? '' : ' mut'}">${esc(t || none)}</span></span>`;
+/* Full screen, with bigger keys, unless the smaller window was chosen. Remembered on this device. */
+const padFull = () => local.get('pl2-padsmall') !== 1;
+Object.assign(P, { bigger: 'M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5', smaller: 'M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5' });
+const padSizeBtn = () => `<button type="button" class="b x pfs" data-a="padSize" aria-label="${padFull() ? 'Smaller window' : 'Full screen'}" title="${padFull() ? 'Smaller window' : 'Full screen'}">${icon(padFull() ? 'smaller' : 'bigger')}</button>`;
+const padSize = () => { local.set('pl2-padsmall', padFull() ? 1 : 0); $('#box').classList.toggle('full', padFull()); $('.pfs').outerHTML = padSizeBtn(); $('.pfs').focus({ preventScroll: true }) };
 function padForm() {
   const f = F, form = $('#rec'), box = $('#box'); if (!f || !form || !usesPad(f)) return;
   const make = c => Object.assign(document.createElement('div'), { className: c }), one = make('pg pg1'), two = make('pg pg2'), tiles = make('ptls'), amt = form.querySelector('.amt'), foot = form.querySelector('.foot'), a = $('#fAmt');
-  box.classList.add('padded'); form.querySelector('.ops').remove(); const eq = Object.assign(make('small mut num'), { id: 'fEq' }), types = box.querySelector(':scope>.seg'), tp = box.querySelector(':scope>.tpb');
+  box.classList.add('padded'); box.classList.toggle('full', padFull()); form.querySelector('.ops').remove(); const eq = Object.assign(make('small mut num'), { id: 'fEq' }), types = box.querySelector(':scope>.seg'), tp = box.querySelector(':scope>.tpb');
   for (const e of [...form.children]) if (e !== amt && e !== foot) two.append(e);
   form.prepend(one, two);
   const wrap = make('pam k-' + f.type); const low = make('pamL'); low.append(eq); wrap.append(amt, low); a.inputMode = 'none'; a.placeholder = '0';
@@ -20,7 +25,7 @@ function padForm() {
   const keys = make('keys'); keys.innerHTML = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '.', '0', '⌫', '+'].map(k => `<button type="button" data-a="key" data-v="${k}"${/[÷×−+]/.test(k) ? ' class="op"' : ''} aria-label="${{ '÷': 'divided by', '×': 'times', '−': 'minus', '+': 'plus', '⌫': 'Delete the last digit', '.': 'point' }[k] || k}">${k}</button>`).join('');
   tp?.remove(); const cash = two.querySelector('.cash'); if (cash) { cash.append(cash.querySelector('.hq')); cash.querySelector('.lb').remove(); eq.insertAdjacentHTML('beforebegin', '<span id="pamS" hidden></span>') } one.append(...[types, dir, wrap, tiles, cash, keys].filter(Boolean));
   two.insertAdjacentHTML('afterbegin', `<button type="button" class="pback" data-a="padStep" data-v="1" aria-label="Back to the amount"><span class="i-b">${icon('back')}</span><b class="num" id="pbA"></b><span class="mut small" id="pbS"></span></button>`);
-  $('#shT').insertAdjacentHTML('afterend', `${tp ? `<button type="button" class="b s ptp" data-a="tplPick">${icon('star')}Templates</button>` : ''}<span class="pdots" aria-hidden="true"><i></i><i></i></span>`);
+  $('#shT').insertAdjacentHTML('afterend', `${tp ? `<button type="button" class="b s ptp" data-a="tplPick">${icon('star')}Templates</button>` : ''}<span class="pdots" aria-hidden="true"><i></i><i></i></span>${padSizeBtn()}`);
   foot.innerHTML = `<button type="button" class="b f1" data-a="padStep" data-v="2">Details</button><button type="button" class="b f2" data-a="saveMore">Save + add more</button><button class="b p" type="submit">Save</button>`;
   padStep(f.step || 1);
 }
