@@ -118,7 +118,7 @@ function formSync() {
   $('#fEq').textContent = /[+−×÷*/-]/.test(f.amt.slice(1)) && !isNaN(n) ? '= ' + exact(n, f.cur) : fx && n && +(f.rate || rate(f.cur)) ? '≈ ' + money(n * (f.rate || rate(f.cur))) : '';
   $('#fRateL').hidden = !fx; if (fx) { $('#fRc').textContent = f.cur; if (!$('#fRate').value) { $('#fRate').value = rate(f.cur); f.rate = rate(f.cur) } }
   if ($('#fA2L')) { const d = to && (to.cur || 'PHP') !== f.cur; $('#fA2L').hidden = !d; if (d) $('#fA2c').textContent = 'in ' + (to.cur || 'PHP') }
-  noteSync(); debtPick(f); cashSync(f);
+  autoNote(f); noteSync(); debtPick(f); cashSync(f);
   if ($('#fMine')) { const o = f.split.reduce((a, s) => a + (calc(s.amt) || 0), 0); $('#fMine').innerHTML = n ? `Your share: <b>${money(n - o, f.cur)}</b>` : '' }
   const say = $('#fSay'); let s = '';
   if (f.type === 'person' && f.person && n) { const b = (people().find(p => norm(p.name) === norm(f.person))?.bal || 0) - (f.id ? (T.get(f.id)?.dir === 'out' ? 1 : -1) * (T.get(f.id)?.php || 0) : 0), php = n * (fx ? +f.rate || 1 : 1), e = f.pass && f.dir === 'in' ? b : b + (f.dir === 'out' ? php : -php); s = `After this, ${Math.abs(e) < .5 ? 'you and ' + f.person + ' are even' : e > 0 ? f.person + ' owes you ' + money(e) : 'you’re holding ' + money(-e) + ' for ' + f.person}. This is not counted as income or spending.` }
@@ -169,6 +169,7 @@ function commit(f, old, { add, rt }) {
 }
 function saveForm(more) {
   pull(); const f = F, old = f.id && T.get(f.id); let b; try { b = build(f, old) } catch (e) { padMiss(f) || toast(e.message); return false }
+  if (tidyCheck(f, old, () => { if (F === f) saveForm(more) })) return false;
   const { add, n } = b, t = add[0], undo = commit(f, old, b), keep = { type: f.type, acct: f.acct, date: f.date, labels: f.labels, cat: f.cat }; closeSheet();
   if (f.newRc?.length) { waiting[t.id] = [...(waiting[t.id] || []), ...f.newRc.map(b64 => ({ name: rcName(t), b64 }))]; keepWaiting(); setTimeout(() => sendReceipts(t.id), 1500) }
   toast(old ? 'Saved' : `${t.cat || t.person || 'Transfer'} ${money(n, f.cur)} saved`, undo);

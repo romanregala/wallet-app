@@ -18,7 +18,7 @@ function noteIdeas(f) {
   return { q: ws, list: hit.map((e, i) => [score(e), i, e]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, 6).map(x => x[2]) };
 }
 const noteMark = (note, ws) => note.split(/(\s+)/).map(p => ws.some(w => norm(p).split(' ').some(x => x.startsWith(w))) ? `<b>${esc(p)}</b>` : esc(p)).join('');
-const noteField = f => `<div class="nw"><label>${f.type === 'person' ? 'What for' : 'Note'}<input id="fNote" maxlength="120" value="${esc(f.note)}" placeholder="${f.type === 'transfer' ? 'Optional' : f.type === 'person' ? 'For deposit, share of dinner…' : f.cat === 'Grab & taxi' || f.cat === 'Commute' ? 'Grab - SM to home' : 'What was it?'}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="nsug" aria-autocomplete="list"></label><div id="nsug" role="listbox" aria-label="Notes you used before" hidden></div></div>`;
+const noteField = f => `<div class="nw"><label>${f.type === 'person' ? 'What for' : 'Note'}<input id="fNote" maxlength="120" value="${esc(f.note)}" placeholder="${f.type === 'transfer' ? 'Optional' : f.type === 'person' ? 'For deposit, share of dinner…' : f.cat === 'Grab & taxi' || f.cat === 'Commute' ? 'Grab - SM to home' : 'What was it?'}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="nsug" aria-autocomplete="list"></label><div id="nsug" role="listbox" aria-label="Notes you used before" hidden></div>${f.type === 'transfer' ? `<p id="nAuto" class="nauto" hidden>${icon('check')}The note you usually use for this</p>` : ''}</div>`;
 
 let NS = { list: [], at: -1, off: false }; // off: closed by picking or Escape, until the next key
 function noteSync(scroll) {

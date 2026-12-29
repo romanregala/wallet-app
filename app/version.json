@@ -1,10 +1,20 @@
 {
-  "code": 30,
-  "name": "1.30",
-  "news": "Budgets have a “Leave out trips” switch, so records with a trip or project label don’t count in your everyday budgets. It is off until you turn it on. In 1.29: The Budgets page matches the new box on Home: each budget has its picture, what you spent, the percent and how far past the limit you are. In 1.28: A new Edit Home button at the bottom of Home, to show, hide or move its boxes.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-30.apk",
-  "sha256": "e24c31a5c9fbd301b90aaa4b22a4f6b56e36617aea068194e83c36342d58b4ca",
+  "code": 31,
+  "name": "1.31",
+  "news": "New transfers fill in the note you usually use. Wallet asks before saving a note or category that doesn’t match what you usually do. Settings has a new Tidy up page to fix older records saved in different ways, with Undo. In 1.30: Budgets have a “Leave out trips” switch, so records with a trip or project label don’t count in your everyday budgets. It is off until you turn it on. In 1.29: The Budgets page matches the new box on Home: each budget has its picture, what you spent, the percent and how far past the limit you are.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-31.apk",
+  "sha256": "13152e1cc8875cac24d7448792ab6a10ec29eef29b41cc8de4f37432320f7692",
   "log": [
+    {
+      "code": 31,
+      "name": "1.31",
+      "date": "2026-12-29",
+      "news": [
+        "New transfers fill in the note you usually use",
+        "Wallet asks before saving a note or category that doesn’t match what you usually do",
+        "Settings has a new Tidy up page to fix older records saved in different ways, with Undo"
+      ]
+    },
     {
       "code": 30,
       "name": "1.30",
