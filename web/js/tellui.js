@@ -105,7 +105,7 @@ const FORM_ONLY = ['amt2', 'fee', 'debt', 'pass', 'passA', 'from', 'asTpl', 'tpl
 function fullForm(i) {
   const me = TL, c = me.cards[i], drop = () => TRAIL = TRAIL.filter(x => x.key !== 'tell'); let was; drop();
   TRAIL.push({ key: 'tell', title: 'Tell', again: () => { drop(); TL = me; drawTell() }, leave: () => { if (F && was) fromForm(c, F, was) } }); TL = null;
-  openForm({ ...c, src: 'tell', amt: c.amt, split: clone(c.split), ...(tellChg(c) && !c.pay ? { pay: 'b' + c.paid } : {}) }, true); pull(); was = clone(F);
+  openForm({ ...c, src: 'tell', amt: c.amt, split: clone(c.split), ...(tellChg(c) && !c.pay ? { pay: 'b' + c.paid, payN: calc(c.amt) + 'b' + c.paid, chg: c.chg === undefined ? String(coinPart(tellChg(c)) || '') : c.chg } : {}) }, true); pull(); was = clone(F);
 }
 function fromForm(c, f, was) {
   const kind = x => x.type === 'person' ? 'person:' + x.dir : x.type, diff = k => String(f[k] ?? '') !== String(was[k] ?? '');

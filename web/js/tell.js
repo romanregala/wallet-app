@@ -335,7 +335,41 @@ function readPaid(raw, date) {
   c.why = c.why.filter(x => !/is (your usual|used most)/.test(x)); c.paid = paid; c.why.push('you handed over cash'); return check(c);
 }
 const tellChg = c => c.paid && c.type === 'expense' && c.acct === cashOf().bill && c.paid > calc(c.amt) ? r2(c.paid - calc(c.amt)) : 0; // what came back
-function tellRead(text) {
+/* Before anything else is read: amounts that belong together are added ("120 + 120", "120 x 2", "2 tickets 120 each"), and what is
+   said about the change is taken out ("change 260, 250 bills and one 10 peso coin"). Gives the shorter text and what was understood. */
+const tellSums = text => {
+  const N = '₱?\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|₱?\\d+(?:\\.\\d+)?', P = '(?:\\s*(?:pesos?|php)\\b)?', re = (s, f = 'i') => new RegExp(s.replace(/§/g, `(${N})`).replace(/¤/g, P), f), num = s => +String(s).replace(/[₱,]/g, ''), WD = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, isang: 1, dalawang: 2 }, cnt = s => WD[(s || 'one').toLowerCase()] || +s || 1;
+  const o = { say: [], sums: [] }, join = (l, how) => { const v = r2(l.reduce((s, x) => s + x, 0)); o.say.push(how || l.map(x => money(x)).join(' + ')); o.sums.push({ v, l }); return String(v) };
+  const MANY = '(\\d{1,2}|two|three|four|five|six|dalawang)', WHO = '(?:tickets?|pax|persons?|people|passengers?|tao|heads?|pcs|pieces?|orders?)';
+  /* the change, at the end and after another amount */
+  const m = text.match(re('^(.*?\\d.*?)[\\s,.]+(?:(?:and|with|then|i|got|get|received|have|had|a|my|the|may|is)\\s+)*(?:change|sukli)\\s*(?:(?:of|is|was|back|na|:)\\s*)?§¤(.*)$'));
+  if (m) {
+    const rest = m[3].trim(), b = rest.match(re('^[\\s,:=(-]*(?:(?:with|in|as|of|and)\\s+)*§¤\\s*(?:in\\s+)?(?:paper\\s+)?(?:bills?|paper|notes?)(.*)$')), coin = (b ? b[2] : rest).replace(/^[\s,:=(+&-]*(?:(?:and|with|in|as|of|plus)\s+)*/i, '').match(re('^(?:(a|one|two|three|four|five|six|isang|dalawang|\\d{1,2}(?=(?:\\s+|\\s*x\\s*|\\s*pcs\\s*)₱?\\d))\\s*(?:x\\s*|pcs\\s*)?)?§¤\\s*(?:in\\s+)?(?:coins?|barya)?[\\s).]*$'));
+    const bills = !b && rest.match(re('^(?:in\\s+)?(?:bills?|paper)\\b[\\s,+&]*(?:(?:and|plus)\\s+)*(?:(a|one|two|three|four|five|six|\\d{1,2}(?=\\s+₱?\\d))\\s+)?§¤\\s*(?:in\\s+)?(?:coins?|barya)[\\s.]*$')); // "change 250 bills and 10 coin"
+    if (bills) { o.coins = cnt(bills[1]) * num(bills[2]); o.back = r2(num(m[2]) + o.coins); text = m[1] } else if (!rest.replace(/[.\s]/g, '') || b || coin && /coin|barya/i.test(rest)) { const c = num(m[2]), k = coin ? cnt(coin[1]) * num(coin[2]) : b ? r2(c - num(b[1])) : null; o.back = c; if (k !== null && k >= 0 && k <= c && (!b || !coin || Math.abs(num(b[1]) + k - c) < .005)) o.coins = k; text = m[1] }
+  }
+  text = text.replace(re('§\\s*[x×*]\\s*(\\d{1,2})(?![\\d.,]*\\d)(?!\\s*(?:mm|cm|m|in|ft)\\b)', 'g'), (s, a, n) => num(a) > 10 && +n > 1 ? join(Array(+n).fill(num(a)), `${n} × ${money(num(a))}`) : s)
+    .replace(re('(^|\\s)(\\d{1,2})\\s*[x×*]\\s*§(?![\\d.,]*\\d)(?!\\s*(?:mm|cm|m|in|ft)\\b)', 'g'), (s, sp, n, a) => num(a) > 10 && +n > 1 ? sp + join(Array(+n).fill(num(a)), `${n} × ${money(num(a))}`) : s)
+    .replace(re(`§¤\\s*(?:each|isa|per (?:person|head|ticket))\\s*(?:for|x|×)?\\s*${MANY}(?:\\s*${WHO})?\\b(?!\\s*(?:pesos?|php))`), (s, a, n) => cnt(n) > 1 ? join(Array(cnt(n)).fill(num(a)), `${cnt(n)} × ${money(num(a))}`) : s)
+    .replace(re(`(^|\\s)${MANY}\\s+((?:[a-z]+\\s+)?${WHO})\\b([^\\d₱,]*)§¤\\s*(?:each|isa|per (?:person|head|ticket))\\b`), (s, sp, n, what, mid, a) => sp + what + mid + join(Array(cnt(n)).fill(num(a)), `${cnt(n)} × ${money(num(a))}`));
+  const more = re('(^|[\\s])§¤((?:\\s*(?:\\+|plus\\b|and\\b|&|,\\s*and\\b|,(?=\\s))\\s*(?:another\\s+)?(?:₱?\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|₱?\\d+(?:\\.\\d+)?)(?![\\d.]*\\d)¤)+)(?=\\s*(.*)$)');
+  const t = text.match(more); if (t && !/\b(lent|lend|borrowed|owes?|split|hatian|room|gate|unit)\b/i.test(text)) { const l = [num(t[2]), ...[...t[3].matchAll(new RegExp(N, 'g'))].map(x => num(x[0]))], next = t[4], plus = /^\s*(\+|plus)/i.test(t[3]);
+    const ends = !next || /^[\s,.]*(?:i\s+|and\s+)?(paid|pay|gave|handed|used|using|with|via|from|in|cash|bayad|total|today|yesterday|both|for (?:\d|two|three))\b/i.test(next) || readAccts(words(next)).length && !amounts(words(next)).length, day = monthOf((t.input.slice(0, t.index).trim().split(/\s+/).pop() || '').toLowerCase()) >= 0;
+    if (!day && l.length < 11 && l.every(x => x > 0) && (plus && (ends || !/^[a-z]/i.test(next)) || ends && l.every(x => x >= 10))) text = text.slice(0, t.index) + t[1] + join(l) + ' ' + next }
+  return { ...o, text: text.trim() };
+};
+function tellRead(given) {
+  const sum = tellSums(given); let text = sum.text; if (sum.back && !/(?:paid|pay|gave|handed(?:\s+over)?|bayad|binayad)(?:\s+(?:with|using|a|an|my|the|ng|sa))*\s+₱?\d/i.test(text)) { const l = amounts(words(text)); if (l.length === 1) text += ' paid ' + r2(l[0].v + sum.back) } // the change alone tells what was handed over
+  const out = tellCards(text); if (!sum.say.length && !sum.back) return out; const c = out.find(c => c.kind === 'entry' && c.paid) || (out.length === 1 && out[0].kind === 'entry' ? out[0] : null);
+  for (const s of sum.sums) { const x = out.find(c => c.kind === 'entry' && Math.abs(calc(c.amt) - s.v) < .005); if (x) x.why.push('added ' + sum.say[sum.sums.indexOf(s)]) }
+  if (c?.paid && sum.back) {
+    const should = r2(c.paid - sum.back), n = Math.round(should / calc(c.amt)); if (n > 1 && n <= 10 && Math.abs(should - n * calc(c.amt)) < .005) { c.why.push(`${n} × ${money(calc(c.amt))}, from the change`); c.amt = should }
+    else if (Math.abs(should - calc(c.amt)) > .005) { if (!c.weak.includes('amt')) c.weak.push('amt'); c.sure = false; c.why.push(`the change would make it ${money(should)}`) }
+    if (sum.coins !== undefined && Math.abs(c.paid - calc(c.amt) - sum.back) < .005) c.chg = String(sum.coins || '');
+  }
+  return out;
+}
+function tellCards(text) {
   const out = []; let date = '';
   for (let p of parts(text.trim())) {
     const them = out.at(-1)?.person; if (them) p = p.replace(/\b(she|he|they|him|her|them|siya|niya|kanya)\b/i, them); // "lent Ana 500, she paid me 200"

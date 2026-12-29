@@ -72,6 +72,7 @@ const Receipt = (() => {
       if (one || two) { const v = dueVal(rs, i, two); if (v && v[0] > 0) tot.push({ n: v[0], i: v[1], s: 120, put: v[2] }); else unread = true; return }
       const v = val(rs, i); if (!v || v[0] < 0) return;
       if (CHANGE.test(r.w) && !/\b(exchange|for change|small change)\b/.test(r.w)) return void chg.push({ n: v[0], i: v[1] });
+      if (/^(amount|fare|total( fare| amount)?)\b.*\bcash$/.test(r.w) && r.m.length === 1) { tot.push({ n: v[0], i: v[1], s: 60 }); cash.push({ n: v[0], i: v[1], real: true }); return } // "Amount: P120.00 Cash" says how it was paid
       if (/\b(cash|tendered|tender|amount paid|amt paid|payment|paid)\b/.test(r.w) && !/\b(cashier|cashback|cash ?in|cash ?out|change)\b/.test(r.w) && !/\btota[lt] due\b/.test(r.w)) return void (v[0] > 0 && cash.push({ n: v[0], i: v[1], real: /\bcash\b/.test(r.w) }));
       if (!(v[0] > 0)) return; const k = TOTALS.find(([re]) => re.test(r.w)); if (!k) return;
       const incl = /\b(total|due|sales?|amount)\b.*\b(vat|tax|v a t) ?(inc[a-z]*)\b|\binc[a-z]* (of )?(vat|tax)\b/.test(r.w); // "Total (VAT inclusive)" is still the total
@@ -101,7 +102,8 @@ const Receipt = (() => {
       for (const m of t.matchAll(/(?<![\d\/.-])(\d{1,2})([-\/.])(\d{1,2})\2(20\d\d|\d\d)(?!\d)/g)) l.push([iso(m[4], m[1], m[3]), iso(m[4], m[3], m[1])]);
       for (const m of t.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?[\s-]*(\d{1,2})(?!\d)(?:st|nd|rd|th)?[,\s-]+(20\d\d|\d\d)(?!\d)/gi)) l.push([iso(m[3], MON.indexOf(m[1].toLowerCase()) + 1, m[2])]);
       for (const m of t.matchAll(/(?<!\d)(\d{1,2})[\s-]*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?[\s-]*(20\d\d|\d\d)(?!\d)/gi)) l.push([iso(m[3], MON.indexOf(m[2].toLowerCase()) + 1, m[1])]);
-      for (const c of l) { const ok = c.filter(d => d && days(d, now) >= 0 && days(d, now) <= 400); if (!ok.length) continue; const [a, b] = ok, swap = b && b !== a && days(a, now) > 45 && days(b, now) <= 7; all.push({ d: swap ? b : a, sure: !swap && days(a, now) <= 31 }) }
+      const guess = !l.length; if (guess) for (const m of t.replace(/(\d)\s?([-\/.,])\s?(?=\d)/g, '$1$2').matchAll(/(?<![\d\/.,-])(\d{1,2})[-\/.,](\d{1,2})[-\/.,](2\S{3})(?!\S)/g)) for (const y of [now.slice(0, 4), String(now.slice(0, 4) - 1)]) if ([...y].filter((c, i) => c === m[3][i]).length >= 3) { l.push([iso(y, m[1], m[2]), iso(y, m[2], m[1])]); break } // one digit of the year was misread
+      for (const c of l) { const ok = c.filter(d => d && days(d, now) >= 0 && days(d, now) <= 400); if (!ok.length) continue; const [a, b] = ok, swap = b && b !== a && days(a, now) > 45 && days(b, now) <= 7; all.push({ d: swap ? b : a, sure: !guess && !swap && days(a, now) <= 31 }) }
     }
     return all.sort((a, b) => days(a.d, now) - days(b.d, now))[0] || null;
   }
@@ -111,6 +113,7 @@ const Receipt = (() => {
     [/\bmercury drug\b/, 'Mercury Drug', 'Health'], [/\bwatsons\b/, 'Watsons', 'Health'], [/\bsouth ?star drug\b/, 'Southstar Drug', 'Health'], [/\brose pharmacy\b/, 'Rose Pharmacy', 'Health'], [/\bgeneri[ck]a\b/, 'Generika', 'Health'], [/\bthe generics pharmacy\b|\btgp\b/, 'The Generics Pharmacy', 'Health'],
     [/\bace hardware\b/, 'Ace Hardware', 'Home & repairs'], [/\bhandyman\b/, 'Handyman', 'Home & repairs'], [/\bwilcon\b/, 'Wilcon', 'Home & repairs'], [/\bmr ?diy\b|\bmr d i y\b/, 'MR.DIY', 'Home & repairs'], [/\buniqlo\b/, 'Uniqlo', 'Shopping'], [/\bminiso\b/, 'Miniso', 'Shopping'], [/\bnational book ?store\b/, 'National Book Store', 'Shopping'], [/\bdecathlon\b/, 'Decathlon', 'Shopping'], [/\bdaiso\b/, 'Daiso', 'Shopping']].map(([re, name, cat]) => ({ re, name, cat }));
   const KINDS = [[/\b(drug ?store|pharmacy|botica|clinic|hospital|dental|laboratory|medical)\b/, 'Health'], [/\b(super ?market|grocery|mini ?mart|convenience|hyper ?market|mart)\b/, 'Groceries'], [/\b(restaurant|resto|cafe|coffee|kape|kitchen|grill|bakery|bakeshop|eatery|pizza|burger|tea|ramen|food|dine in|take ?out)\b/, 'Eating out'], [/\b(hardware|home ?center|depot)\b/, 'Home & repairs'], [/\b(salon|barber[a-z]*|spa)\b/, 'Personal care'], [/\b(book ?store|department store|boutique|apparel)\b/, 'Shopping'], [/\b(hotel|inn|resort|airlines?)\b/, 'Travel'], [/\b(tablets?|capsules?|syrup)\b/, 'Health']];
+  const RIDE = [[/\b(taxi|grab ?car|angkas|joyride)\b/, 'Grab & taxi'], [/\b(transport|transit|bus(es)?|jeepney|shuttle|fare)\b(?! (terminal|station|stop|bay))/, 'Commute']];
   const NOT_SHOP = /\b(malls?|edsa|cor|corner|district|ncr|registered|supplier|tin|vat|min|serial|s n|sn|tel|telephone|phone|fax|mobile|receipt|invoice|official|sales invoice|welcome|thank|date|time|cashier|pos|terminal|table|order|customer|street|st|ave|avenue|road|rd|brgy|barangay|city|floor|flr|bldg|building|blk|lot|province|philippines|metro manila|operated|owned|www|com|permit|accr|trans|branch|copy|dine in|take ?out)\b/;
   const title = s => /[a-z]/.test(s) ? s : s.toLowerCase().replace(/(^|[\s\-(&\/])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
   function shop(rs) {
@@ -119,18 +122,38 @@ const Receipt = (() => {
     const l = top.slice(0, 7).filter(r => { const n = (r.w.match(/[a-zñ]/g) || []).length; return n >= 3 && n > r.t.replace(/\s/g, '').length * .6 && !NOT_SHOP.test(r.w) && (r.t.match(/\d/g) || []).length < 4 });
     /* the name comes first. Only much bigger letters just below it win, as under a slogan */
     const pick = l.slice(1, 3).find(r => r.h > l[0].h * 1.6) || l[0];
-    const name = pick ? title(pick.t.replace(/^[^\p{L}\d]+|[^\p{L}\d)!]+$/gu, '').replace(/[\s,]+(inc|corp|corporation|co|ltd|opc|phils?|ph)\.?(?=$|[\s,]+(inc|corp|corporation|co|ltd|opc)\.?$)/gi, '').replace(/\s+/g, ' ')).slice(0, 40) : '', kind = t => KINDS.find(([re]) => re.test(t))?.[1];
-    return { name, cat: kind(head.map(r => r.w).join(' ')) || kind(rs.map(r => r.w).join(' ')) || '', sure: false };
+    const name = pick ? title(pick.t.replace(/^[^\p{L}\d]+|[^\p{L}\d)!]+$/gu, '').replace(/[\s,]+(inc|corp|corporation|co|ltd|opc|phils?|ph)\.?(?=$|[\s,]+(inc|corp|corporation|co|ltd|opc)\.?$)/gi, '').replace(/\s+/g, ' ')).slice(0, 40) : '', of = (l, t) => l.find(([re]) => re.test(t))?.[1], all = l => l.map(r => r.w).join(' '), own = of([...RIDE, ...KINDS], plain(name));
+    return { name, cat: own || of([...KINDS, ...RIDE], all(head)) || of([...KINDS, ...RIDE], all(rs)) || '', own: !!own, sure: false };
+  }
+
+  /* Several tickets printed one after another on the same paper: the top of the first one comes again further down, and each has its
+     own amount. They are added up when their numbers differ. The same number twice is a copy of one ticket, and counts once.
+     Without readable numbers, times that differ will do, but then it is only a guess; else the sum is only offered. */
+  const letters = r => r.w.replace(/[^a-zñ]/g, '');
+  const alike = (a, b) => { const n = Math.max(a.length, b.length); if (!n || Math.abs(a.length - b.length) > n * .4) return 0; let row = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1])); row = next } return 1 - row[b.length] / n };
+  function tickets(rs) {
+    if (rs.some(r => /\b(customer|merchant|store|passenger|conductor|driver|office|file|bank)s? copy\b|\bduplicate\b|\breprint/.test(r.w))) return null;
+    const one = (r, re) => r.t.replace(/(?<=\d)[oO]|[oO](?=\d)/g, '0').match(re)?.[0] || '';
+    for (let i = 0; i < Math.min(7, rs.length); i++) {
+      const top = letters(rs[i]); if (top.length < 8 || rs[i].m.length) continue; const at = [0]; for (let j = i + 4; j < rs.length; j++) if (j - i - at[at.length - 1] > 3 && alike(top, letters(rs[j])) >= .75) at.push(j - i);
+      if (at.length < 2 || at.length > 10) continue; const l = at.map((a, k) => ({ a, rs: rs.slice(a, at[k + 1]) })); for (const x of l) x.m = money(x.rs); if (!l.every(x => x.m.total > 0 && x.m.at !== null)) continue;
+      for (const x of l) { x.id = ''; x.time = ''; for (const r of x.rs) { if (!x.id && /\b(invoice|ticket|receipt|trans|txn|or|si|ref|control)\b/.test(r.w)) x.id = one(r, /\d{4,}(?!.*\d{4,})/); x.time ||= one(r, /(?<!\d)\d{1,2}:\d\d(:\d\d)?/) } }
+      const has = k => l.every(x => x[k]), differ = k => new Set(l.map(x => x[k])).size === l.length, say = x => x.rs.map(letters).filter(t => t.length > 3), first = say(l[0]), same = l.slice(1).every(x => { const o = say(x), [a, b] = first.length < o.length ? [first, o] : [o, first]; return a.filter(t => b.some(u => alike(t, u) >= .7)).length >= a.length * .6 });
+      if (has('id') && !differ('id')) return null; const go = same && (has('id') || has('time') && differ('time')), equal = l.every(x => x.m.total === l[0].m.total);
+      return { go, sure: go && has('id') && !(has('time') && !differ('time')) && (equal || l.every(x => x.m.sure)), n: num2(l.reduce((s, x) => s + x.m.total, 0)), parts: l.map(x => ({ n: x.m.total, i: x.a + x.m.at })), cash: l.some(x => x.m.cash || /\bcash\b/.test(x.rs[x.m.at].w)) };
+    }
+    return null;
   }
 
   /* what else it was paid with, so the account can be looked at */
   const paidBy = rs => { const t = rs.map(r => r.w).join(' \n '); return /\bg ?cash\b/.test(t) ? 'gcash' : /\b(maya|paymaya)\b/.test(t) ? 'maya' : /\b(visa|master ?card|credit card|debit card|card no|approval code|bancnet|jcb|amex)\b/.test(t) ? 'card' : '' };
 
   function read(given, now, w, h) { // w, h: the size of the photo; without them it's taken to be upright
-    const { lines, turn } = upright(given, w, h), rs = rows(lines), m = money(rs), d = date(rs, now), s = shop(rs);
-    const box = i => i === null ? null : rs[i].box;
-    return { total: m.total, totalSure: m.sure, box: box(m.at), rest: m.rest.map(x => ({ n: x.n, box: box(x.i) })), gave: m.cash, cash: m.cash > m.total ? m.cash : 0, change: m.cash > m.total ? num2(m.cash - m.total) : 0, date: d?.d || '', dateSure: !!d?.sure, shop: s.name, cat: s.cat, shopSure: s.sure, paidBy: m.cash ? 'cash' : paidBy(rs), head: rs.slice(0, 8).map(r => plain(r.t)), found: rs.length, turn };
+    const { lines, turn } = upright(given, w, h), rs = rows(lines), m = money(rs), d = date(rs, now), s = shop(rs), tk = tickets(rs);
+    const box = i => i === null ? null : rs[i].box, both = tk && { n: tk.n, box: box(tk.parts[0].i), parts: tk.parts.map(x => ({ n: x.n, box: box(x.i) })) };
+    if (tk?.go) Object.assign(m, { total: tk.n, sure: tk.sure, cash: 0, at: tk.parts[0].i, rest: tk.parts.filter((x, i, l) => l.findIndex(y => y.n === x.n) === i).slice(0, 3) });
+    return { total: m.total, totalSure: m.sure, box: box(m.at), parts: tk?.go ? both.parts : null, rest: [...(both && !tk.go ? [both] : []), ...m.rest.map(x => ({ n: x.n, box: box(x.i) }))].slice(0, 3), gave: m.cash, cash: m.cash > m.total ? m.cash : 0, change: m.cash > m.total ? num2(m.cash - m.total) : 0, date: d?.d || '', dateSure: !!d?.sure, shop: s.name, cat: s.cat, catOwn: !!s.own, shopSure: s.sure, paidBy: m.cash || tk?.go && tk.cash ? 'cash' : paidBy(rs), head: rs.slice(0, 8).map(r => plain(r.t)), found: rs.length, turn };
   }
-  return { read, rows, amounts };
+  return { read, rows, amounts, alike };
 })();
 if (typeof module !== 'undefined') module.exports = Receipt;

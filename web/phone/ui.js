@@ -105,7 +105,7 @@ const upHero = (look, pic, title, sub, more = '') => `<div class="uph ${look}"><
 const upBar = () => `<div class="upb" role="progressbar" aria-label="Download" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${upLoad.pct}"><i style="width:${upLoad.pct}%"></i></div>`;
 function upTop() {
   const you = `You have version ${esc(me.name)}`, go = t => `<button type="button" class="b p" data-a="upGo">${t}</button>`, look = `<button type="button" class="b" data-a="upCheck">${upLooking ? 'Checking…' : upMsg ? 'Try again' : 'Check for update'}</button>`;
-  if (upLoad?.done) return upHero('good', 'check', `Version ${esc(next?.name || '')} is downloaded`, 'Android now asks you to install it. Wallet closes for a moment, and your records stay.', upBar() + go('Didn’t see it? Try again'));
+  if (upLoad?.done) return upHero('good', 'check', `Version ${esc(next?.name || '')} is downloaded`, 'Android is installing it, and may ask you first. Wallet closes when it’s done. Open it again, and your records are still there.', upBar() + go('Didn’t see it? Try again'));
   if (upLoad) return upHero('go', 'down', `Downloading version ${esc(next?.name || '')}`, `${upLoad.pct}% done. Keep Wallet open.`, upBar());
   if (upMsg) return upHero('bad', 'warn', next ? 'The update didn’t work' : 'Couldn’t check', esc(upMsg), next ? go('Try again') : look);
   if (next) { const n = log.filter(v => v.code > me.code && v.code <= next.code).length; return upHero('go', 'down', `Version ${esc(next.name)} is ready`, you + (n > 1 ? `. This brings ${n} newer versions.` : ''), go('Update now')) }
@@ -169,3 +169,10 @@ Phone.start(); Phone.store.opened.then(() => Object.assign(waiting, Phone.store.
   if (native) { me = await PH.Wallet.version(); news = await PH.Wallet.updateNews({}); openPage(); upCheck(false); dayCopy(); Phone.onChange();
     if (news.hours && !news.allowed && !Phone.store.get('askedNews') && T.size && !LK.on()) { await Phone.store.keep('askedNews', true); upNews(news.hours) } }
 }, 60) }
+
+/* ---- the version, small, at the end of every page and under the menu on a computer. A tap opens what is new ---- */
+const verTag = () => { const n = native ? next?.name : Phone.web?.fresh ? 'New version' : '', v = native && me.name || WALLET_VERSIONS[0].name; return `Wallet ${esc(v)}${n ? `<i></i><span>${native ? esc(n) + ' is ready' : 'Update is ready'}</span>` : ''}` };
+for (const [id, at] of [['ver1', '#side'], ['ver2', '#main']]) { const b = Object.assign(document.createElement('button'), { type: 'button', id, className: 'vert' }); b.dataset.a = 'verGo'; $(at).append(b) }
+const verShow = () => { for (const b of $$('.vert')) { const h = verTag(); if (b.innerHTML !== h) { b.innerHTML = h; b.setAttribute('aria-label', b.textContent + '. See what’s new') } } };
+ACT.verGo = () => { if (native) return toApp(); go('settings'); setGo('web') };
+const syncWas = showSync; showSync = function () { syncWas(); verShow() }; verShow();

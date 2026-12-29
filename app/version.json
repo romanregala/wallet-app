@@ -1,10 +1,23 @@
 {
-  "code": 35,
-  "name": "1.35",
-  "news": "In Records, tap a record’s icon to see only that kind, such as Groceries, transfers or the wrench. Tap it again to see everything. In 1.34: A new record fills the whole phone screen, with bigger number keys. The button beside × switches to the smaller window and back. Wallet remembers your choice. In 1.33: While selecting records you can pick dates, such as This week, and the other filters above the list. Only records the list shows stay selected. The date popup also has Last 7 days, Last 30 days and Any dates.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-35.apk",
-  "sha256": "84fdb635e4c7468e5ebe76f834a8a4764835ebfc0e81117b1ff58374120570a3",
+  "code": 36,
+  "name": "1.36",
+  "news": "Scanning adds up separate tickets on one paper, and shows each amount. Change a scanned shop’s name once, such as to “P2P bus”, and Wallet uses your name for it next time. Transport tickets go under Commute, and more dates are read. Tell adds amounts, such as “bus 120 + 120” or “120 x 2”, and understands how your change came back. The version number is at the bottom of the app. Tap it to see what’s new. From the next update on, Wallet skips Android’s “Update this app?” question where your phone allows it. In 1.35: In Records, tap a record’s icon to see only that kind, such as Groceries, transfers or the wrench. Tap it again to see everything. In 1.34: A new record fills the whole phone screen, with bigger number keys. The button beside × switches to the smaller window and back. Wallet remembers your choice.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-36.apk",
+  "sha256": "95caa9a9aa0accebe3caef04bd351657c6ff47dcb2ad152f8567b7ac2ce3e072",
   "log": [
+    {
+      "code": 36,
+      "name": "1.36",
+      "date": "2026-12-29",
+      "news": [
+        "Scanning adds up separate tickets on one paper, and shows each amount",
+        "Change a scanned shop’s name once, such as to “P2P bus”, and Wallet uses your name for it next time",
+        "Transport tickets go under Commute, and more dates are read",
+        "Tell adds amounts, such as “bus 120 + 120” or “120 x 2”, and understands how your change came back",
+        "The version number is at the bottom of the app. Tap it to see what’s new",
+        "From the next update on, Wallet skips Android’s “Update this app?” question where your phone allows it"
+      ]
+    },
     {
       "code": 35,
       "name": "1.35",
