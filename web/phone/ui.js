@@ -172,7 +172,7 @@ Phone.start(); Phone.store.opened.then(() => Object.assign(waiting, Phone.store.
 
 /* ---- the version, small, at the end of every page and under the menu on a computer. A tap opens what is new ---- */
 const verTag = () => { const n = native ? next?.name : Phone.web?.fresh ? 'New version' : '', v = native && me.name || WALLET_VERSIONS[0].name; return `Wallet ${esc(v)}${n ? `<i></i><span>${native ? esc(n) + ' is ready' : 'Update is ready'}</span>` : ''}` };
-for (const [id, at] of [['ver1', '#side'], ['ver2', '#main']]) { const b = Object.assign(document.createElement('button'), { type: 'button', id, className: 'vert' }); b.dataset.a = 'verGo'; $(at).append(b) }
+{ const b = Object.assign(document.createElement('button'), { type: 'button', id: 'ver2', className: 'vert' }); b.dataset.a = 'verGo'; $('#main').append(b) }
 const verShow = () => { for (const b of $$('.vert')) { const h = verTag(); if (b.innerHTML !== h) { b.innerHTML = h; b.setAttribute('aria-label', b.textContent + '. See what’s new') } } };
 ACT.verGo = () => { if (native) return toApp(); go('settings'); setGo('web') };
 const syncWas = showSync; showSync = function () { syncWas(); verShow() }; verShow();
