@@ -12,7 +12,7 @@ const balTxt = a => money(isCard(a) ? Math.abs(balances()[a.id]) : balances()[a.
 const cardTxt = a => { const c = cardInfo(a); return balances()[a.id] > .5 ? 'Paid ahead' : c.owed < .5 ? 'Nothing owed' : c.due > .5 ? `Due ${fdate(c.dueDate, { month: 'short', day: 'numeric' })}${c.left < 0 ? ', late' : ''}` : c.dueDate ? 'Statement paid' : 'You owe' };
 const acctRow = a => V.ord ? `<div class="line" data-row="${esc(a.id)}">${acctIc(a)}<span><span class="t">${esc(a.name)}</span></span><button type="button" class="grip" aria-label="Move ${esc(a.name)}. Drag, or use the up and down arrow keys">${icon('grip')}</button></div>` : `<button class="line" data-a="acct" data-id="${esc(a.id)}">${acctIc(a)}<span><span class="t">${esc(a.name)}</span>${a.excl ? '<span class="small mut">Not in statistics</span>' : ''}${isCard(a) && !a.archived ? `<span class="small mut">${esc(cardTxt(a))}</span>` : ''}</span><b class="num${a.archived || a.excl ? ' mut' : isCard(a) && balances()[a.id] < -.5 ? ' out' : ''}">${balTxt(a)}</b></button>`;
 const acctTile = a => `<button class="tile${a.archived ? ' gone' : noNet(a) ? ' nonet' : ''}"${noNet(a) ? ' title="Not counted in net"' : ''} style="--c:${esc(colorOf(a))}" data-a="acct" data-id="${esc(a.id)}"><span class="tn">${badge(a)}<span>${esc(a.name)}</span></span><b class="num">${balTxt(a)}</b>${isCard(a) && !a.archived ? `<small>${esc(cardTxt(a))}</small>` : a.excl ? '<small>Not in statistics</small>' : ''}</button>`;
-const HOME = { accounts: 'Accounts', tell: '✨ Tell', month: 'This month', due: 'Pay soon', budgets: 'Budgets to watch', people: 'Debts', recent: 'Latest records' };
+const HOME = { accounts: 'Accounts', tell: '✨ Tell', month: 'This month', due: 'Pay soon', budgets: 'Budgets', people: 'Debts', recent: 'Latest records' };
 /* Home shows every account in use. Tapping one selects it: the top box, the lists below and the + button then follow that account. */
 let homeSel = '';
 const selAcct = () => { const a = tab === 'home' && !S.home?.off?.includes('accounts') && homeSel && acct(homeSel); return a && !a.archived ? a : null };
@@ -68,9 +68,9 @@ const VIEW = {
     <button class="lnk" data-a="homeEdit">Choose what shows on Home</button>`;
   },
   parts: {
-    month: a => { const f = flow(a ? txs().filter(t => ym(t.date) === thisMonth() && (a.ids ? a.ids.has(t.acct) : t.acct === a.id)) : monthTx(thisMonth())); return `${head(mName(thisMonth(), { month: 'long' }) + (a ? ', ' + a.name : ''), 'reports', 'Report')}<div class="three"><span>In<b class="num in">${money(f.i)}</b></span><span>Out<b class="num out">${money(f.o)}</b></span>${a ? '' : `<span>Left<b class="num">${money(f.net)}</b></span>`}</div>` },
+    month: monthCard,
     due: a => { const up = due(a ? 30 : 14).filter(p => p.date === p.next && (!a || hits(p, a))); return `${head('Coming up' + (a ? ', ' + a.name : ''), 'planned')}${up.slice(0, 3).map(payRow).join('') || `<p class="empty">Nothing due in the next ${a ? 30 : 14} days.</p>`}${up.length > 3 ? `<p class="small mut" style="padding-top:8px">${up.length - 3} more in the next ${a ? 30 : 14} days</p>` : ''}` },
-    budgets: () => { const l = budgets().filter(b => b.period !== 'once' || b.until >= today()).sort((a, b) => b.spent / b.limit - a.spent / a.limit).slice(0, 3); return l.length && `${head('Budgets to watch', 'budgets')}${l.map(budgetRow).join('')}` },
+    budgets: budCard,
     people: () => { const g = debtRows(), l = [...g.lent, ...g.owe, ...g.hold]; return l.length && `${head('Debts', 'people')}${l.slice(0, 4).join('')}` },
     recent: a => { const l = a ? txs().filter(t => hits(t, a)) : txs(); return `${a ? `<div class="row"><h2>Latest records, ${esc(a.name)}</h2><span class="sp"></span>${a.ids ? '' : `<button class="lnk" data-a="acctRecs" data-id="${esc(a.id)}">See all</button>`}</div>` : head('Latest records', 'records')}${l.length ? dayList(l.slice(0, 5)) : a ? '<p class="empty">No records in this account yet.</p>' : '<p class="empty">No records yet. Add one, or bring in your BudgetBakers export from Settings.</p>'}` },
   },

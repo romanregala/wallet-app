@@ -355,3 +355,11 @@ body:has(#sheet:not([hidden])) #toast{bottom:auto;top:6px}#toast{pointer-events:
 .kws{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0;font-size:14px}.kws dt{font-weight:700}.kws dd{margin:0;color:var(--mut)}
 .hsr{gap:6px}.hsr .ck{flex:1}.hsr.line.drag{padding-inline:10px;margin-inline:-10px;width:calc(100% + 20px)}p>.i{width:18px;height:18px;vertical-align:-4px;margin:0 2px}
 @media(min-width:861px){.flow+.mts,.flow+.tell,.flow+.panel{margin-top:20px}}
+
+.pil{font-size:13px;font-weight:600;color:var(--mut);background:color-mix(in srgb,var(--mut) 12%,transparent);padding:4px 10px;border-radius:99px;white-space:nowrap}
+.mcr+.mcr{margin-top:14px}.mcr b{font-size:18px}.mcb{height:14px;margin-top:6px;border-radius:4px;background:color-mix(in srgb,var(--mut) 14%,transparent)}.mcb i{display:block;height:100%;border-radius:0 4px 4px 0}
+.mcn{--t:var(--ambert);display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 14px;border-radius:16px;border:1.5px solid color-mix(in srgb,var(--t) 45%,var(--line))}.mcn.good{--t:var(--greent)}.mcn .shi{color:var(--t);background:color-mix(in srgb,var(--t) 16%,var(--bg))}.mcn b,.mcn small{display:block}.mcn small{white-space:normal;color:var(--mut);font-size:13px;margin-top:2px}
+.item.bdc{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 14px;padding-block:14px}.bdc .bdt{display:grid;gap:2px;min-width:0}.bdc .bdt .row{flex-wrap:nowrap;gap:8px}.bdc .bdt b{overflow-wrap:anywhere}.bdc .bdt .num{white-space:nowrap}
+.bdb,.bdl{grid-column:1/-1}.bdb{display:flex;gap:2px;height:10px;margin-top:10px;border-radius:4px;background:color-mix(in srgb,var(--mut) 14%,transparent)}.bdb:has(.o){background:none}.bdb i{border-radius:4px 0 0 4px;background:var(--red)}.bdb .a{background:color-mix(in srgb,var(--bluet) 80%,var(--card))}.bdb .a.near{background:var(--amber)}.bdb .o{flex:1;border-radius:0 4px 4px 0}
+.bdl{position:relative;height:19px;color:var(--mut);font-size:12px}.bdl span{position:absolute;top:4px;white-space:nowrap}
+.bdf{display:flex;align-items:center;gap:10px;margin:0;padding-top:14px;border-top:1px solid var(--line);font-size:15px}.bdf svg{width:20px;height:20px;flex:none;color:var(--greent)}
