@@ -14,6 +14,7 @@ Phone.driveErr = e => ({ server_not_connected: `Sign in to Google Drive in Setti
 if (native) Phone.getUrl = async (url, as) => { const r = await capacitorExports.CapacitorHttp.get({ url, responseType: as, connectTimeout: 8000, readTimeout: 8000 }); if (r.status !== 200) throw Error('status ' + r.status); return { data: r.data, url: r.url, type: r.headers?.['Content-Type'] || r.headers?.['content-type'] || '' } };
 
 /* ---- files ---- */
+if (native) Phone.share = async text => { Phone.trip(true); try { await PH.Wallet.share({ text }) } finally { Phone.tripOver() } };
 Phone.saveFile = async (name, data) => { if (native) { Phone.trip(true); const r = await PH.Wallet.saveFile({ name, data, type: /csv$/.test(name) ? 'text/csv' : 'application/json' }).finally(Phone.tripOver); if (!r.ok) throw 0; return } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000) };
 if (native) ACT.rcShot = async () => {
   Phone.trip(true); let r; try { r = await PH.Camera.takePhoto({ quality: 90, correctOrientation: true, saveToGallery: false }) } catch (e) { if (!/cancel/i.test(e.message || '')) toast('The camera couldn’t open. ' + (e.message || '')); return } finally { Phone.tripOver() }
@@ -172,7 +173,7 @@ Phone.start(); Phone.store.opened.then(() => Object.assign(waiting, Phone.store.
 
 /* ---- the version, small, at the end of every page and under the menu on a computer. A tap opens what is new ---- */
 const verTag = () => { const n = native ? next?.name : Phone.web?.fresh ? 'New version' : '', v = native && me.name || WALLET_VERSIONS[0].name; return `Wallet ${esc(v)}${n ? `<i></i><span>${native ? esc(n) + ' is ready' : 'Update is ready'}</span>` : ''}` };
-{ const b = Object.assign(document.createElement('button'), { type: 'button', id: 'ver2', className: 'vert' }); b.dataset.a = 'verGo'; $('#main').append(b) }
+for (const [id, at] of [['ver1', '#side'], ['ver2', '#main']]) { const b = Object.assign(document.createElement('button'), { type: 'button', id, className: 'vert' }); b.dataset.a = 'verGo'; $(at).append(b) }
 const verShow = () => { for (const b of $$('.vert')) { const h = verTag(); if (b.innerHTML !== h) { b.innerHTML = h; b.setAttribute('aria-label', b.textContent + '. See what’s new') } } };
 ACT.verGo = () => { if (native) return toApp(); go('settings'); setGo('web') };
 const syncWas = showSync; showSync = function () { syncWas(); verShow() }; verShow();

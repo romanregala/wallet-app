@@ -78,7 +78,7 @@ function bulkAcct(l) {
   }, true);
 }
 function bulkDel(l) {
-  const ids = new Set(l.map(t => t.id)), g = new Set(l.map(t => t.g).filter(Boolean)), all = [...l, ...[...T.values()].filter(t => t.g && g.has(t.g) && !ids.has(t.id))], x = all.length - l.length;
+  const ids = new Set(l.map(t => t.id)), g = new Set(l.filter(t => !t.rb).map(t => t.g).filter(Boolean)), all = [...l, ...[...T.values()].filter(t => t.g && g.has(t.g) && !ids.has(t.id))], x = all.length - l.length;
   sure(`Delete ${nRec(l.length)}?`, `${bulkSum(l)}. Your balances change too.${x ? ` ${nRec(x)} linked to them will also be deleted.` : ''}`, 'Yes, delete', () => { const raw = all.map(clone); delTx(all.map(t => t.id)); bulkDone(`${nRec(raw.length)} deleted`, () => putTx(raw)) });
 }
 Object.assign(ACT, {

@@ -102,6 +102,7 @@ function scanDraw() {
       ${row('acct', 'Paid from', `<select id="scAcct" aria-label="Paid from">${acctOpts(f.acct)}</select>`)}
 </div>
     <div id="scPay"></div>
+    <div class="sec"><button type="button" class="b s" data-a="scanSplit">Split this bill</button>${hq('split')}</div>
     <p class="note" id="scSame" hidden></p>
     <label class="ck scx"><input type="checkbox" role="switch" id="scKeep"${x.keep ? ' checked' : ''}> Keep the photo with the record</label>
     <div class="foot scgo"><button type="button" class="b" data-a="scanSkip">${many ? 'Skip' : 'Cancel'}</button><button class="b p" type="submit">${last ? 'Save' : 'Save and next'}</button></div></form>`);
@@ -130,9 +131,12 @@ function scanSave() {
   if (!(calc(f.amt) > 0)) { toast('Enter the total'); return $('#scAmt').focus() } if (!f.cat) { toast('Choose a category'); return openPick($('#scCat')) }
   const { scan, gave, src, ...rec } = f; if (!paysCash(rec)) rec.pay = rec.chg = rec.coins = '';
   try { b = build(rec, null) } catch (e) { return toast(e.message) }
-  const t = b.add[0], back = commit(rec, null, b), taught = learnShop(x.read, f), undo = back && (() => { back(); taught?.undo() }), before = s.undo; s.n++; s.undo = () => { undo(); delete waiting[t.id]; keepWaiting(); before?.() };
+  scanDone(b.add[0], commit(rec, null, b), b, f);
+}
+function scanDone(t, back, b, f) { // saved, here or as a split bill: the photo, the shop's name, and the next one
+  const s = SCAN, x = s.shots[s.i], taught = learnShop(x.read, f), undo = back && (() => { back(); taught?.undo() }), before = s.undo; s.n++; s.undo = () => { undo(); delete waiting[t.id]; keepWaiting(); before?.() };
   if (x.keep) { waiting[t.id] = [{ name: rcName(t), b64: x.small }]; keepWaiting(); setTimeout(() => sendReceipts(t.id), 1500) }
-  toast(taught?.said ? `Saved. Next time, ${x.read.shop} is “${f.note.trim()}”` : `${t.cat} ${money(b.n, f.cur)} saved`, s.undo && (() => { undo(); delete waiting[t.id]; keepWaiting() })); x.small = x.big = ''; s.i++; scanNext();
+  toast(taught?.said ? `Saved. Next time, ${x.read.shop} is “${f.note.trim()}”` : b.bill ? 'Bill split and saved' : `${t.cat} ${money(b.n, f.cur)} saved`, s.undo && (() => { undo(); delete waiting[t.id]; keepWaiting() })); x.small = x.big = ''; s.i++; scanNext();
 }
 /* the photo at full width; a tap on it makes it twice as wide */
 function scanBig() {
@@ -153,5 +157,6 @@ Object.assign(ACT, {
   scanForget: () => { scanPull(); const x = SCAN.shots[SCAN.i]; x.f.note = $('#scNote').value = x.as.as; x.mine = true; scanNames() },
   scanSkip: () => { const s = SCAN; if (s.shots.length === 1) return stopScan(); s.i++; scanNext() },
   scanCash: () => { scanPull(); const x = SCAN.shots[SCAN.i]; x.f.acct = cashOf().bill; x.ask.acct = ''; paidWith(x.f, calc(x.f.amt) || 0); scanDraw() },
-  close: (...x) => { if (!Phone.scanning() || !SCAN.shots.length) { SCAN = null; return shut(...x) } const left = SCAN.shots.length - SCAN.i; sure('Stop scanning?', SCAN.n ? `The ${nOf(SCAN.n, 'record')} you saved ${SCAN.n > 1 ? 'stay' : 'stays'}. ${nOf(left, 'receipt')} won’t be added.` : `${nOf(left, 'receipt')} won’t be added.`, 'Yes, stop', stopScan) },
+  scanSplit: () => { scanPull(); const s = SCAN, x = s.shots[s.i], { scan, gave, src, ...f } = x.f; openSplit(f, { items: x.read.items || [], back: { title: 'Check your receipt', again: () => { SCAN = s; scanDraw() } }, done: (t, undo, b) => { SCAN = s; Object.assign(x.f, { note: b.bill.name === b.bill.cat ? '' : b.bill.name, cat: b.bill.cat, date: b.bill.date }); scanDone(t, undo, b, x.f) } }) },
+  close: (...x) => { if (SCAN && $('#spF')) return goBack(); if (!Phone.scanning() || !SCAN.shots.length) { SCAN = null; return shut(...x) } const left = SCAN.shots.length - SCAN.i; sure('Stop scanning?', SCAN.n ? `The ${nOf(SCAN.n, 'record')} you saved ${SCAN.n > 1 ? 'stay' : 'stays'}. ${nOf(left, 'receipt')} won’t be added.` : `${nOf(left, 'receipt')} won’t be added.`, 'Yes, stop', stopScan) },
 });

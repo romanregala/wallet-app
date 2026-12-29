@@ -2,6 +2,7 @@
 
 /* What changed in the app, newest first. Add a line here with every update worth knowing. */
 const NEWS = [
+  ['split', '2026-12-29', 'Split a bill', 'Evenly, by item or typed amounts, whoever paid. Debts shows who still has to pay.'],
   ['bill', '2026-12-29', 'Pay only a card’s statement', 'Planned shows what’s due, with the card’s total debt beside it. Enter the statement once a month for exact amounts.'],
   ['thumb', '2026-12-29', 'Account buttons by your thumb', 'On a phone, select an account on Home and its Details and Records appear above the + button.'],
   ['help', '2026-12-28', 'Help inside Wallet', 'Tap a small ? for steps and an example. All of it is in Settings, Help, with a search.'],
@@ -26,14 +27,14 @@ const NEWS = [
   ['per', '2026-12-28', 'New date filter in Records', 'Slide between last days, a month or year, and any dates. Pull it up for more filters.'],
   ['chk', '2026-12-28', 'Check balances', 'In Accounts: compare Wallet with your bank apps. When an amount is different, it looks for the likely cause.'],
   ['themes', '2026-12-28', 'Themes', 'In Settings: Classic, Metal, Gold, Emerald, Sunset and Ocean, each in light and dark.'],
-  ['chg', '2026-12-28', 'Got change', 'For cash: tap “Got change”, pick the bill you handed over, and the change is split into bills and coins.'],
+  ['chg', '2026-12-28', 'Got change', 'For cash: tap the bill you handed over, and the change is split into bills and coins.'],
   ['bar', '2026-12-28', 'Floating bar on phones', 'The + now sits beside it, so it no longer covers amounts.'],
   ['topup', '2026-12-28', 'Top up accounts', 'In the + menu, or type “top up my accounts” in Tell. Works out what each account needs until payday.'],
   ['findings', '2026-12-28', 'Reports that say what stands out', 'Up to five findings for the month. Tap one to see its records.'],
   ['safe', '2026-12-28', 'Safe to spend', 'On Home: what is left after card debt and payments due before payday.'],
   ['offline', '2026-12-27', 'Records are kept when the signal drops', 'Keep adding while Wallet is open. Unsent changes sync when you’re back online.'],
   ['pad', '2026-12-27', 'Number pad for new records', 'On a phone: type the amount, tap how you paid, then Save. Swipe for the details.'],
-  ['coins', '2026-12-27', 'Coins and change', 'For cash: tap “With coins” for the coins you used, or let the change go to your coins.'],
+  ['coins', '2026-12-27', 'Coins and change', 'For cash: tap “Coins” for the coins you used, or let the change go to your coins.'],
   ['bell', '2026-12-27', 'Bell and Pay soon', 'See what is due and what needs attention.'],
   ['order', '2026-12-27', 'Reorder accounts on Home', 'Tap Reorder accounts below the boxes, then drag.'],
   ['plus', '2026-12-27', 'One plus button', 'Expense, income, transfer and more, at the lower right.'],

@@ -14,8 +14,8 @@ function typedInForm() { // is there something in the record form that isn't sav
 function stepBack() { // closes the thing on top; false when only Home is left
   const pop = openPop(); if (pop) { pop.close(); return true }
   if (sheetOpen()) {
-    const out = () => BACK ? goBack() : closeSheet(); if (window.Phone?.scanning?.()) { ACT.close(); return true }
-    if (typedInForm() && !BACK?.leave) sure('Discard this record?', 'What you typed isn’t saved yet.', 'Yes, discard', out); else out(); return true;
+    const out = () => BACK ? goBack() : closeSheet(); if (window.Phone?.scanning?.() && !$('#spF')) { ACT.close(); return true }
+    if ($('#spF') && !BACK && SPL?.f.amt) sure('Discard this split?', 'What you typed isn’t saved yet.', 'Yes, discard', out); else if (typedInForm() && !BACK?.leave) sure('Discard this record?', 'What you typed isn’t saved yet.', 'Yes, discard', out); else out(); return true;
   }
   if (bulkOn()) { bulkEnd(); return true }
   if (perOpen()) { ACT.filt(); return true }

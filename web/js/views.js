@@ -30,7 +30,7 @@ const homeOrder = () => { const s = (S.home?.order || []).filter((k, i, l) => HO
 const head = (t, go, txt = 'See all') => `<div class="row"><h2>${t}</h2><span class="sp"></span>${go ? `<button class="lnk" data-go="${go}">${txt}</button>` : ''}</div>`;
 
 function txRow(t, dated) { // dated: also says when, for lists that aren't split by day
-  const a = acct(t.acct), b = acct(t.to), an = a ? a.name : 'Deleted account', cls = t.type === 'transfer' ? 'mv' : t.type === 'income' || t.dir === 'in' ? 'in' : 'out';
+  const a = acct(t.acct), b = acct(t.to), an = a ? a.name : t.acct ? 'Deleted account' : t.type === 'expense' ? `Paid by ${S.bills.find(b => b.id === t.bill)?.payer || 'someone else'}` : t.rb ? 'No account changed' : 'Not paid yet', cls = t.type === 'transfer' ? 'mv' : t.type === 'income' || t.dir === 'in' ? 'in' : 'out';
   const ic = t.type === 'transfer' ? `<span class="ic" style="--c:#0a5cff">${icon('swap')}</span>` : t.type === 'person' ? `<span class="ic" style="--c:#5a4fcf">${icon('ppl')}</span>` : t.type === 'adjust' ? `<span class="ic" style="--c:#5b6370">${icon('tool')}</span>` : catIc(t.cat);
   const title = t.type === 'person' ? (t.dir === 'in' ? 'From ' : 'For ') + t.person : t.type === 'transfer' ? an + ' to ' + (b ? b.name : 'deleted account') : t.note || t.cat;
   const sub = t.type === 'person' ? [t.note, an] : t.type === 'transfer' ? [t.note || 'Transfer'] : t.type === 'adjust' ? [t.val ? 'Value change' : 'Adjustment', an] : [t.note ? t.cat : '', an];

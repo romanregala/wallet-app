@@ -101,7 +101,7 @@ function setCard(c, k, v) {
 }
 
 /* The full form for one card. Going back brings the card back, with what was changed there. */
-const FORM_ONLY = ['amt2', 'fee', 'debt', 'pass', 'passA', 'from', 'asTpl', 'tplName', 'w', 'rate', 'rateEd', 'pay', 'payN', 'mix', 'coins', 'chg']; // the card has no box for these, but saves them
+const FORM_ONLY = ['amt2', 'fee', 'debt', 'pass', 'passA', 'from', 'asTpl', 'tplName', 'w', 'rate', 'rateEd', 'pay', 'payN', 'mix', 'coins', 'chg', 'bl']; // the card has no box for these, but saves them
 function fullForm(i) {
   const me = TL, c = me.cards[i], drop = () => TRAIL = TRAIL.filter(x => x.key !== 'tell'); let was; drop();
   TRAIL.push({ key: 'tell', title: 'Tell', again: () => { drop(); TL = me; drawTell() }, leave: () => { if (F && was) fromForm(c, F, was) } }); TL = null;
@@ -120,7 +120,7 @@ function saveCard(c) {
   const was = k => { const o = clone(S[k]); return () => { S[k] = o; saveS() } };
   if (c.kind === 'entry') { const nk = newNick(c), was2 = [S.nick, S.tellLearn, S.tellFix]; if (nk) { S.nick = { ...S.nick, [nk]: acct(c.nickFor || c.acct).name }; c.nick = nk; saveS() } learn(c); const f = { fee: '', chg: String(tellChg(c) ? coinPart(tellChg(c)) || '' : ''), ...c, amt: String(c.amt), fee: String(c.fee || ''), src: 'tell', by: c.by, rate: c.rate || rate(c.cur) }, k = c.type + ':' + same(norm(words(c.raw).length ? readEntry(c.raw).note : c.note)); if (c.recat) { S.tellFix = { ...S.tellFix, [c.type + ':' + same(norm(c.note))]: c.cat, [k]: c.cat }; saveS() } const u = commit(f, null, build(f, null)); return () => { u?.(); if (c.taught?.length) { [S.nick, S.tellLearn, S.tellFix] = was2; saveS() } } }
   if (c.kind === 'balance') { const d = r2(c.v - balances()[c.acct]), a = acct(c.acct); if (Math.abs(d) < .005) return () => { }; const t = { id: uid(), type: 'adjust', dir: d > 0 ? 'in' : 'out', amt: Math.abs(d), cur: a.cur || 'PHP', php: r2(Math.abs(d) * rate(a.cur)), acct: a.id, date: today(), ts: Date.now(), note: 'Counted balance', src: 'tell', by: c.by }; putTx(t); return () => delTx(t.id) }
-  if (c.kind === 'del') { const t = T.get(c.id), l = [t, ...(t.g ? [...T.values()].filter(x => x.g === t.g && x.id !== t.id) : [])].map(clone); delTx(l.map(x => x.id)); return () => putTx(l) }
+  if (c.kind === 'del') { const t = T.get(c.id), l = setOf(t).map(clone); delTx(l.map(x => x.id)); return () => putTx(l) }
   if (c.kind === 'fix') { const o = clone(T.get(c.id)), n = clone(o), a = calc(c.amt), to = c.acct && acct(c.acct); if (a > 0) { n.php = r2(o.php * a / o.amt); n.amt = a; if (o.amt2) n.amt2 = r2(o.amt2 * a / o.amt); delete n.total } if (to) { n.acct = to.id } if (c.cat && S.cats[n.type]?.includes(c.cat)) n.cat = c.cat; putTx(n); return () => putTx(o) }
   if (c.kind === 'owe') { const u = was('people'), n = c.people[0], p = S.people.find(x => x.name === n); setPerson(n, { off: undefined, gone: undefined, start: r2((+p?.start || 0) + c.v * c.dir) }); return u }
   if (c.kind === 'budget') { const u = was('budgets'), b = S.budgets.find(b => b.id === c.id); b ? b.limit = c.v : S.budgets.push({ id: uid(), name: c.name, limit: c.v, period: 'month', cats: c.cats || [], label: '', from: '', until: '' }); saveS(); return u }
