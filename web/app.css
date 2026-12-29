@@ -414,3 +414,7 @@ button.nauto{border:0;background:none;padding:4px 2px;margin:0 0 4px;min-height:
 /* a touch leaves no blue box; what is pressed sinks in a little instead */
 html{-webkit-tap-highlight-color:transparent}
 @media(hover:none) and (prefers-reduced-motion:no-preference){button:not(:disabled,.tx,.coin):active{scale:.97}}
+
+.crp.auto .crf{transition:left .3s,top .3s,width .3s,height .3s}@media (prefers-reduced-motion:reduce){.crp.auto .crf{transition:none}}.crb{flex-wrap:wrap}
+@media (max-height:700px){#crop .crs:not(.fit){height:44dvh;margin:8px 0}#crop .crb .b{padding-inline:6px}}
+@media (max-width:352px){#crop .crb svg{display:none}#crop .crb .b{padding-inline:4px}}

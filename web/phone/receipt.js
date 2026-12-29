@@ -41,7 +41,7 @@ const Receipt = (() => {
   /* Amounts in a row, left to right. Only ones with centavos count, or with a peso sign, so quantities and codes stay out. */
   function amounts(t) {
     const s = t.replace(/(?<=[\d.,])[oO]|[oO](?=[\d.,]*\d)/g, '0').replace(/(?<=\d)[lI|](?=[\d.,])/g, '1').replace(/(?<=\d)\s*([.,])\s*(?=\d)/g, '$1')
-      .replace(/(₱|(?<![a-z])p)\s?[lI|i!\]\[íìī](?=\s?\d)/gi, '$11').replace(/((?:₱|(?<![a-z])p)\s?\d{1,3})\s(?=\d{2,3}[.,]\d{2}(?!\d))/gi, '$1'), out = []; // a 1 right after the peso sign is easily taken for a letter, or apart from the rest
+      .replace(/(₱|(?<![a-z])p)\s?[lI|i!\]\[íìī](?=\s?\d|\s?[.,]\s?\d{3}(?!\d))/gi, '$11').replace(/((?:₱|(?<![a-z])p)\s?\d{1,3})\s(?=\d{2,3}[.,]\d{2}(?!\d))/gi, '$1'), out = []; // a 1 right after the peso sign is easily taken for a letter, or apart from the rest
     for (const m of s.matchAll(/(₱|\bphp|\bp(?=\s?\d))?\s*(-?)(\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,](\d{2}))?(?![\d%]|[.,\/:-]\d)/gi)) {
       if (!m[4] && !m[1] || /[\d\/:]$/.test(s.slice(0, m.index + (m[0].length - m[0].trimStart().length)))) continue;
       const n = +(m[3].replace(/[.,]/g, '') + '.' + (m[4] || '00')); if (n < 1e7) out.push(m[2] || /^\s*-/.test(s.slice(m.index + m[0].length)) || /\($/.test(s.slice(0, m.index).trimEnd()) ? -n : n);
@@ -173,6 +173,6 @@ const Receipt = (() => {
   }
   /* the rows of a screenshot, for slip.js */
   const slip = (given, now, w, h) => { const { lines, turn } = upright(given, w, h); return turn ? null : (typeof Slip === 'undefined' ? require('./slip.js') : Slip).read(rows(lines), rs => date(rs, now)) };
-  return { read, rows, amounts, alike, slip };
+  return { read, upright, rows, amounts, alike, slip };
 })();
 if (typeof module !== 'undefined') module.exports = Receipt;

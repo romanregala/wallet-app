@@ -1,10 +1,21 @@
 {
-  "code": 44,
-  "name": "1.44",
-  "news": "Scan receipts now reads digital receipts too: bills, bank transfers and card payments from Maya, MariBank, BPI and similar apps. A biller’s or transfer fee is saved as its own record. Share a screenshot from another app or your gallery straight to Wallet, one or up to 5 at once. Wallet remembers what you change for each biller or person, and which account you paid from. It can mark the matching planned payment as paid, and warns when a receipt is already saved. Fix: “Whose money?” no longer lists people you owe. In 1.43: No more blue box when you tap or hold something. What you press sinks in a little instead. In 1.42: People: Show fewer closes the long list again, and a ? explains where the names are used. Anyone with an open debt is always under Your people, so they can’t be hidden by accident. Back no longer goes round in circles between New record and Split this bill. No more flash when you tap More while a guide is open over it, and windows no longer turn blank for a moment when they change. The currency’s name now lines up in its box.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-44.apk",
-  "sha256": "f5898763338a6003fd90dba8c7fed212c5b74c12b2c3670adb58170e0108480c",
+  "code": 45,
+  "name": "1.45",
+  "news": "Screenshots of payments: an amount like ₱1,200 is no longer read as ₱200. When amounts don’t add up, Wallet looks again and offers the likely ones. A photo of a receipt is cropped by itself. Confirm it with one tap, drag the corners, or keep the whole photo. A photo that lies on its side is turned upright first. Screenshots are taken as they are, without the crop step. In 1.44: Scan receipts now reads digital receipts too: bills, bank transfers and card payments from Maya, MariBank, BPI and similar apps. A biller’s or transfer fee is saved as its own record. Share a screenshot from another app or your gallery straight to Wallet, one or up to 5 at once. Wallet remembers what you change for each biller or person, and which account you paid from. It can mark the matching planned payment as paid, and warns when a receipt is already saved. Fix: “Whose money?” no longer lists people you owe. In 1.43: No more blue box when you tap or hold something. What you press sinks in a little instead.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-45.apk",
+  "sha256": "c0759238420a289272e7c24ca9b9972e7db6975d8a99f633f785c020d2d5c168",
   "log": [
+    {
+      "code": 45,
+      "name": "1.45",
+      "date": "2026-12-29",
+      "news": [
+        "Screenshots of payments: an amount like ₱1,200 is no longer read as ₱200. When amounts don’t add up, Wallet looks again and offers the likely ones",
+        "A photo of a receipt is cropped by itself. Confirm it with one tap, drag the corners, or keep the whole photo",
+        "A photo that lies on its side is turned upright first",
+        "Screenshots are taken as they are, without the crop step"
+      ]
+    },
     {
       "code": 44,
       "name": "1.44",

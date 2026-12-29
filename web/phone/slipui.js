@@ -67,6 +67,7 @@ function slipDraw() {
   openSheet(many ? `Receipt ${s.i + 1} of ${s.shots.length}` : 'Check your receipt', `<form class="scn slp" id="scF" autocomplete="off">${many ? `<div class="scp" aria-hidden="true">${s.shots.map((_, i) => `<i${i <= s.i ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
     <div class="sct"><button type="button" class="scv" data-a="scanBig" aria-label="Show the photo bigger"><span><img alt="" src="${jpg(x.small)}">${markHtml(r)}</span></button>
       <label class="${ask.amt ? 'q' : ''}" data-r="amt">${sl.fee ? 'Amount, without the fee' : 'Amount'}<span class="sca"><b>${esc(SYM[f.cur] || f.cur)}</b><input id="scAmt" inputmode="decimal" placeholder="0.00" value="${esc(f.amt)}"></span><small>${ask.amt ? ask.amt + okBtn('amt', ask.amt) : 'Tap the photo to compare'}</small></label></div>
+    ${ask.amt && sl.maybe.length ? `<div class="sco"><span class="small mut">Is it one of these?</span><div class="chips">${sl.maybe.map(n => `<button type="button" class="chip" data-a="slipAmt" data-v="${n.toFixed(2)}">${exact(n, f.cur)}</button>`).join('')}</div></div>` : ''}
     <p class="slh"><b>${NAME[sl.kind]}${sl.app ? ` from ${esc(sl.app)}` : ''}</b>${sl.payee ? `<span>${esc(sl.payee)}${sl.no ? `, ending ${esc(sl.no)}` : ''}</span>` : ''}${sl.wait ? '<span class="warnt">Still processing when you took this</span>' : ''}</p>
     <div class="seg slt">${slipTypes(f).map(([k, n]) => `<button type="button" data-a="slipType" data-v="${k}" ${press(f.type === k)}>${n}</button>`).join('')}</div>
     <div class="scf">${f.type === 'transfer' ? row('to', 'Into', `<select id="scTo" aria-label="Into"><option value="">Choose an account</option>${acctOpts(f.to)}</select>`) : f.type === 'person' ? row('person', 'Who', `<button type="button" class="slw" data-a="slipWho">${f.person ? esc(f.person) : 'Choose someone'}</button>`, '<small class="mut">Goes to Debts, as money you gave or paid for them</small>') : row('cat', 'Category', `<select id="scCat" aria-label="Category">${f.cat ? '' : '<option value="">Choose a category</option>'}${opts(S.cats[f.type], f.cat)}</select>`)}
@@ -101,6 +102,7 @@ function slipSave() {
 Object.assign(ACT, {
   slipType: d => { scanPull(); const x = SCAN.shots[SCAN.i], f = x.f, s = x.read.slip; if (f.type === d.v) return; f.type = d.v; f.dir = d.v === 'income' ? 'in' : 'out'; x.mine = true; x.ask.cat = x.ask.to = x.ask.note = ''; if (d.v !== 'transfer') f.to = ''; if ((d.v === 'expense' || d.v === 'income') && !S.cats[d.v].includes(f.cat)) f.cat = guessCat(d.v, f.note) || '';
     if (d.v === 'transfer' && !f.to) { const o = slipAcct(s.to); if (o.id && o.id !== f.acct) { f.to = o.id; if (!o.sure) x.ask.to = 'Not sure. Please check' } } slipDraw() },
+  slipAmt: d => { scanPull(); const x = SCAN.shots[SCAN.i]; x.f.amt = d.v; x.ask.amt = ''; x.mine = true; slipDraw() },
   slipWho: () => { scanPull(); const s = SCAN, f = s.shots[s.i].f, l = f.person ? [f.person] : []; namePick('Who was it for?', l, () => { if (SCAN !== s || !$('#scF')) return; if (l[0]) f.person = l[0]; slipDraw() }, true) },
 });
 

@@ -65,6 +65,6 @@ async function rcOpen(r, i) {
 }
 async function rcCrop(i) { // of a receipt already in Drive
   const f = F, src = $('#rcView .rcimg')?.src; if (!src) return; let c; try { c = await b64Canvas(src.split(',')[1]) } catch (e) { return toast('That photo could not be opened') }
-  if (F !== f) return; const b = await cropPhoto(c, 1, 1); if (!b || F !== f || !$('#rec')) return;
+  if (F !== f) return; const b = await cropPhoto(c, 1, 1, false, false); if (!b || F !== f || !$('#rec')) return;
   pull(); F.rc = F.rc.filter((_, k) => k !== i); F.newRc = [...(F.newRc || []), b]; drawForm(); toast('Save the record to keep the new photo');
 }

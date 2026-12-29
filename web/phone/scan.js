@@ -6,20 +6,25 @@ Phone.scanning = () => !!SCAN && !$('#sheet').hidden && !!$('.scn');
 
 async function scanAdd(files) {
   const s = SCAN, room = SCAN_MAX - s.shots.length; if (files.length > room) toast(`Up to ${SCAN_MAX} receipts at a time`);
-  for (const f of files.slice(0, room)) {
+  const list = files.slice(0, room); for (const [i, f] of list.entries()) {
     let c; try { c = await photoCanvas(f) } catch (e) { toast('That photo could not be read. Try a JPG or PNG.'); continue }
-    if (SCAN !== s) return; s.shots.push({ ...shotOf(c), day: dayIn(f.name) }); if ($('.scn')) scanSheet();
+    if (SCAN !== s) return; const paper = !isScreen(c); if (paper) { c = await cropPhoto(c, i + 1, list.length, true); if (SCAN !== s) return; if (!c) continue } // a screenshot needs no crop
+    s.shots.push({ ...shotOf(c), day: dayIn(f.name), cut: paper }); if ($('.scn')) scanSheet();
   }
 }
 /* screenshots carry their day in the name: Screenshot_20261228-181712_App.jpg */
 const dayIn = n => { const m = String(n || '').match(/(?<!\d)(20\d\d)[-_]?(\d\d)[-_]?(\d\d)(?=[-_ ]|$)/), d = m && `${m[1]}-${m[2]}-${m[3]}`; return d && dstr(new Date(d + 'T12:00')) === d && d <= today() && dayGap(d, today()) < 400 ? d : '' };
+paperHelp = async c => { // the phone can read, so the text tells where the receipt is, and which way is up
+  if (!PH.Wallet?.readText) return null; const k = Math.min(1, 1600 / Math.max(c.width, c.height)), t = document.createElement('canvas'); t.width = Math.round(c.width * k); t.height = Math.round(c.height * k); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+  const { lines, turn } = Receipt.upright((await PH.Wallet.readText({ data: t.toDataURL('image/jpeg', .85).split(',')[1] })).lines, t.width, t.height); let up = t; for (let i = 0; i < turn; i++) up = turned(up); return { r: Paper.text(lines, up.width, up.height, Paper.find(...tinyOf(up))), turn };
+};
 /* two sizes: a sharp one to read the small print, dropped afterwards, and the one that is kept with the record */
 const shotOf = c => ({ big: c.toDataURL('image/jpeg', .9).split(',')[1], small: cutOut(c, { x: 0, y: 0, w: 1, h: 1 }), w: c.width, h: c.height });
 const jpg = b => 'data:image/jpeg;base64,' + b;
 
 function scanSheet() {
   const l = SCAN.shots, full = l.length >= SCAN_MAX;
-  openSheet('Scan receipts', `<div class="scn"><p class="small mut">Up to ${SCAN_MAX} at a time, one photo or screenshot for each receipt. Tap the corner button to crop or rotate it.</p>
+  openSheet('Scan receipts', `<div class="scn"><p class="small mut">Up to ${SCAN_MAX} at a time, one photo or screenshot for each receipt. A photo is cropped for you to confirm.</p>
     ${l.length ? `<div class="scg">${l.map((x, i) => `<div><img alt="Receipt ${i + 1}" src="${jpg(x.small)}"><button type="button" class="sce" data-a="scanCrop" data-i="${i}" aria-label="Crop or rotate receipt ${i + 1}">${icon('cropI')}<span>${sizeOf(x.small)}</span></button><button type="button" data-a="scanDrop" data-i="${i}" class="scd" aria-label="Remove receipt ${i + 1}">${icon('x') || '×'}</button></div>`).join('')}${full ? '' : `<span class="scm">${SCAN_MAX - l.length} more</span>`}</div>` : ''}
     <div class="scb"><button type="button" class="b ib" data-a="scanShot"${full ? ' disabled' : ''}>${icon('camera')}Take photo</button><button type="button" class="b ib" data-a="scanPick"${full ? ' disabled' : ''}>${icon('photo')}Choose photos</button></div>
     <p class="small mut">They’re read on this phone, also without signal. The size shown is what’s kept, already made smaller.</p>
@@ -27,14 +32,16 @@ function scanSheet() {
 }
 async function scanCrop(i) {
   const s = SCAN, x = s.shots[i]; let c; try { c = await b64Canvas(x.big) } catch (e) { return toast('That photo could not be opened') }
-  if (SCAN !== s) return; const o = await cropPhoto(c, 1, 1, true); if (!o || SCAN !== s) return; Object.assign(x, shotOf(o)); if (!x.read) return scanSheet();
+  if (SCAN !== s) return; const o = await cropPhoto(c, 1, 1, true, !x.cut && !isScreen(c)); if (!o || SCAN !== s) return; x.cut = true; Object.assign(x, shotOf(o)); if (!x.read) return scanSheet();
   /* already being checked: read the new cut, and fill it in only where nothing was changed by hand */
   scanPull(); toast('Reading it again…'); let r; try { r = await readShot(x) } catch (e) { r = null } if (SCAN !== s || s.shots[s.i] !== x || !$('#scF')) return; scanPull();
   if (r?.total && !x.mine) { x.read = r; Object.assign(x, r.slip ? slipDraft(r, x.day) : draftOf(r)); toast('Read again') } else { x.read = { ...x.read, box: r?.box && r.total === calc(x.f.amt) ? r.box : null, parts: r?.total === calc(x.f.amt) ? r.parts : null, w: r?.w || x.w, h: r?.h || x.h }; toast('The photo was changed') } scanDraw();
 }
 async function readShot(x) {
   const go = async s => Receipt.read((await PH.Wallet.readText({ data: s.big })).lines, today(), s.w, s.h), turnBy = async (s, k) => { let c = await b64Canvas(s.big); while (k-- > 0) c = turned(c); return shotOf(c) };
-  const lines = (await PH.Wallet.readText({ data: x.big })).lines, slip = Receipt.slip(lines, today(), x.w, x.h); if (slip) return { ...Receipt.read(lines, today(), x.w, x.h), total: slip.amt, box: slip.box, parts: null, rest: [], turn: 0, slip, w: x.w, h: x.h }; // a bank or wallet app's screen
+  const lines = (await PH.Wallet.readText({ data: x.big })).lines, slipOf = l => Receipt.slip(l, today(), x.w, x.h); let slip = slipOf(lines);
+  if (slip && !slip.sure) { const k = Math.min(1.8, 3200 / Math.max(x.w, x.h)), c = await b64Canvas(x.big), o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k); const g = o.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, o.width, o.height); const l = (await PH.Wallet.readText({ data: o.toDataURL('image/jpeg', .95).split(',')[1] })).lines.map(q => ({ t: q.t, p: q.p.map(v => v / k) })), again = slipOf(l); if (again?.sure) slip = again } // the amounts don't add up: a second look, enlarged
+  if (slip) return { ...Receipt.read(lines, today(), x.w, x.h), total: slip.amt, box: slip.box, parts: null, rest: [], turn: 0, slip, w: x.w, h: x.h }; // a bank or wallet app's screen
   let s = x, r = Receipt.read(lines, today(), x.w, x.h); if (r.turn) s = await turnBy(x, r.turn); // the photo is kept the way it reads
   if (!r.total && r.found < 4) for (let k = 1; k < 4 && !r.total; k++) { const s2 = await turnBy(x, k), r2 = await go(s2); if (r2.total) { r = r2; s = r2.turn ? await turnBy(s2, r2.turn) : s2 } } // lying so that nothing could be read
   Object.assign(x, { big: s.big, small: s.small, w: s.w, h: s.h }); return { ...r, w: s.w, h: s.h };
@@ -161,7 +168,7 @@ const shut = ACT.close, stopScan = () => { SCAN = null; closeSheet() };
 Object.assign(ACT, {
   scan: () => { SCAN = { shots: [], i: 0, n: 0 }; scanSheet() },
   scanShot: async () => { const s = SCAN; Phone.trip(true); let r; try { r = await PH.Camera.takePhoto({ quality: 95, correctOrientation: true, saveToGallery: false }) } catch (e) { if (!/cancel/i.test(e.message || '')) toast('The camera couldn’t open. ' + (e.message || '')); return } finally { Phone.tripOver() } const b = await (await fetch(r.webPath || capacitorExports.Capacitor.convertFileSrc(r.uri))).blob(); if (SCAN !== s) return; let c; try { c = await photoCanvas(b) } catch (e) { return toast('That photo could not be read. Please take it again') }
-    const o = await cropPhoto(c, 1, 1, true); if (!o || SCAN !== s || s.shots.length >= SCAN_MAX) return; s.shots.push(shotOf(o)); if ($('.scn')) scanSheet() },
+    const o = await cropPhoto(c, 1, 1, true); if (!o || SCAN !== s || s.shots.length >= SCAN_MAX) return; s.shots.push({ ...shotOf(o), cut: true }); if ($('.scn')) scanSheet() },
   scanPick: () => scanPic.click(), scanDrop: d => { SCAN.shots.splice(+d.i, 1); scanSheet() }, scanRead, scanBig, scanCrop: d => scanCrop(+d.i),
   scanAmt: d => { scanPull(); const x = SCAN.shots[SCAN.i], r = x.read, o = r.rest[+d.i], was = calc(x.f.amt); x.read = { ...r, box: o.box, parts: o.parts || null, rest: [...(was > 0 ? [{ n: was, box: r.box, parts: r.parts }] : []), ...r.rest.filter(y => y !== o)].slice(0, 3) }; x.f.amt = o.n.toFixed(2); x.ask.amt = ''; x.mine = true; paidWith(x.f, o.n); scanDraw() },
   scanName: d => { scanPull(); const x = SCAN.shots[SCAN.i]; x.f.note = $('#scNote').value = d.v; x.mine = true; seenRow('note'); catFits(); scanNames() },
