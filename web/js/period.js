@@ -47,11 +47,11 @@ function perPick() { // a popup with the usual choices and the months of a year
   const draw = () => {
     const chip = (v, n) => `<button type="button" class="chip" data-v="${v}" ${press(V.per === v)}>${n}</button>`;
     d.innerHTML = `<div class="shh"><h2 id="calT">Show records from</h2><button type="button" class="b x" data-x="1" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-     <div class="chips sec">${chip('', 'All time')}${chip('k' + mon, 'This week')}${chip('k' + dayPlus(mon, -7), 'Last week')}</div>
+     <div class="chips sec">${chip('', 'All time')}${chip('k' + mon, 'This week')}${chip('k' + dayPlus(mon, -7), 'Last week')}${chip('d7', 'Last 7 days')}${chip('d30', 'Last 30 days')}<button type="button" class="chip" data-r="1" ${press(V.per[0] === 'r')}>Any dates</button></div>
      <div class="calm"><button type="button" class="b x" data-m="-1" aria-label="Year before">${icon('back')}</button><button type="button" class="chip" data-v="y${y}" ${press(V.per === 'y' + y)}>All of ${y}</button><button type="button" class="b x flip" data-m="1" aria-label="Next year"${y >= +t.slice(0, 4) ? ' disabled' : ''}>${icon('back')}</button></div>
      <div class="pdg">${[...Array(12)].map((_, i) => { const m = y + '-' + pad(i + 1); return `<button type="button" class="chip" data-v="${m}" ${press(V.per === m)}${has[m] ? '' : ' disabled'}>${mName(m, { month: 'short' })}</button>` }).join('')}</div>`;
   };
-  draw(); d.onclick = e => { e.stopPropagation(); if (e.target === d) return d.close(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) return d.close(); if (b.dataset.m) { y += +b.dataset.m; return draw() } d.close(); perSet(b.dataset.v) };
+  draw(); d.onclick = e => { e.stopPropagation(); if (e.target === d) return d.close(); const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) return d.close(); if (b.dataset.m) { y += +b.dataset.m; return draw() } d.close(); if (b.dataset.r) return pickDate('From which day?', '', V.per ? perRange(V.per)[0] : today(), a => pickDate('Until which day?', '', a > today() ? a : today(), z => perSet(`r:${a <= z ? a : z}:${a <= z ? z : a}`))); perSet(b.dataset.v) };
   d.showModal(); d.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true });
 }
 Object.assign(ACT, {

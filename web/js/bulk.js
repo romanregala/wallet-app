@@ -9,7 +9,9 @@ const bulkName = t => t.note || t.cat || t.person || (t.type === 'transfer' ? 'T
 
 /* ---- the page ---- */
 const recsWas = VIEW.recs, recordsWas = VIEW.records;
-VIEW.records = function () { return recordsWas.call(this).replace(/(<input id="vq"[^>]*>)/, (_, x) => `${x}<button type="button" class="b" data-a="${RS ? 'bulkEnd' : 'bulkStart'}">${RS ? 'Done' : 'Select'}</button>`) };
+VIEW.records = function () { return recordsWas.call(this).replace(/(<input id="vq"[^>]*>)/, (_, x) => `${x}<button type="button" class="b" data-a="${RS ? 'bulkEnd' : 'bulkStart'}">${RS ? 'Done' : 'Select'}</button>`).replace('<section id="perP"', x => (RS ? '<div id="bulkF" class="chips scrollx"></div>' : '') + x) };
+/* On a phone the date panel makes room for the bar, so its choices are two buttons above the list instead */
+const bulkFilt = () => `<button type="button" class="chip" data-a="perPick" aria-haspopup="dialog" ${press(!!V.per)}>${icon('cal')}${esc(perName(V.per))}<span class="chev">${icon('chev')}</span></button><button type="button" class="chip" data-a="bulkMore" aria-expanded="${V.fl}" ${press(perMore() > 0)}>${icon('tune')}${perMore() ? `${perMore()} more filter${perMore() > 1 ? 's' : ''}` : 'More filters'}<span class="chev">${icon('chev')}</span></button>`;
 VIEW.recs = function () {
   let h = recsWas.call(this); const undo = RU ? `<div class="tdd"><div><span class="shi">${icon('check')}</span><span>${esc(RU.say)}</span><button type="button" class="b s" data-a="bulkUndo">Undo</button><button type="button" class="b s bux" data-a="bulkOk" aria-label="Close">×</button></div></div>` : '';
   if (RS) h = h.replace(/<button class="tx" data-a="edit" data-id="([^"]*)">/g, (_, id) => `<button class="tx pickr" data-a="bulkTap" data-id="${id}" ${press(RS.has(id))}><span class="ckk">${icon('check')}</span>`);
@@ -18,8 +20,9 @@ VIEW.recs = function () {
 function bulkBar() {
   let b = $('#bulkB'); if (!bulkOn()) { RS = null; b?.remove(); document.body.classList.remove('bulk'); return }
   if (!b) { b = Object.assign(document.createElement('div'), { id: 'bulkB' }); b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Change the selected records'); document.body.append(b) } document.body.classList.add('bulk');
-  const l = bulkL(), shown = filtered(), n = shown.filter(t => RS.has(t.id)).length, all = shown.length > 0 && n === shown.length, away = l.length - n, act = (k, i, t, c) => `<button type="button" data-a="bulkDo" data-v="${k}" style="--c:${c}"${l.length ? '' : ' aria-disabled="true"'}><i>${icon(i)}</i>${t}</button>`;
-  b.innerHTML = `<div class="bkh"><span aria-live="polite"><b>${l.length ? l.length.toLocaleString() + ' selected' : 'Tap records to select'}</b>${l.length ? `<small>${esc(bulkSum(l))}${away ? `. ${away.toLocaleString()} not in this list` : ''}</small>` : ''}</span>${shown.length ? `<button type="button" class="lnk" data-a="bulkAll">${all ? 'Clear' : 'Select all ' + shown.length.toLocaleString()}</button>` : ''}${hq('bulk')}</div><div class="bka">${act('cat', 'pie', 'Category', '#a8481f')}${act('label', 'tagS', 'Label', '#0a6a8a')}${act('note', 'penI', 'Note', '#7a3f9d')}${act('acct', 'bank', 'Account', '#0b57d0')}${act('del', 'bin', 'Delete', '#c5221f')}</div>`;
+  const shown = filtered(), l = shown.filter(t => RS.has(t.id)), all = shown.length > 0 && l.length === shown.length; RS = new Set(l.map(t => t.id)); // only what the filters show stays selected, so nothing out of sight is changed
+  if ($('#bulkF')) $('#bulkF').innerHTML = bulkFilt(); const act = (k, i, t, c) => `<button type="button" data-a="bulkDo" data-v="${k}" style="--c:${c}"${l.length ? '' : ' aria-disabled="true"'}><i>${icon(i)}</i>${t}</button>`;
+  b.innerHTML = `<div class="bkh"><span aria-live="polite"><b>${l.length ? l.length.toLocaleString() + ' selected' : 'Tap records to select'}</b>${l.length ? `<small>${esc(bulkSum(l))}</small>` : ''}</span>${shown.length ? `<button type="button" class="lnk" data-a="bulkAll">${all ? 'Clear' : 'Select all ' + shown.length.toLocaleString()}</button>` : ''}${hq('bulk')}</div><div class="bka">${act('cat', 'pie', 'Category', '#a8481f')}${act('label', 'tagS', 'Label', '#0a6a8a')}${act('note', 'penI', 'Note', '#7a3f9d')}${act('acct', 'bank', 'Account', '#0b57d0')}${act('del', 'bin', 'Delete', '#c5221f')}</div>`;
 }
 
 /* ---- the popup: choose, then check ---- */
@@ -81,6 +84,7 @@ function bulkDel(l) {
 Object.assign(ACT, {
   bulkStart: () => bulkStart(), bulkEnd, bulkOk: () => { RU = null; $('#recs').innerHTML = VIEW.recs() }, bulkUndo: () => { const u = RU; RU = null; u?.undo(); render(); toast('Put back as before') },
   bulkTap: (d, b) => { if (!RS) return; RS.has(d.id) ? RS.delete(d.id) : RS.add(d.id); b.setAttribute('aria-pressed', RS.has(d.id)); bulkBar() },
+  bulkMore: () => { ACT.filt(); bulkBar() },
   bulkAll: () => { const l = filtered(); if (l.every(t => RS.has(t.id))) RS.clear(); else for (const t of l) RS.add(t.id); $('#recs').innerHTML = VIEW.recs() },
   bulkDo: d => { const l = bulkL(); if (!l.length) return toast('Tap the records to change first'); ({ cat: bulkCat, label: bulkLabel, note: bulkNote, acct: bulkAcct, del: bulkDel })[d.v](l) },
 });
