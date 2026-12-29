@@ -15,7 +15,7 @@ Object.assign(P, {
 });
 /* key, name (also what Search looks for), icon, color, what it says under the name, the part itself */
 const SETS = [
-  ['How it looks', [['look', 'Theme', 'brush', '#7a3f9d', () => `${SKINS.find(x => x[0] === skinNow())[1]}, ${{ light: 'light', dark: 'dark' }[S.look] || 'automatic'}`, () => VIEW.look()]]],
+  ['How it looks', [['look', LOOKN, 'brush', '#7a3f9d', () => `${SKINS.find(x => x[0] === skinNow())[1]}, ${{ light: 'light', dark: 'dark' }[S.look] || 'automatic'}`, () => VIEW.look()]]],
   ['Adding records', [
     ['cats', 'Categories', 'pie', '#a8481f', () => `${S.cats.expense.length} expense, ${S.cats.income.length} income`, catPart],
     ['labels', 'Labels', 'tagS', '#0a6a8a', () => S.trip ? 'On now: ' + S.trip : nOf(S.labels.length, 'label') + ' for trips', labPart],

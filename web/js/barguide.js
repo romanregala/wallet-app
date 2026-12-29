@@ -1,5 +1,6 @@
 /* Holding an icon in the bottom bar, in More or in the computer's menu opens a guide to that page: a drawing, what the page is for
-   and a few things to do there. A normal tap still opens the page. The drawings are small pieces of the app with made-up amounts, so
+   and a few things to do there. A normal tap still opens the page. Holding another icon while a guide is open switches to that one.
+   Help lists the guides too. The drawings are small pieces of the app with made-up amounts, so
    they follow the theme. Change a text here when its page changes. barguide.css has the looks. */
 P.lockG = 'M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3';
 const bgPic = (k, s = 26) => `<svg viewBox="0 0 32 32" width="${s}" height="${s}">${PIC[k]}</svg>`, bgIc = n => badge({ name: n, kind: /Bills|Coins/.test(n) ? 'Cash' : 'Bank' });
@@ -31,19 +32,24 @@ const BG_TXT = {
 const guideOf = k => k === 'more' ? ['more', 'More', 'more', '#c02a6b'] : TABS.find(t => t[0] === k);
 function guideShow(k, from) { // from: the icon that was held
   const [, name, , c] = guideOf(k), [what, l] = BG_TXT[k], d = $('#guideD'), r = from?.closest?.('#tabs,.tb2') ? from.getBoundingClientRect() : null, own = n => TABS.find(t => t[1] === n)[3];
-  d.innerHTML = `<div class="gA" style="--c:${c}"><div class="gsc" aria-hidden="true">${BG_PIC[k]()}</div><div class="gbd"><div class="row"><h2 id="gdT" tabindex="-1" autofocus>${name}</h2><span class="sp"></span><small class="mut">Example picture</small></div><p>${what}</p>
+  const card = `<div class="gA" style="--c:${c}"><div class="gsc" aria-hidden="true">${BG_PIC[k]()}</div><div class="gbd"><div class="row"><h2 id="gdT" tabindex="-1" autofocus>${name}</h2><span class="sp"></span><small class="mut">Example picture</small><button type="button" class="b x" data-x="shut" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><p>${what}</p>
     <ul>${l.map(([i, b, s]) => `<li${k === 'more' ? ` style="--c:${own(b)}"` : ''}><span class="gi">${icon(i)}</span><span><b>${b}</b><small>${s}</small></span></li>`).join('')}</ul>
-    <div class="gbt"><button type="button" class="b" data-x="help">More help</button><button type="button" class="b p" data-x="go">Open ${name}</button></div></div></div>${r ? `<i class="gnub" style="left:${r.left + r.width / 2 - 9}px"></i>` : ''}<div class="tb2">${tabBar()}</div>`;
+    <div class="gbt"><button type="button" class="b" data-x="help">More help</button><button type="button" class="b p" data-x="go">Open ${name}</button></div></div></div>${r ? `<i class="gnub" style="left:${r.left + r.width / 2 - 9}px"></i>` : ''}`;
+  if (d.open) { d.querySelectorAll('.gA,.gnub').forEach(e => e.remove()); d.insertAdjacentHTML('afterbegin', card) } else d.innerHTML = `${card}<div class="tb2">${tabBar()}</div>`; // the bar stays while a finger is on it, or letting go would go unnoticed
   for (const b of d.querySelectorAll('.tb2 button')) { const on = r && (b.dataset.go || 'more') === k; b.classList.toggle('gon', !!on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current') }
   d.onclick = e => {
-    e.stopPropagation(); const b = e.target.closest('button'); if (!b && e.target.closest('.gA')) return; d.close(); if (!b) return;
-    const x = b.dataset.x, to = x === 'go' ? k : x ? '' : b.dataset.go || 'more'; $('#moreM').close();
+    e.stopPropagation(); const b = e.target.closest('button'); if (!b && e.target.closest('.gA')) return; d.close(); const x = b?.dataset.x; if (!b || x === 'shut') return;
+    const to = x === 'go' ? k : x ? '' : b.dataset.go || 'more'; $('#moreM').close();
     if (x === 'help') setHelp('help')(); else if (to === 'more') moreMenu(); else { clearV(); go(to) } setTimeout(() => leaveSteps());
   };
-  d.showModal(); leaveSteps();
+  local.set('pl2-guide', 1); if (d.open) d.querySelector('#gdT').focus({ preventScroll: true }); else d.showModal(); leaveSteps();
 }
+const guideAt = k => innerWidth <= 860 ? $(`#tabs [${k === 'more' ? 'data-a=more' : `data-go=${k}`}]`) : null; // its icon in the bar, if it has one
+ACT.guide = d => guideShow(d.k, guideAt(d.k));
+/* the guides at the top of Help */
+const guideBox = () => `<div class="panel gbox"><h3>What each page is for</h3><p class="small mut">Tap one to see its guide. ${innerWidth <= 860 ? 'You can also hold an icon in the bottom bar, or in <b>More</b>, on any page.' : 'You can also hold a page’s name in the menu on the left.'}</p><div class="gbg">${TABS.map(([k, n, i, c]) => `<button type="button" data-a="guide" data-k="${k}" style="--c:${c}"><span class="moc">${icon(i)}</span>${n}</button>`).join('')}</div></div>`;
 /* the hold itself; it works like holding an account on Home (multisel.js) */
-const BG_AT = '#tabs button,#nav button,#moreM .tb2 button,#moreM .moi'; let BGP = null;
+const BG_AT = '#tabs button,#nav button,#moreM .tb2 button,#moreM .moi,#guideD .tb2 button'; let BGP = null;
 const bgOff = () => { if (!BGP) return; clearTimeout(BGP.t); BGP.el.classList.remove('gprs'); if (BGP.done) noTap(); BGP = null };
 document.addEventListener('pointerdown', e => {
   bgOff(); const el = e.target.closest?.(BG_AT); if (!el || !ready || !e.isPrimary || e.button) return;

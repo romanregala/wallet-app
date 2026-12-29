@@ -1,7 +1,7 @@
 /* Search across the whole app: records, accounts, planned payments, people, budgets, goals, categories, labels, templates and settings. */
 P.find = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.200 16.200L21 21';
 let SQ = ''; // what is typed; kept so the back arrow returns to the same results
-const PLACES = [['Categories', 'rename hide add category'], ['Labels', 'trip label color'], ['Your data', 'export csv download backup import restore budgetbakers file'], ['Templates', 'template shortcut'], ['Theme', 'dark light mode look color metal gold emerald sunset ocean'], ['✨ Tell', 'tell nickname shortcut keyword abbreviation claude offline'], ['Exchange rates', 'currency dollar usd aud rate foreign latest']];
+const PLACES = [['Categories', 'rename hide add category'], ['Labels', 'trip label color'], ['Your data', 'export csv download backup import restore budgetbakers file'], ['Templates', 'template shortcut'], [LOOKN, 'dark light mode look color metal gold emerald sunset ocean' + (window.Phone ? ' font text size bigger larger letters roboto nunito inter figtree' : '')], ['✨ Tell', 'tell nickname shortcut keyword abbreviation claude offline'], ['Exchange rates', 'currency dollar usd aud rate foreign latest']];
 
 function searchAll(q) {
   const words = norm(q).split(' ').filter(Boolean); if (!words.length) return null;

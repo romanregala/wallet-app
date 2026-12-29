@@ -2,7 +2,7 @@
 --red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a;--redt:light-dark(#c81e18,#ff7a73);--greent:light-dark(#007a44,#3fd08a);--bluet:light-dark(#0a4fe0,#86adff);--ambert:light-dark(#8a5f00,#ffc94a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}/* the viewer sets color-scheme inline, so the chosen look needs !important */:root[data-look=light]{color-scheme:light!important}:root[data-look=dark]{color-scheme:dark!important}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font,Figtree),system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{margin:0;line-height:1.15;font-weight:800}h1{font-size:24px}h2{font-size:19px}h3{font-size:16px;font-weight:600}p{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
@@ -358,7 +358,7 @@ body:has(#sheet:not([hidden])) #toast{bottom:auto;top:6px}#toast{pointer-events:
 
 .pil{font-size:13px;font-weight:600;color:var(--mut);background:color-mix(in srgb,var(--mut) 12%,transparent);padding:4px 10px;border-radius:99px;white-space:nowrap}
 .mcr+.mcr{margin-top:14px}.mcr b{font-size:18px}.mcb{height:14px;margin-top:6px;border-radius:4px;background:color-mix(in srgb,var(--mut) 14%,transparent)}.mcb i{display:block;height:100%;border-radius:0 4px 4px 0}
-.mcn{--t:var(--ambert);display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 14px;border-radius:16px;border:1.5px solid color-mix(in srgb,var(--t) 45%,var(--line))}.mcn.good{--t:var(--greent)}.mcn .shi{color:var(--t);background:color-mix(in srgb,var(--t) 16%,var(--bg))}.mcn b,.mcn small{display:block}.mcn small{white-space:normal;color:var(--mut);font-size:13px;margin-top:2px}
+.mcn{--t:var(--ambert);display:flex;align-items:center;gap:12px;margin-top:18px;padding:12px 14px;border-radius:16px;border:1.5px solid color-mix(in srgb,var(--t) 45%,var(--line))}.mcn.good{--t:var(--greent)}.mcn .shi{color:var(--t);background:color-mix(in srgb,var(--t) 16%,var(--bg))}.mcn b,.mcn small{display:block}.mcn b.num{white-space:normal}.mcn small{white-space:normal;color:var(--mut);font-size:13px;margin-top:2px}
 .item.bdc{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 14px;padding-block:14px}.bdc .bdt{display:grid;gap:2px;min-width:0}.bdc .bdt .row{flex-wrap:nowrap;gap:8px}.bdc .bdt b{overflow-wrap:anywhere}.bdc .bdt .num{white-space:nowrap}
 .bdb,.bdl{grid-column:1/-1}.bdb{display:flex;gap:2px;height:10px;margin-top:10px;border-radius:4px;background:color-mix(in srgb,var(--mut) 14%,transparent)}.bdb:has(.o){background:none}.bdb i{border-radius:4px 0 0 4px;background:var(--red)}.bdb .a{background:color-mix(in srgb,var(--bluet) 80%,var(--card))}.bdb .a.near{background:var(--amber)}.bdb .o{flex:1;border-radius:0 4px 4px 0}
 .bdl{position:relative;height:19px;color:var(--mut);font-size:12px}.bdl span{position:absolute;top:4px;white-space:nowrap}
@@ -396,3 +396,18 @@ button.nauto{border:0;background:none;padding:4px 2px;margin:0 0 4px;min-height:
 #recs .tx:not(.pickr)>.ic{transition:transform .15s,box-shadow .15s}#recs .tx:not(.pickr)>.ic:active{transform:scale(.9)}@media(hover:hover){#recs .tx:not(.pickr)>.ic:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent)}}
 /* cash.js: the bills to tap, colored like the real ones */
 .nts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.pbl{border-radius:10px;min-height:46px;padding:4px;font-weight:800;font-size:15px;color:color-mix(in srgb,var(--c) 72%,var(--ink));background:color-mix(in srgb,var(--c) 15%,var(--bg));border:1.5px solid color-mix(in srgb,var(--c) 36%,var(--line));transition:background .15s,color .15s}.pbl[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 3px 10px color-mix(in srgb,var(--c) 38%,transparent)}.pbl:disabled{opacity:.45}.ntl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;font-size:13.5px;color:var(--mut);margin-top:2px}.ntl b{color:var(--ink)}.ntl .lnk{flex:none;min-height:32px;padding:0 2px;font-size:13.5px}.ntl .hq{margin:0;flex:none}.pg1 .cash{margin-bottom:4px}@media(max-width:860px) and (max-height:700px){.pg1 .pbl{min-height:36px}.pg1 .ntl{min-height:26px;margin-top:0}.pg1 .ntl .hq{height:26px}.pg1 .ntl .lnk{min-height:26px}.full .pg1:has(.cash) .pam{flex-basis:56px;padding-block:2px}.full .pg1:has(.cash) .pamL{min-height:16px}.full .pg1:has(.cash) .keys{gap:5px}}
+/* narrow screens: a small phone, or a larger text size (phone/text.js) */
+@media(max-width:352px){
+ #top .b,#findB{width:40px;min-height:40px;height:40px;margin-left:4px!important}#sync2{margin-left:4px}#top h1{font-size:20px}
+ .mts{grid-template-columns:repeat(2,minmax(0,1fr))}.hnet .big,.selb .big,.net .big{font-size:28px}#main{padding-inline:12px}
+ .bdc .bdt .row{flex-wrap:wrap;gap:0 8px}.bdc .bdt b{overflow-wrap:normal}
+ .rpb{gap:4px}.rpb #rep{padding-inline:8px;gap:6px;font-size:15px}.rpb #rep>svg:first-child{display:none}
+ .seg button{font-size:13px!important;letter-spacing:-.02em;padding-inline:1px}
+ .acg>summary h2{font-size:17px}.panel{padding-inline:14px}
+ .cats .cat,#cal .cats .cat{font-size:11px;letter-spacing:-.02em;padding-inline:1px}
+ .acp{padding-inline:8px;gap:6px}.bars button{font-size:10px}.act .num{font-size:12px;letter-spacing:-.02em}
+ :is(.from,.tlsw) .acp>:is(.bdg,.chev){display:none}
+ .tpls{margin-inline:-12px;padding-inline:12px}.glr .num,.wob .num,.selb small .num,.woc .num,.small.num{white-space:normal}.ptls .acp>.bdg{width:22px;height:22px}.ptls .acp .num{font-size:12px;letter-spacing:-.03em}.tile{padding:10px}.tile .num{font-size:16px;letter-spacing:-.02em}#main :is(.sks,.fns){grid-template-columns:repeat(2,minmax(0,1fr))}.wob{gap:8px}.wob .big{font-size:19px}.wob>svg{flex:.8}.day{font-size:13px;flex-wrap:wrap;gap:0 8px}
+ .shh{gap:7px}h2{overflow-wrap:break-word}.sec .b{padding-inline:12px}
+}
+@media(max-width:400px){.rpb #rep{padding-inline:8px}}
