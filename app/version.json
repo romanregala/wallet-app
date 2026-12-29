@@ -1,10 +1,18 @@
 {
-  "code": 42,
-  "name": "1.42",
-  "news": "People: Show fewer closes the long list again, and a ? explains where the names are used. Anyone with an open debt is always under Your people, so they can’t be hidden by accident. Back no longer goes round in circles between New record and Split this bill. No more flash when you tap More while a guide is open over it, and windows no longer turn blank for a moment when they change. The currency’s name now lines up in its box. In 1.41: Pick a font: Figtree (as before), Roboto, Nunito or Inter. It’s in Settings, under Theme and text. Pick a text size on the phone: Small, Normal, Large or Extra large. Icons and buttons grow with it. Help now starts with a guide for every page. While a guide is open, hold another icon to switch to its guide, or tap × to close it. Cleared news about Wallet can be put back in the notifications too. In 1.40: Choosing people is easier: tap a face, or type to find or add a name. It’s the same for splits, trips and new records. Only your own people show first. Names from old records appear when you search for them. New People page in Debts: keep, hide, add, rename or remove someone. Past records stay as they are. Same person under two names? Change one name to the other, and Wallet joins them.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-42.apk",
-  "sha256": "191b48aa28a578a661e9278a9170f250ce0b49980523fe46f817812d82698232",
+  "code": 43,
+  "name": "1.43",
+  "news": "No more blue box when you tap or hold something. What you press sinks in a little instead. In 1.42: People: Show fewer closes the long list again, and a ? explains where the names are used. Anyone with an open debt is always under Your people, so they can’t be hidden by accident. Back no longer goes round in circles between New record and Split this bill. No more flash when you tap More while a guide is open over it, and windows no longer turn blank for a moment when they change. The currency’s name now lines up in its box. In 1.41: Pick a font: Figtree (as before), Roboto, Nunito or Inter. It’s in Settings, under Theme and text. Pick a text size on the phone: Small, Normal, Large or Extra large. Icons and buttons grow with it. Help now starts with a guide for every page. While a guide is open, hold another icon to switch to its guide, or tap × to close it. Cleared news about Wallet can be put back in the notifications too.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-43.apk",
+  "sha256": "e0ff1768357237a6d3a7c96a7866da7c199a6323ae6705bcf3b5cebb28edac22",
   "log": [
+    {
+      "code": 43,
+      "name": "1.43",
+      "date": "2026-12-29",
+      "news": [
+        "No more blue box when you tap or hold something. What you press sinks in a little instead"
+      ]
+    },
     {
       "code": 42,
       "name": "1.42",
