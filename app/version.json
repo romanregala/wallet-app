@@ -1,10 +1,18 @@
 {
-  "code": 27,
-  "name": "1.27",
-  "news": "The month box on Home compares money in and out with bars, and shows the days left and how your spending compares with last month. Budgets on Home show how far past each limit you are, if it is for the month or the year, and how the others are doing. In 1.26: Debts in the More panel shows the same amounts as the Debts page. It said “Nothing owed” when you did have debts. In 1.25: App updates has a new look: a clear status at the top, a download bar that shows how far it is, and more space. Choose what shows on Home: drag to change the order, and show or hide the Tell box. Earlier versions in App updates no longer disappears, not even offline or while a new version is waiting. It also stays open until you close it. The same list is now in the computer version, under This app.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-27.apk",
-  "sha256": "62beed8067e8e3cec0f61f42a860d2bcd4529e312bff16166deaa77dff92063d",
+  "code": 28,
+  "name": "1.28",
+  "news": "A new Edit Home button at the bottom of Home, to show, hide or move its boxes. In 1.27: The month box on Home compares money in and out with bars, and shows the days left and how your spending compares with last month. Budgets on Home show how far past each limit you are, if it is for the month or the year, and how the others are doing. In 1.26: Debts in the More panel shows the same amounts as the Debts page. It said “Nothing owed” when you did have debts.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-28.apk",
+  "sha256": "ef275b6079a50b5dd3656244a34d57cd9a3451658f3297e25ddd63db02cee08a",
   "log": [
+    {
+      "code": 28,
+      "name": "1.28",
+      "date": "2026-12-29",
+      "news": [
+        "A new Edit Home button at the bottom of Home, to show, hide or move its boxes"
+      ]
+    },
     {
       "code": 27,
       "name": "1.27",
