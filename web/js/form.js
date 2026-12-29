@@ -72,8 +72,8 @@ function drawForm(focus) {
   else {
     if (ty === 'person') h += `<div class="seg"><button type="button" data-a="dir" data-v="in" ${press(f.dir === 'in')}>They gave me money</button><button type="button" data-a="dir" data-v="out" ${press(f.dir === 'out')}>I gave or paid for them</button></div>
       <label>Who<input id="fPerson" maxlength="40" list="ppl" value="${esc(f.person || '')}" placeholder="Name"></label>${pplList()}<label id="dbtL" hidden>Which debt is it for?<select id="fDebt"></select></label>`;
-    const held = ty === 'expense' && isNew ? circle().filter(p => p.bal < -.5) : []; if (!held.some(p => p.name === f.from)) f.from = '';
-    if (held.length) h += `<div class="sec"><span class="lb">Whose money?${hq('hold')}</span><div class="chips"><button type="button" class="chip" data-a="from" data-v="" ${press(!f.from)}>Mine</button>${held.map(p => `<button type="button" class="chip" data-a="from" data-v="${esc(p.name)}" ${press(f.from === p.name)}>${esc(p.name)} <small>${money(-p.bal)} held</small></button>`).join('')}</div></div>`;
+    const held = ty === 'expense' && isNew ? circle().filter(p => p.rest < -.5) : []; if (!held.some(p => p.name === f.from)) f.from = '';
+    if (held.length) h += `<div class="sec"><span class="lb">Whose money?${hq('hold')}</span><div class="chips"><button type="button" class="chip" data-a="from" data-v="" ${press(!f.from)}>Mine</button>${held.map(p => `<button type="button" class="chip" data-a="from" data-v="${esc(p.name)}" ${press(f.from === p.name)}>${esc(p.name)} <small>${money(-p.rest)} held</small></button>`).join('')}</div></div>`;
     h += `<label>${ty === 'income' || f.dir === 'in' && ty !== 'expense' ? 'Into' : 'Paid from'}<select id="fAcct">${acctOpts(f.acct)}</select></label>`;
     if (S.cats[ty] && !f.from) { const all = topCats(ty), few = f.allCats || all.length < 9 ? all : [...new Set([...all.slice(0, 7), ...(f.cat ? [f.cat] : [])])].slice(0, 8); if (f.cat && !few.includes(f.cat)) few.push(f.cat);
       h += `<span class="lb">Category</span><div class="cats">${few.map(c => `<button type="button" class="cat" data-a="cat" data-v="${esc(c)}" ${press(f.cat === c)}>${catIc(c)}${esc(c)}</button>`).join('')}${few.length < all.length ? `<button type="button" class="cat" data-a="allcats"><span class="ic" style="--c:#5b6370">${icon('more')}</span>All</button>` : ''}</div>` }
@@ -132,14 +132,14 @@ function build(f, old) {
   const n = calc(f.amt), fx = f.cur !== 'PHP', rt = fx ? +f.rate : 1, no = m => { throw new Error(m) };
   if (!(n > 0)) return no('Enter an amount'); if (!(rt > 0)) return no('Enter the exchange rate'); if (!f.date) return no('Pick a date'); if (!acct(f.acct)) return no('Pick an account');
   const now = new Date(), t = { id: f.id || uid(), type: f.type, amt: n, cur: f.cur, php: r2(old && old.amt === n && old.cur === f.cur && !f.rateEd ? old.php : n * rt), acct: f.acct, date: f.date, note: f.note.trim(), ts: old ? (old.date === f.date ? old.ts : Date.parse(f.date + 'T12:00')) || Date.now() : f.date === today() ? Date.now() : Date.parse(f.date + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes())) };
-  const labels = f.labels.filter(Boolean); if (labels.length) t.labels = labels; if (f.src) t.src = f.src; if (f.by) t.by = f.by; if (f.g) t.g = f.g; if (f.old) t.old = 1; if (f.plan) t.plan = f.plan; if (f.rc?.length) t.rc = f.rc; if (old?.total && old.amt === n) t.total = old.total;
+  const labels = f.labels.filter(Boolean); if (labels.length) t.labels = labels; if (f.src) t.src = f.src; if (f.by) t.by = f.by; if (f.g) t.g = f.g; if (f.old) t.old = 1; if (f.plan) t.plan = f.plan; if (f.rc?.length) t.rc = f.rc; if (f.ref) t.ref = f.ref; if (old?.total && old.amt === n) t.total = old.total;
   const add = [t], leg = x => ({ id: uid(), cur: f.cur, date: t.date, ts: t.ts, g: t.g = t.g || uid(), ...(labels.length ? { labels } : {}), ...x });
   let bl; const nm = w => people().find(p => norm(p.name) === norm(w))?.name || w.trim();
   if (f.type === 'expense' && f.from && !f.id) Object.assign(t, { type: 'person', dir: 'out', person: f.from, note: t.note || f.cat || '' });
   else if (f.type === 'transfer') {
     if (!acct(f.to)) return no('Pick where the money went'); if (f.to === f.acct) return no('Pick two different accounts'); t.to = f.to;
     const c2 = acct(f.to).cur || 'PHP'; if (c2 !== f.cur) { const v = calc(f.amt2 || ''); t.amt2 = v > 0 ? v : r2(t.php / rate(c2)); t.cur2 = c2 } else if (old && old.amt2 && old.amt === n) t.amt2 = old.amt2;
-    const fee = calc(f.fee || ''); if (fee > 0) add.push(leg({ type: 'expense', amt: fee, php: r2(fee * rt), acct: f.acct, cat: S.cats.expense.includes('Fees & charges') ? 'Fees & charges' : 'Other', note: 'Transfer fee' }));
+    const fee = calc(f.fee || ''); if (fee > 0) add.push(leg({ type: 'expense', amt: fee, php: r2(fee * rt), acct: f.acct, cat: S.cats.expense.includes('Fees & charges') ? 'Fees & charges' : 'Other', note: f.feeNote || 'Transfer fee' }));
   } else if (f.type === 'person') {
     if (!f.person?.trim()) return no('Who is it for?'); t.person = nm(f.person); t.dir = f.dir; if (f.debt) { t.debt = f.debt; const b = S.debts.find(d => d.id === f.debt)?.bill; if (b) { t.bill = t.g = b; if ((t.dir === 'in') === (debts().find(d => d.id === f.debt)?.side === 'lent')) t.rb = 1 } }
     if (f.pass && f.dir === 'in' && !f.id) { if (!acct(f.passA)) return no('Pick the account you sent it from'); add.push(leg({ type: 'person', dir: 'out', person: t.person, amt: n, php: t.php, acct: f.passA, note: t.note || 'Sent on' })) }
@@ -155,6 +155,7 @@ function build(f, old) {
       if (co > 0) add.push(leg({ type: 'transfer', amt: co, php: co, acct: c.coin, to: c.bill, note: 'Paid in coins' }));
     }
   }
+  const own = f.feeNote && f.type !== 'transfer' ? calc(f.fee || '') : 0; if (own > 0) add.push(leg({ type: 'expense', amt: own, php: r2(own * rt), acct: f.acct, cat: S.cats.expense.includes('Fees & charges') ? 'Fees & charges' : 'Other', note: f.feeNote })); // of a digital receipt
   return { add, n, rt, ...bl };
 }
 /* Stores what build() made, along with what comes with it: exchange rate, people, template, planned payment. Returns its undo. */

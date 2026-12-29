@@ -51,3 +51,10 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:var(--sat);backgrou
 .fns{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin:10px 0 18px}.fns button{display:grid;gap:2px;padding:12px;border:2px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);text-align:left;font-family:var(--font),system-ui,sans-serif}.fns b{font-size:19px;line-height:1.3}.fns small,.szs small{font-size:13px;color:var(--mut)}
 .szs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}.szs button{display:grid;grid-template-rows:44px auto;justify-items:center;align-items:center;padding:8px 4px 10px;border:2px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink)}.szs small{line-height:1.2;text-align:center}:is(.fns,.szs) [aria-pressed=true]{border-color:var(--blue)}
 .scr small:has(.sok),.sct small:has(.sok){display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}.sok{border:0;background:none;padding:8px 6px;margin:-8px -6px;min-height:44px;color:inherit;font:inherit;cursor:pointer}.sok span{display:inline-flex;align-items:center;gap:5px;border:1px solid currentColor;border-radius:99px;padding:4px 11px 4px 8px}.sok svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+
+/* a digital receipt being checked */
+.slh{display:flex;flex-wrap:wrap;gap:2px 10px;margin:0 0 12px;font-size:15px}.slh span{color:var(--mut)}.slh .warnt{flex-basis:100%;color:var(--ambert,#8a5a00)}
+.slt{margin-bottom:12px}.slt button{font-size:14px;line-height:1.15}
+.slw{width:100%;min-height:44px;padding:6px 0;border:0;background:none;text-align:left;font-size:16px;font-weight:600;color:var(--ink)}
+.slp #scNm .chips{margin:0;padding-bottom:8px}.slp .scr #scNm:empty{display:none}
+@media (max-width:352px){.slp .scv{width:84px}.slp .sca input{font-size:20px}}

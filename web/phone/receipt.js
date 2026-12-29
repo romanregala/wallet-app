@@ -171,6 +171,8 @@ const Receipt = (() => {
     if (tk?.go) Object.assign(m, { total: tk.n, sure: tk.sure, cash: 0, at: tk.parts[0].i, rest: tk.parts.filter((x, i, l) => l.findIndex(y => y.n === x.n) === i).slice(0, 3) });
     return { total: m.total, totalSure: m.sure, box: box(m.at), parts: tk?.go ? both.parts : null, rest: [...(both && !tk.go ? [both] : []), ...m.rest.map(x => ({ n: x.n, box: box(x.i) }))].slice(0, 3), gave: m.cash, cash: m.cash > m.total ? m.cash : 0, change: m.cash > m.total ? num2(m.cash - m.total) : 0, date: d?.d || '', dateSure: !!d?.sure, shop: s.name, cat: s.cat, catOwn: !!s.own, shopSure: s.sure, paidBy: m.cash || tk?.go && tk.cash ? 'cash' : paidBy(rs), head: rs.slice(0, 8).map(r => plain(r.t)), found: rs.length, turn, items: tk ? tk.parts.map((x, i) => ({ n: `Ticket ${i + 1}`, a: x.n })) : items(rs, m.at) };
   }
-  return { read, rows, amounts, alike };
+  /* the rows of a screenshot, for slip.js */
+  const slip = (given, now, w, h) => { const { lines, turn } = upright(given, w, h); return turn ? null : (typeof Slip === 'undefined' ? require('./slip.js') : Slip).read(rows(lines), rs => date(rs, now)) };
+  return { read, rows, amounts, alike, slip };
 })();
 if (typeof module !== 'undefined') module.exports = Receipt;

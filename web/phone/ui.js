@@ -167,7 +167,7 @@ Phone.start(); Phone.store.opened.then(() => Object.assign(waiting, Phone.store.
 { const w = setInterval(async () => {
   if (!ready) return; clearInterval(w); if (LK.cfg.hidden && !S.hide) { S.hide = true; saveS() }
   tellSync(); if (!T.size && !Phone.store.get('setup') && !Phone.drive.on) welcome();
-  if (native) { me = await PH.Wallet.version(); news = await PH.Wallet.updateNews({}); openPage(); upCheck(false); dayCopy(); Phone.onChange();
+  if (native) { me = await PH.Wallet.version(); news = await PH.Wallet.updateNews({}); openPage(); sharedIn(); upCheck(false); dayCopy(); Phone.onChange();
     if (news.hours && !news.allowed && !Phone.store.get('askedNews') && T.size && !LK.on()) { await Phone.store.keep('askedNews', true); upNews(news.hours) } }
 }, 60) }
 

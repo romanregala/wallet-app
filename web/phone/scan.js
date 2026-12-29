@@ -1,4 +1,4 @@
-/* Scan receipts: up to five photos are read on this phone (WalletPlugin.readText, receipt.js), then each is checked by the
+/* Scan receipts: up to five photos, or screenshots of digital receipts (slip.js, slipui.js), are read on this phone (WalletPlugin.readText, receipt.js), then each is checked by the
    person before it becomes a record. Nothing is saved without a tap. Leaving forgets the photos not yet saved. */
 let SCAN = null; const SCAN_MAX = 5; // { shots: [{ big, small, w, h, read }], i, n, busy }
 const scanPic = document.createElement('input'); Object.assign(scanPic, { type: 'file', accept: 'image/*', multiple: true, hidden: true, id: 'scanPic' }); document.body.append(scanPic);
@@ -8,16 +8,18 @@ async function scanAdd(files) {
   const s = SCAN, room = SCAN_MAX - s.shots.length; if (files.length > room) toast(`Up to ${SCAN_MAX} receipts at a time`);
   for (const f of files.slice(0, room)) {
     let c; try { c = await photoCanvas(f) } catch (e) { toast('That photo could not be read. Try a JPG or PNG.'); continue }
-    if (SCAN !== s) return; s.shots.push(shotOf(c)); if ($('.scn')) scanSheet();
+    if (SCAN !== s) return; s.shots.push({ ...shotOf(c), day: dayIn(f.name) }); if ($('.scn')) scanSheet();
   }
 }
+/* screenshots carry their day in the name: Screenshot_20261228-181712_App.jpg */
+const dayIn = n => { const m = String(n || '').match(/(?<!\d)(20\d\d)[-_]?(\d\d)[-_]?(\d\d)(?=[-_ ]|$)/), d = m && `${m[1]}-${m[2]}-${m[3]}`; return d && dstr(new Date(d + 'T12:00')) === d && d <= today() && dayGap(d, today()) < 400 ? d : '' };
 /* two sizes: a sharp one to read the small print, dropped afterwards, and the one that is kept with the record */
 const shotOf = c => ({ big: c.toDataURL('image/jpeg', .9).split(',')[1], small: cutOut(c, { x: 0, y: 0, w: 1, h: 1 }), w: c.width, h: c.height });
 const jpg = b => 'data:image/jpeg;base64,' + b;
 
 function scanSheet() {
   const l = SCAN.shots, full = l.length >= SCAN_MAX;
-  openSheet('Scan receipts', `<div class="scn"><p class="small mut">Up to ${SCAN_MAX} at a time, one photo for each receipt. Keep it flat. Tap a photo’s corner button to crop or rotate it.</p>
+  openSheet('Scan receipts', `<div class="scn"><p class="small mut">Up to ${SCAN_MAX} at a time, one photo or screenshot for each receipt. Tap the corner button to crop or rotate it.</p>
     ${l.length ? `<div class="scg">${l.map((x, i) => `<div><img alt="Receipt ${i + 1}" src="${jpg(x.small)}"><button type="button" class="sce" data-a="scanCrop" data-i="${i}" aria-label="Crop or rotate receipt ${i + 1}">${icon('cropI')}<span>${sizeOf(x.small)}</span></button><button type="button" data-a="scanDrop" data-i="${i}" class="scd" aria-label="Remove receipt ${i + 1}">${icon('x') || '×'}</button></div>`).join('')}${full ? '' : `<span class="scm">${SCAN_MAX - l.length} more</span>`}</div>` : ''}
     <div class="scb"><button type="button" class="b ib" data-a="scanShot"${full ? ' disabled' : ''}>${icon('camera')}Take photo</button><button type="button" class="b ib" data-a="scanPick"${full ? ' disabled' : ''}>${icon('photo')}Choose photos</button></div>
     <p class="small mut">They’re read on this phone, also without signal. The size shown is what’s kept, already made smaller.</p>
@@ -28,11 +30,12 @@ async function scanCrop(i) {
   if (SCAN !== s) return; const o = await cropPhoto(c, 1, 1, true); if (!o || SCAN !== s) return; Object.assign(x, shotOf(o)); if (!x.read) return scanSheet();
   /* already being checked: read the new cut, and fill it in only where nothing was changed by hand */
   scanPull(); toast('Reading it again…'); let r; try { r = await readShot(x) } catch (e) { r = null } if (SCAN !== s || s.shots[s.i] !== x || !$('#scF')) return; scanPull();
-  if (r?.total && !x.mine) { x.read = r; Object.assign(x, draftOf(r)); toast('Read again') } else { x.read = { ...x.read, box: r?.box && r.total === calc(x.f.amt) ? r.box : null, parts: r?.total === calc(x.f.amt) ? r.parts : null, w: r?.w || x.w, h: r?.h || x.h }; toast('The photo was changed') } scanDraw();
+  if (r?.total && !x.mine) { x.read = r; Object.assign(x, r.slip ? slipDraft(r, x.day) : draftOf(r)); toast('Read again') } else { x.read = { ...x.read, box: r?.box && r.total === calc(x.f.amt) ? r.box : null, parts: r?.total === calc(x.f.amt) ? r.parts : null, w: r?.w || x.w, h: r?.h || x.h }; toast('The photo was changed') } scanDraw();
 }
 async function readShot(x) {
   const go = async s => Receipt.read((await PH.Wallet.readText({ data: s.big })).lines, today(), s.w, s.h), turnBy = async (s, k) => { let c = await b64Canvas(s.big); while (k-- > 0) c = turned(c); return shotOf(c) };
-  let s = x, r = await go(x); if (r.turn) s = await turnBy(x, r.turn); // the photo is kept the way it reads
+  const lines = (await PH.Wallet.readText({ data: x.big })).lines, slip = Receipt.slip(lines, today(), x.w, x.h); if (slip) return { ...Receipt.read(lines, today(), x.w, x.h), total: slip.amt, box: slip.box, parts: null, rest: [], turn: 0, slip, w: x.w, h: x.h }; // a bank or wallet app's screen
+  let s = x, r = Receipt.read(lines, today(), x.w, x.h); if (r.turn) s = await turnBy(x, r.turn); // the photo is kept the way it reads
   if (!r.total && r.found < 4) for (let k = 1; k < 4 && !r.total; k++) { const s2 = await turnBy(x, k), r2 = await go(s2); if (r2.total) { r = r2; s = r2.turn ? await turnBy(s2, r2.turn) : s2 } } // lying so that nothing could be read
   Object.assign(x, { big: s.big, small: s.small, w: s.w, h: s.h }); return { ...r, w: s.w, h: s.h };
 }
@@ -67,7 +70,7 @@ function learnShop(r, f) { // gives back a way to undo it, or nothing when there
 /* notes I use most in a category, to tap instead of typing */
 const usualNotes = cat => { const lim = dstr(new Date(Date.now() - 365 * 864e5)), n = {}; if (!cat) return []; for (const t of txs()) { if (t.date < lim) break; if (t.type !== 'expense' || t.cat !== cat || !t.note || t.note.length > 28) continue; const k = norm(t.note), x = n[k] ||= { note: t.note, n: 0 }; x.n++ } return Object.values(n).filter(x => x.n > 1).sort((a, b) => b.n - a.n).slice(0, 5).map(x => x.note) };
 function scanNames() {
-  const e = $('#scNm'); if (!e) return; const x = SCAN.shots[SCAN.i], f = x.f, mine = x.as; if (mine && f.note === mine.note) { e.innerHTML = `<p class="small mut">Printed as ${esc(mine.as)}. <button type="button" class="lnk" data-a="scanForget">Use that instead</button></p>`; return }
+  if (SCAN.shots[SCAN.i].read.slip) return slipNames(); const e = $('#scNm'); if (!e) return; const x = SCAN.shots[SCAN.i], f = x.f, mine = x.as; if (mine && f.note === mine.note) { e.innerHTML = `<p class="small mut">Printed as ${esc(mine.as)}. <button type="button" class="lnk" data-a="scanForget">Use that instead</button></p>`; return }
   const l = x.read.shop && f.note === x.read.shop && !x.old ? usualNotes(f.cat) : []; e.innerHTML = l.length ? `<span class="small mut">Do you call it something else? Wallet remembers it</span><div class="chips scrollx">${l.map(n => `<button type="button" class="chip" data-a="scanName" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '';
 }
 function draftOf(r) {
@@ -85,13 +88,13 @@ const okBtn = (k, a) => a === 'Not sure. Please check' ? `<button type="button" 
 const paidWith = (f, n) => { const on = f.gave > n; f.pay = on ? 'b' + f.gave : ''; f.chg = on ? String(coinPart(r2(f.gave - n)) || '') : ''; f.coins = '' };
 function scanNext() {
   const s = SCAN, x = s.shots[s.i]; if (!x) { const n = s.n; SCAN = null; closeSheet(); if (!n) toast('No receipts saved'); else if (n > 1) toast(nOf(n, 'record') + ' saved', s.undo); return }
-  Object.assign(x, draftOf(x.read)); x.keep = true; scanDraw();
+  Object.assign(x, x.read.slip ? slipDraft(x.read, x.day) : draftOf(x.read)); x.keep = true; scanDraw();
 }
 const markOf = (r, b = r.box) => b ? { l: b[0] / r.w * 100, t: b[1] / r.h * 100, w: (b[2] - b[0]) / r.w * 100, h: (b[3] - b[1]) / r.h * 100 } : null;
 const markHtml = r => (r.parts?.map(p => p.box) || [r.box]).map(b => markOf(r, b)).map(m => m ? `<i style="left:${m.l - 1}%;top:${m.t - .5}%;width:${m.w + 2}%;height:${m.h + 1}%"></i>` : '').join('');
 const samePay = f => { const n = calc(f.amt); return n > 0 && txs().find(t => t.type === 'expense' && t.date === f.date && t.acct === f.acct && Math.abs((t.total || t.amt) - n) < .005) };
 function scanDraw() {
-  const s = SCAN, x = s.shots[s.i], { f, ask, read: r } = x, last = s.i === s.shots.length - 1, many = s.shots.length > 1; F = f; f.scan = () => { scanPull(); scanTell() };
+  if (SCAN.shots[SCAN.i].read.slip) return slipDraw(); const s = SCAN, x = s.shots[s.i], { f, ask, read: r } = x, last = s.i === s.shots.length - 1, many = s.shots.length > 1; F = f; f.scan = () => { scanPull(); scanTell() };
   const row = (k, label, ctl) => `<div class="scr${ask[k] ? ' q' : ''}" data-r="${k}"><span class="k">${label}</span><div>${ctl}${ask[k] ? `<small>${ask[k]}${okBtn(k, ask[k])}</small>` : ''}</div></div>`;
   openSheet(many ? `Receipt ${s.i + 1} of ${s.shots.length}` : 'Check your receipt', `<form class="scn" id="scF" autocomplete="off">${many ? `<div class="scp" aria-hidden="true">${s.shots.map((_, i) => `<i${i <= s.i ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
     ${r.failed || !r.found ? '<p class="note">Wallet couldn’t read this photo. You can still fill it in here.</p>' : ''}
@@ -115,24 +118,26 @@ function scanCentre() { // the small photo shows the part with the total
   if (img.complete) put(); else img.onload = put;
 }
 function scanPull() {
-  if (!$('#scF')) return; const x = SCAN.shots[SCAN.i], f = x.f, v = id => $('#' + id).value; Object.assign(f, { amt: v('scAmt').trim(), note: v('scNote'), cat: v('scCat'), date: v('scDate') }); x.keep = $('#scKeep').checked; if ($('#fChg')) Object.assign(f, { chg: v('fChg'), coins: v('fCoin') });
+  if (!$('#scF')) return; const x = SCAN.shots[SCAN.i], f = x.f, v = id => $('#' + id).value; Object.assign(f, { amt: v('scAmt').trim(), note: v('scNote'), date: v('scDate') }); if ($('#scCat')) f.cat = v('scCat'); if ($('#scTo')) f.to = v('scTo'); if ($('#scFee')) f.fee = v('scFee').trim(); if ($('#scPl') && !$('#scPlL').hidden) x.plan = $('#scPl').checked; x.keep = $('#scKeep').checked; if ($('#fChg')) Object.assign(f, { chg: v('fChg'), coins: v('fCoin') });
   if (f.acct !== v('scAcct')) { f.acct = v('scAcct'); const c = acct(f.acct)?.cur || 'PHP'; if (c !== f.cur) { f.cur = c; f.rate = c === 'PHP' ? '' : rate(c); $('.sca b').textContent = SYM[c] || c } }
 }
 /* how it was paid follows the total and the account, and so does the hint about a record that looks the same */
 function scanTell() {
+  if (SCAN.shots[SCAN.i].read.slip) return slipTell();
   const f = SCAN.shots[SCAN.i].f, e = $('#scPay'), c = cashOf(), bill = acct(c.bill);
   if (paysCash(f)) { if (!$('#cashC')) e.innerHTML = `${cashRow(f)}<p class="small mut" id="scSay"></p>`; cashSync(f); $('#scSay').textContent = cashSay(f) }
   else e.innerHTML = bill && f.cur === (bill.cur || 'PHP') ? `<div class="cash"><span class="lb">How did you pay?</span><div class="chips"><button type="button" class="chip" data-a="scanCash">With cash, from ${esc(bill.name)}</button></div></div>` : '';
   const t = samePay(f), w = $('#scSame'); w.hidden = !t; if (t) w.textContent = `You already have ${money(t.total || t.amt, t.cur)} on this day from this account${t.note ? `: ${t.note}` : ''}. Skip this one if it’s the same.`;
 }
 const seenRow = k => { const x = SCAN.shots[SCAN.i], e = $(`#scF [data-r=${k}]`); if (!x.ask[k] || !e) return; x.ask[k] = ''; e.classList.remove('q'); const s = e.querySelector('small'); if (k === 'amt') s.textContent = 'Tap the photo to compare'; else s?.remove() };
-$('#sheet').addEventListener('input', e => { if (!e.target.closest('#scF')) return; const k = { scAmt: 'amt', scNote: 'note', scCat: 'cat', scDate: 'date', scAcct: 'acct' }[e.target.id]; scanPull(); if (k === 'acct' && !SCAN.shots[SCAN.i].f.pay) paidWith(SCAN.shots[SCAN.i].f, calc(SCAN.shots[SCAN.i].f.amt) || 0); if (k) { SCAN.shots[SCAN.i].mine = true; seenRow(k) } if (k === 'note') catFits(); scanTell(); scanNames() });
+$('#sheet').addEventListener('input', e => { if (!e.target.closest('#scF')) return; const k = { scAmt: 'amt', scNote: 'note', scCat: 'cat', scDate: 'date', scAcct: 'acct', scTo: 'to' }[e.target.id], slip = SCAN.shots[SCAN.i].read.slip; scanPull(); if (k === 'acct' && !slip && !SCAN.shots[SCAN.i].f.pay) paidWith(SCAN.shots[SCAN.i].f, calc(SCAN.shots[SCAN.i].f.amt) || 0); if (k) { SCAN.shots[SCAN.i].mine = true; seenRow(k) } if (k === 'note') catFits(); scanTell(); scanNames() });
 /* choosing the same category or date again also says it's right, and so does a note that always had this category */
 const catFits = () => { const f = SCAN.shots[SCAN.i].f, n = norm(f.note), l = n ? txs().filter(t => t.type === 'expense' && norm(t.note || '') === n) : []; if (l.length && l.filter(t => t.cat === f.cat).length > l.length / 2) seenRow('cat') };
-$('#sheet').addEventListener('same', e => { if (e.target.closest('#scF')) seenRow({ scCat: 'cat', scAcct: 'acct' }[e.target.id]) });
+$('#sheet').addEventListener('same', e => { if (e.target.closest('#scF')) seenRow({ scCat: 'cat', scAcct: 'acct', scTo: 'to' }[e.target.id]) });
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'scDate') seenRow('date') });
 $('#sheet').addEventListener('submit', e => { if (e.target.id !== 'scF') return; e.preventDefault(); e.stopImmediatePropagation(); scanSave() }, true);
 function scanSave() {
+  if (SCAN.shots[SCAN.i].read.slip) return slipSave();
   scanPull(); const s = SCAN, x = s.shots[s.i], f = x.f; let b;
   if (!(calc(f.amt) > 0)) { toast('Enter the total'); return $('#scAmt').focus() } if (!f.cat) { toast('Choose a category'); return openPick($('#scCat')) }
   const { scan, gave, src, ...rec } = f; if (!paysCash(rec)) rec.pay = rec.chg = rec.coins = '';
@@ -140,9 +145,9 @@ function scanSave() {
   scanDone(b.add[0], commit(rec, null, b), b, f);
 }
 function scanDone(t, back, b, f) { // saved, here or as a split bill: the photo, the shop's name, and the next one
-  const s = SCAN, x = s.shots[s.i], taught = learnShop(x.read, f), undo = back && (() => { back(); taught?.undo() }), before = s.undo; s.n++; s.undo = () => { undo(); delete waiting[t.id]; keepWaiting(); before?.() };
+  const s = SCAN, x = s.shots[s.i], sl = x.read.slip, taught = sl ? slipLearn(sl, f) : learnShop(x.read, f), undo = back && (() => { back(); taught?.undo() }), before = s.undo; s.n++; s.undo = () => { undo(); delete waiting[t.id]; keepWaiting(); before?.() };
   if (x.keep) { waiting[t.id] = [{ name: rcName(t), b64: x.small }]; keepWaiting(); setTimeout(() => sendReceipts(t.id), 1500) }
-  toast(taught?.said ? `Saved. Next time, ${x.read.shop} is “${f.note.trim()}”` : b.bill ? 'Bill split and saved' : `${t.cat} ${money(b.n, f.cur)} saved`, s.undo && (() => { undo(); delete waiting[t.id]; keepWaiting() })); x.small = x.big = ''; s.i++; scanNext();
+  toast(taught?.said ? `Saved. Next time, ${sl ? sl.payee : x.read.shop} is “${f.note.trim()}”` : b.bill ? 'Bill split and saved' : `${t.cat || t.person || 'Transfer'} ${money(b.n, f.cur)} saved${sl && b.add.length > 1 ? ', and the fee' : ''}`, s.undo && (() => { undo(); delete waiting[t.id]; keepWaiting() })); x.small = x.big = ''; s.i++; scanNext();
 }
 /* the photo at full width; a tap on it makes it twice as wide */
 function scanBig() {
