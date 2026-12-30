@@ -65,7 +65,7 @@ const VIEW = {
     const t = worth(), [whole, cents] = money(t.net).split('.'), part = { ...this.parts }, a = selMany() || selAcct(), shown = homeOrder().filter(k => !S.home?.off?.includes(k));
     return `${tripBanner()}
     ${a ? a.ids ? manyBox(a) : selBox(a) : `<button class="panel net nb hnet" data-a="worth"><span class="row"><span class="mut">Total balance</span><span class="tag netg${worth().net < 0 ? ' neg' : ''}">Net</span><span class="sp"></span><span class="chev">${icon('chev')}</span></span><span class="big num">${whole}${cents ? `<small>.${cents}</small>` : ''}</span><span class="gross">Gross <b class="num">${money(t.gross)}</b></span><span class="three"><span>Liquid<b class="num">${money(t.day)}</b></span>${t.save ? `<span>Savings<b class="num">${money(t.save)}</b></span>` : ''}<span>Cards<b class="num${t.card < -.5 ? ' out' : ''}">${money(t.card)}</b></span></span></button>`}
-    ${a ? '' : planBox() + safeBox() + earnBox()}${homeParts(shown, a, part)}
+    ${a ? '' : (window.Phone?.alertBox?.() || '') + planBox() + safeBox() + earnBox()}${homeParts(shown, a, part)}
     <button class="ehb" data-a="homeEdit">${icon('tune')}Edit Home</button>`;
   },
   parts: {

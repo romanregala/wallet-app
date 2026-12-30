@@ -175,7 +175,7 @@ function pageOpen() {
   clearTimeout(pageT); if (!ready || LK.on() || document.documentElement.dataset.locked !== undefined || document.hidden) { pageT = setTimeout(pageOpen, 200); return } const page = pageGo; pageGo = '';
   if (page === 'app') { toApp(); return upCheck(false) } if (page === 'home' || !page) return; if (!$('#sheet').hidden && ($('#rec') || $('#spF') || $('#scF') || SCAN?.busy || SCAN?.shots.length || !Phone.store.get('setup') && !T.size && !Phone.drive.on)) return page === 'planned' ? 0 : toast('Finish or close what’s open first');
   if ($('#cal').open) $('#cal').close(); if (!$('#sheet').hidden) closeSheet();
-  if (page === 'planned') go('planned'); else if (page.startsWith('plan:')) { go('planned'); if (byId('plans', page.slice(5))) planSheet(page.slice(5)) } else if (page === 'scan') ACT.scan(); else if (page === 'tell') openTell(); else if (page === 'expense' || page === 'transfer') openForm({ type: page }, true);
+  if (page === 'planned') go('planned'); else if (page.startsWith('plan:')) { go('planned'); if (byId('plans', page.slice(5))) planSheet(page.slice(5)) } else if (page.startsWith('alert:')) Phone.alertOpen(page.slice(6)); else if (page === 'scan') ACT.scan(); else if (page === 'tell') openTell(); else if (page === 'expense' || page === 'transfer') openForm({ type: page }, true);
 }
 PH.Wallet?.addListener('openPage', () => { if (ready) openPage() });
 PH.Wallet?.addListener('updateProgress', p => { if (!upLoad || upLoad.done) return; upLoad.pct = p.percent; const b = $('.upb'); if (!b) return; b.setAttribute('aria-valuenow', p.percent); b.firstChild.style.width = p.percent + '%'; $('#upS').textContent = p.percent < 100 ? `${p.percent}% done. Keep Wallet open.` : 'Checking the download…' });
@@ -186,7 +186,7 @@ SETS.push([native ? 'This phone' : 'This computer', [
   ['drive', 'Google Drive', 'cloud', '#1d6fb8', () => Phone.state()[1], drivePart],
   ...(native ? [['remind', 'Reminders', 'bell', '#b26a00', () => RM().on ? 'On, at ' + RM().at : 'Off', remindPart], ['home', 'Home screen', 'home', '#6a3fc0', () => 'Widget and icon shortcuts', widPart], ['app', 'App updates', 'phoneI', '#4a5568', () => next ? `Version ${next.name} is ready` : 'Version ' + me.name, appPart]] : []),
 ]]);
-document.addEventListener('change', e => { const k = e.target.dataset?.ph; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (k === 'icon') iconSet(v); else if (k === 'rOn') remSet('on', v); else if (k === 'rBefore') remSet('before', v); else if (k === 'rAt') v && remSet('at', v); else if (k === 'rAmt') remSet('amt', v); else if (k === 'wAmt') widSet(v); else if (k === 'upNews') upNews(+v); else if (k === 'often') Phone.setEvery(+v); else lockSet(k, k === 'after' ? +v : v) });
+document.addEventListener('change', e => { const k = e.target.dataset?.ph; if (!k || /^al(On|App|Acct)/.test(k)) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (k === 'icon') iconSet(v); else if (k === 'rOn') remSet('on', v); else if (k === 'rBefore') remSet('before', v); else if (k === 'rAt') v && remSet('at', v); else if (k === 'rAmt') remSet('amt', v); else if (k === 'wAmt') widSet(v); else if (k === 'upNews') upNews(+v); else if (k === 'often') Phone.setEvery(+v); else lockSet(k, k === 'after' ? +v : v) });
 
 /* ---- the back button ---- */
 let leaveAt = 0;

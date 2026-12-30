@@ -90,7 +90,7 @@ function drawForm(focus) {
   h += `<div class="sec"><span class="lb">Label</span><div class="chips">${f.labels.map(l => `<button type="button" class="chip lab got" ${labCss(l)} data-a="lab" data-v="${esc(l)}" aria-label="Remove label ${esc(l)}" title="Remove">${esc(l)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`).join('')}${addBtn('Add label', 'data-a="pickLabels"')}</div></div>
   <p class="note" id="fSay" hidden></p>${isNew ? tplSave(f) : ''}
   <div class="foot"><button class="b p" type="submit">Save</button>${isNew ? '<button type="button" class="b" data-a="saveMore">Save and add another</button>' : '<button type="button" class="b" data-a="again">Copy</button><button type="button" class="b d" data-a="delRec">Delete</button>'}</div></form>`;
-  openSheet(isNew ? (f.src === 'tell' ? 'Check and save' : 'New record') : 'Edit record', h); padForm();
+  openSheet(isNew ? (f.src === 'tell' || f.src === 'alert' ? 'Check and save' : 'New record') : 'Edit record', h); padForm();
   $('#box').scrollTop = focus ? 0 : y; formSync(); if (focus && !f.amt && matchMedia('(min-width:861px)').matches) $('#fAmt').focus();
 }
 /* The popup list of labels. A tap puts one on the record or takes it off; the record behind is redrawn when it closes. */
@@ -175,5 +175,6 @@ function saveForm(more) {
   const { add, n } = b, t = add[0], undo = commit(f, old, b), keep = { type: f.type, acct: f.acct, date: f.date, labels: f.labels, cat: f.cat }; closeSheet();
   if (f.newRc?.length) { waiting[t.id] = [...(waiting[t.id] || []), ...f.newRc.map(b64 => ({ name: rcName(t), b64 }))]; keepWaiting(); setTimeout(() => sendReceipts(t.id), 1500) }
   toast(old ? 'Saved' : `${t.cat || t.person || 'Transfer'} ${money(n, f.cur)} saved`, undo);
+  if (f.al) window.Phone?.alertSaved?.(f.al, f);
   if (f.chk) chkSheet(); else if (more) openForm(keep, true); return true;
 }
