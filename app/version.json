@@ -1,10 +1,22 @@
 {
-  "code": 49,
-  "name": "1.49",
-  "news": "New: Share Wallet, in Settings. Send someone the app's link, or a small file with the shops, bills and shortcuts your Wallet learned. You pick what goes in the file. Your records, amounts, accounts and people are never in it. To add a file someone sent you, open Share Wallet and tap Add what someone sent you. In 1.48: New: Recently deleted, in Settings. A record you delete stays there for 30 days, so you can bring it back. It works for single records, many at once, and whole bills, on your phone and Mac. In 1.47: New: Planner, under More. It divides your salary into bills, daily spending, savings and free money until the next payday, and you can change each part. When a salary comes in, Home offers its plan. Months ahead: bigger payments to prepare for, and how much to set aside from each salary. Worth doing next: up to three things that help most right now.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-49.apk",
-  "sha256": "4c66c63e1d0b09fa5a673f7647c374df6ddb9a6fdccdd9b2a81ad8e302033305",
+  "code": 50,
+  "name": "1.50",
+  "news": "Accounts, Records and Debts have fewer buttons at the top, so you see your lists sooner. In Accounts, tap the three dots to add an account, reorder them, or switch between list and tiles. In Records, the check beside the search box selects records, and the three dots export them. In Debts, three equal buttons: Split a bill, Lend or borrow, and Hold money. Everyone has the same colored face as in split bills. In Reports, totals no longer show twice. In 1.49: New: Share Wallet, in Settings. Send someone the app's link, or a small file with the shops, bills and shortcuts your Wallet learned. You pick what goes in the file. Your records, amounts, accounts and people are never in it. To add a file someone sent you, open Share Wallet and tap Add what someone sent you. In 1.48: New: Recently deleted, in Settings. A record you delete stays there for 30 days, so you can bring it back. It works for single records, many at once, and whole bills, on your phone and Mac.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-50.apk",
+  "sha256": "3251b74ff4abe790d4900e180762a5168df59c46a8da08e50cec0ade5bbcabfa",
   "log": [
+    {
+      "code": 50,
+      "name": "1.50",
+      "date": "2026-12-30",
+      "news": [
+        "Accounts, Records and Debts have fewer buttons at the top, so you see your lists sooner",
+        "In Accounts, tap the three dots to add an account, reorder them, or switch between list and tiles",
+        "In Records, the check beside the search box selects records, and the three dots export them",
+        "In Debts, three equal buttons: Split a bill, Lend or borrow, and Hold money. Everyone has the same colored face as in split bills",
+        "In Reports, totals no longer show twice"
+      ]
+    },
     {
       "code": 49,
       "name": "1.49",

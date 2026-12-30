@@ -9,7 +9,7 @@ const bulkName = t => t.note || t.cat || t.person || (t.type === 'transfer' ? 'T
 
 /* ---- the page ---- */
 const recsWas = VIEW.recs, recordsWas = VIEW.records;
-VIEW.records = function () { return recordsWas.call(this).replace(/(<input id="vq"[^>]*>)/, (_, x) => `${x}<button type="button" class="b" data-a="${RS ? 'bulkEnd' : 'bulkStart'}">${RS ? 'Done' : 'Select'}</button>`).replace('<section id="perP"', x => (RS ? '<div id="bulkF" class="chips scrollx"></div>' : '') + x) };
+VIEW.records = function () { return recordsWas.call(this).replace(/(<input id="vq"[^>]*>)/, (_, x) => `${x}${RS ? '<button type="button" class="b" data-a="bulkEnd">Done</button>' : `<button type="button" class="b dotb" data-a="bulkStart" aria-label="Select records">${icon('check')}</button>`}`).replace('<section id="perP"', x => (RS ? '<div id="bulkF" class="chips scrollx"></div>' : '') + x) };
 /* On a phone the date panel makes room for the bar, so its choices are two buttons above the list instead */
 const bulkFilt = () => `<button type="button" class="chip" data-a="perPick" aria-haspopup="dialog" ${press(!!V.per)}>${icon('cal')}${esc(perName(V.per))}<span class="chev">${icon('chev')}</span></button><button type="button" class="chip" data-a="bulkMore" aria-expanded="${V.fl}" ${press(perMore() > 0)}>${icon('tune')}${perMore() ? `${perMore()} more filter${perMore() > 1 ? 's' : ''}` : 'More filters'}<span class="chev">${icon('chev')}</span></button>`;
 VIEW.recs = function () {

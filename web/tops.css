@@ -1,0 +1,12 @@
+/* The tops of Accounts, Records and Debts */
+.dotb{flex:none;width:46px;min-width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;display:grid;place-items:center}.dotb svg{width:22px;height:22px}
+.panel.net{position:relative}.panel.net>.dotb{position:absolute;right:14px;top:14px}.panel.net:has(>.dotb)>.nb .row{padding-right:56px}
+.chp{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.chp button{flex:1 1 130px;min-width:0;display:flex;align-items:center;gap:9px;padding:9px 11px;min-height:52px;border-radius:14px;border:1.5px solid var(--line);background:none;color:var(--ink);font-size:13.5px;font-weight:600;line-height:1.25;text-align:left}
+.chp small{display:block;color:var(--mut);font-weight:500;font-size:13px}.chp svg{width:20px;height:20px;flex:none;color:var(--c)}.chp .due{border-color:var(--amber,#b26a00)}
+.rsum{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;padding:4px 2px 6px;font-size:14.5px}.rsum .in{color:var(--greent)}.rsum .out{color:var(--redt)}.rsum .b{margin-left:auto}
+.tp3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}.tp3 button{display:grid;justify-items:center;align-content:center;gap:6px;min-height:74px;padding:10px 4px;border:0;border-radius:16px;font-size:13.5px;font-weight:600;line-height:1.2;color:var(--ink);background:color-mix(in srgb,var(--c) 12%,var(--bg))}.tp3 svg{width:23px;height:23px;color:var(--c)}
+.tpn{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);flex-wrap:nowrap}.tpn .small{flex:1}
+.panel .tp3 svg,.panel .chp svg{color:light-dark(var(--c),color-mix(in srgb,var(--c) 45%,#fff))}
+/* Reports: the arrow stays on the line. The Mac menu: every icon takes the same room */
+.more1>summary{flex-wrap:nowrap}.more1>summary h2{flex:none}.more1>summary .small{flex:1;min-width:0}.more1>summary .sp{display:none}
+#nav svg.i:not(.duo){margin:0 1.5px}

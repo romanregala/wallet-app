@@ -51,7 +51,7 @@ function chkSheet() {
    <button type="button" class="b p wide" data-a="chkEnd">${n === l.length ? 'Finish, everything matches' : 'Finish for now'}</button>
    <p class="small mut tun">Only what you record changes. Nothing is read from your banks.</p>`, 'check', chkSheet);
 }
-const chkLine = () => `<button type="button" class="line cki" data-a="check"><span class="ic" style="--c:#007a44">${icon('check')}</span><span><span class="t">Check balances</span><span class="small mut">${!S.chk?.at ? 'Not checked yet' : chkAge() ? `Last checked ${chkAge()} day${chkAge() > 1 ? 's' : ''} ago` : 'Checked today'}</span></span><span class="b s">Check</span></button>`;
+const chkLine = () => `<button type="button" data-a="check" style="--c:#007a44">${icon('check')}<span>Check balances<small>${!S.chk?.at ? 'Not checked yet' : chkAge() ? `Last checked ${chkAge()} day${chkAge() > 1 ? 's' : ''} ago` : 'Checked today'}</small></span></button>`;
 const chkAt = d => { chkState(); return acct(d.id) };
 Object.assign(ACT, {
   check: () => { chkState().open = ''; chkSheet() },
