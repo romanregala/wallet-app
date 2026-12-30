@@ -335,12 +335,15 @@ function readPaid(raw, date) {
   c.why = c.why.filter(x => !/is (your usual|used most)/.test(x)); c.paid = paid; c.why.push('you handed over cash'); return check(c);
 }
 const tellChg = c => c.paid && c.type === 'expense' && c.acct === cashOf().bill && c.paid > calc(c.amt) ? r2(c.paid - calc(c.amt)) : 0; // what came back
+const tellPlus = c => !tellChg(c) ? 0 : c.plus !== undefined ? calc(c.plus || '') || 0 : coinsGiven(c.paid); // coins given together with the bill
 /* Before anything else is read: amounts that belong together are added ("120 + 120", "120 x 2", "2 tickets 120 each"), and what is
    said about the change is taken out ("change 260, 250 bills and one 10 peso coin"). Gives the shorter text and what was understood. */
 const tellSums = text => {
   const N = '₱?\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|₱?\\d+(?:\\.\\d+)?', P = '(?:\\s*(?:pesos?|php)\\b)?', re = (s, f = 'i') => new RegExp(s.replace(/§/g, `(${N})`).replace(/¤/g, P), f), num = s => +String(s).replace(/[₱,]/g, ''), WD = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, isang: 1, dalawang: 2 }, cnt = s => WD[(s || 'one').toLowerCase()] || +s || 1;
   const o = { say: [], sums: [] }, join = (l, how) => { const v = r2(l.reduce((s, x) => s + x, 0)); o.say.push(how || l.map(x => money(x)).join(' + ')); o.sums.push({ v, l }); return String(v) };
   const MANY = '(\\d{1,2}|two|three|four|five|six|dalawang)', WHO = '(?:tickets?|pax|persons?|people|passengers?|tao|heads?|pcs|pieces?|orders?)';
+  /* "paid 1000 and 6 pesos coin", "paid 1000 + 6": handed over together */
+  text = text.replace(re('((?:paid|pay|gave|handed(?:\\s+over)?|used|using|bayad|binayad|with)(?:\\s+(?:with|using|a|an|my|the|ng|sa))*\\s+)§¤(?:\\s+(?:cash|bills?|note|paper))*\\s*(\\+|plus\\b|and\\b|&|with\\b)\\s*(?:(?:a|an|some)\\s+)?§¤(\\s*(?:in\\s+)?(?:coins?|barya))?(?![\\d.,]*\\d)'), (s, p, a, j, b, coin) => (coin || j === '+' || j === 'plus') && num(b) < 50 && [20, 50, 100, 200, 500].concat(1000).some(x => num(a) % x === 0) ? p + r2(num(a) + num(b)) : s);
   /* the change, at the end and after another amount */
   const m = text.match(re('^(.*?\\d.*?)[\\s,.]+(?:(?:and|with|then|i|got|get|received|have|had|a|my|the|may|is)\\s+)*(?:change|sukli)\\s*(?:(?:of|is|was|back|na|:)\\s*)?§¤(.*)$'));
   if (m) {

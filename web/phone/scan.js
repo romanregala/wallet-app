@@ -92,7 +92,7 @@ function draftOf(r) {
 /* a guess that is right needs one tap on its small check */
 const okBtn = (k, a) => a === 'Not sure. Please check' ? `<button type="button" class="sok" data-a="scanOk" data-v="${k}" aria-label="This is right"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Correct</span></button>` : '';
 /* the bill handed over, and its change */
-const paidWith = (f, n) => { const on = f.gave > n; f.pay = on ? 'b' + f.gave : ''; f.chg = on ? String(coinPart(r2(f.gave - n)) || '') : ''; f.coins = '' };
+const paidWith = (f, n) => { const on = f.gave > n, pl = on ? coinsGiven(f.gave) : 0; f.pay = on ? 'b' + r2(f.gave - pl) : ''; f.plus = pl ? String(pl) : ''; f.chg = on ? String(coinPart(r2(f.gave - n)) || '') : ''; f.coins = '' };
 function scanNext() {
   const s = SCAN, x = s.shots[s.i]; if (!x) { const n = s.n; SCAN = null; closeSheet(); if (!n) toast('No receipts saved'); else if (n > 1) toast(nOf(n, 'record') + ' saved', s.undo); return }
   Object.assign(x, x.read.slip ? slipDraft(x.read, x.day) : draftOf(x.read)); x.keep = true; scanDraw();
@@ -147,7 +147,7 @@ function scanSave() {
   if (SCAN.shots[SCAN.i].read.slip) return slipSave();
   scanPull(); const s = SCAN, x = s.shots[s.i], f = x.f; let b;
   if (!(calc(f.amt) > 0)) { toast('Enter the total'); return $('#scAmt').focus() } if (!f.cat) { toast('Choose a category'); return openPick($('#scCat')) }
-  const { scan, gave, src, ...rec } = f; if (!paysCash(rec)) rec.pay = rec.chg = rec.coins = '';
+  const { scan, gave, src, ...rec } = f; if (!paysCash(rec)) rec.pay = rec.chg = rec.coins = rec.plus = '';
   try { b = build(rec, null) } catch (e) { return toast(e.message) }
   scanDone(b.add[0], commit(rec, null, b), b, f);
 }

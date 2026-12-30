@@ -5,7 +5,7 @@ const DRIVE = 'Google Drive', FOLDER = 'Wallet receipts';
 const waiting = {}; // record id -> [{name, b64}]
 const waitKey = 'pl2-receipts';
 try { Object.assign(waiting, JSON.parse(localStorage.getItem(waitKey)) || {}) } catch (e) { }
-const keepWaiting = () => { if (window.Phone) return Phone.store.keep('waiting', waiting); try { localStorage.setItem(waitKey, JSON.stringify(waiting)) } catch (e) { } };
+const keepWaiting = () => { if (PRACT) return; if (window.Phone) return Phone.store.keep('waiting', waiting); try { localStorage.setItem(waitKey, JSON.stringify(waiting)) } catch (e) { } };
 
 /* the answer may be an object, a JSON string, or wrapped: look for the field wherever it is */
 function dig(o, want, d = 0) {
@@ -35,14 +35,14 @@ function folder() {
 const upBusy = new Set();
 const sendWaiting = async () => { for (const id of Object.keys(waiting)) if (T.has(id)) await sendReceipts(id) }; // back online
 async function sendReceipts(tid) {
-  const list = waiting[tid]; if (!list || !list.length || upBusy.has(tid)) return; let n = 0; upBusy.add(tid);
+  if (PRACT) return; const list = waiting[tid]; if (!list || !list.length || upBusy.has(tid)) return; let n = 0; upBusy.add(tid);
   toast(list.length > 1 ? 'Saving receipts to Google Drive…' : 'Saving receipt to Google Drive…');
   try {
     const dir = await folder();
     while (list.length) {
       const p = list[0], r = await drive('create_file', { title: p.name, base64Content: p.b64, contentMimeType: 'image/jpeg', parentId: dir, disableConversionToGoogleType: true }), id = dig(r, ['id']);
       if (!id) throw { message: 'no file came back' };
-      const t = T.get(tid); if (t) await putTx({ ...t, rc: [...(t.rc || []), { id, url: dig(r, ['viewUrl', 'webViewLink']) || 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view', name: p.name }] });
+      await practOver(); const t = T.get(tid); if (t) await putTx({ ...t, rc: [...(t.rc || []), { id, url: dig(r, ['viewUrl', 'webViewLink']) || 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view', name: p.name }] });
       list.shift(); n++; keepWaiting();
     }
     delete waiting[tid]; keepWaiting(); toast(n > 1 ? n + ' receipts saved to Google Drive' : 'Receipt saved to Google Drive');

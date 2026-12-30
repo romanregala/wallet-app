@@ -8,6 +8,11 @@ const inBills = n => { const t = Math.floor(n / 10) * 10; return t === 10 ? 0 : 
 const handOver = n => [...new Set([20, 50, 100, 200, 500, 1000, ...[100, 500, 1000].map(x => Math.ceil(n / x) * x)])].filter(x => x > n).sort((a, b) => a - b).slice(0, 4);
 /* Change under 50 is taken as coins; from there on, the fifties in it are taken as bills */
 const coinPart = c => r2(c % 50);
+/* A bill and some coins handed over together (1,000 + 6 for 436, so the change is a round 570): the coins in a typed sum */
+const coinsGiven = v => { const x = r2(v % 50); return v < 50 ? 0 : r2(x - (x >= 40 ? 40 : x >= 20 ? 20 : 0)) };
+/* Coins that would make the change rounder */
+const roundUp = (n, bill) => [...new Set([5, 10, 50].map(x => r2(n % x)))].filter(x => x > 0 && x < 50 && bill > n).sort((a, b) => a - b);
+const billOf = f => f.pay?.[0] === 'b' ? +f.pay.slice(1) : 0, plusOf = f => billOf(f) ? calc(f.plus || '') || 0 : 0;
 const inCoins = f => f.pay === 'coins' || f.pay === 'mix';
 /* The coins someone paid with, tapped one by one; bills cover the rest */
 const COINS = [20, 10, 5, 1, .25, .05], coinName = c => c < 1 ? Math.round(c * 100) + '¢' : '₱' + c;
@@ -33,23 +38,27 @@ function coinPick() {
 /* A bigger bill was handed over: which one, and how the change came back. `coins` in a choice is what goes to the coins wallet. */
 const chgWays = c => [...new Set([coinPart(c), r2(c - inBills(c)), c <= 100 ? c : -1])].filter(x => x >= 0).sort((a, b) => a - b);
 function chgPick() {
-  pull(); const f = F, n = calc(f.amt); if (!(n > 0)) return; const d = $('#cal'), l = handOver(n); let paid = f.pay[0] === 'b' ? +f.pay.slice(1) : l.find(x => [100, 500, 1000].includes(x)) || l[0], co = f.pay[0] === 'b' ? calc(f.chg || '') || 0 : coinPart(paid - n);
-  const way = c => { const b = r2(paid - n - c); return b > 0 && c > 0 ? `${money(b)} in bills, ${money(c)} in coins` : c > 0 ? 'All in coins' : 'All in bills' };
+  pull(); const f = F, n = calc(f.amt); if (!(n > 0)) return; const d = $('#cal'), l = handOver(n); let paid = billOf(f) || l.find(x => [100, 500, 1000].includes(x)) || l[0], plus = plusOf(f);
+  const back = () => r2(paid + plus - n); let co = billOf(f) ? calc(f.chg || '') || 0 : coinPart(back());
+  const twenty = c => c % 50 === 20, way = c => { const b = r2(back() - c); return b > 0 && c > 0 ? `${money(b)} in bills, ${money(c)} in coins` : c > 0 ? 'All in coins' : twenty(back()) && back() > 20 ? 'All in bills, the ₱20 too' : 'All in bills' };
+  const plusL = () => [...new Set([0, ...roundUp(n, paid), plus])].sort((a, b) => a - b), plain = v => v % 1 ? money(v) : short(v);
   const draw = () => {
-    const c = r2(paid - n), ok = c > 0;
-    d.innerHTML = `<div class="shh"><h2 id="calT">Got change?</h2>${xBtn}</div><span class="lb">You handed over</span><div class="gcb">${l.map(x => `<button type="button" class="chip" data-b="${x}" ${press(x === paid)}>${short(x)}</button>`).join('')}</div>
-      <label>Another amount<input id="gcO" inputmode="decimal" autocomplete="off" placeholder="0" value="${l.includes(paid) ? '' : paid || ''}"></label><div id="gcW"></div>`;
+    d.innerHTML = `<div class="shh"><h2 id="calT">Got change?</h2>${xBtn}</div><span class="lb">You handed over</span><div class="gcb">${l.map(x => `<button type="button" class="chip" data-b="${x}">${short(x)}</button>`).join('')}</div>
+      <div id="gcP"></div><label>Or type all you handed over<input id="gcO" inputmode="decimal" autocomplete="off" placeholder="${r2((l.find(x => x >= 100) || l[0]) + (roundUp(n, l[0])[0] || 0))}" value="${l.includes(paid) ? '' : r2(paid + plus) || ''}"></label><div id="gcW"></div>`;
     ways();
   };
   const ways = () => {
-    const c = r2(paid - n), ok = c > 0;
-    $('#gcW').innerHTML = ok ? `<p class="gcc" role="status"><span>Your change</span><b>${money(c)}</b></p><span class="lb">How it came back</span><div class="picks gcp" role="group">${[...new Set([...chgWays(c), co])].sort((a, b) => a - b).map(x => `<button type="button" data-w="${x}" ${press(x === co)}><i>${icon('check')}</i><span><b>${way(x)}</b></span></button>`).join('')}</div><button type="button" class="b p wide" data-use="1">Use this</button>` : `<p class="mut small">That has to be more than ${money(n)}.</p>`;
+    const c = back(), ok = c > 0, pl = plusL(); d.querySelectorAll('[data-b]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.b === paid));
+    $('#gcP').innerHTML = pl.length > 1 ? `<span class="lb">Coins you gave with it</span><div class="gcb gcs" role="group">${pl.map(x => `<button type="button" class="chip" data-p="${x}" ${press(x === plus)}>${x ? '+ ' + plain(x) : 'None'}</button>`).join('')}</div>` : '';
+    $('#gcW').innerHTML = ok ? `<p class="gcc" role="status"><span>Your change</span><b>${money(c)}</b></p><span class="lb">How it came back</span><div class="picks gcp" role="group">${[...new Set([...chgWays(c), co])].filter(x => x <= c).sort((a, b) => a - b).map(x => `<button type="button" data-w="${x}" ${press(x === co)}><i>${icon('check')}</i><span><b>${way(x)}</b></span></button>`).join('')}</div><button type="button" class="b p wide" data-use="1">Use this</button>` : `<p class="mut small">That has to be more than ${money(n)}.</p>`;
   };
-  d.oninput = e => { if (e.target.id !== 'gcO') return; paid = calc(e.target.value) || 0; co = paid > n ? coinPart(paid - n) : 0; d.querySelectorAll('[data-b]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.b === paid)); ways() };
+  d.oninput = e => { if (e.target.id !== 'gcO') return; const v = calc(e.target.value) || 0; plus = v > n ? coinsGiven(v) : 0; paid = r2(v - plus); if (paid < n && !handOver(n).includes(paid)) { paid = v; plus = 0 } co = v > n ? coinPart(back()) : 0; ways() };
   d.onclick = e => {
     e.stopPropagation(); const b = e.target.closest('button'); if (e.target === d || b?.dataset.a) return d.close(); if (!b) return;
-    if (b.dataset.b) { paid = +b.dataset.b; co = coinPart(paid - n); draw() } else if (b.dataset.w) { co = +b.dataset.w; ways() }
-    else if (b.dataset.use) { d.close(); f.pay = 'b' + paid; f.coins = ''; f.chg = co ? String(co) : ''; f.payN = n + f.pay; $('#fCoin').value = ''; $('#fChg').value = f.chg; paySync() }
+    if (b.dataset.b) { paid = +b.dataset.b; if (!roundUp(n, paid).includes(plus)) plus = 0; co = coinPart(back()); draw(); d.querySelector(`[data-b="${paid}"]`)?.focus({ preventScroll: true }) }
+    else if (b.dataset.p) { plus = +b.dataset.p; co = coinPart(back()); if ($('#gcO').value) $('#gcO').value = r2(paid + plus); ways(); d.querySelector(`[data-p="${plus}"]`)?.focus({ preventScroll: true }) }
+    else if (b.dataset.w) { co = +b.dataset.w; ways() }
+    else if (b.dataset.use) { d.close(); f.pay = 'b' + paid; f.plus = plus ? String(plus) : ''; f.coins = ''; f.chg = co ? String(co) : ''; f.payN = n + f.pay; $('#fCoin').value = ''; $('#fChg').value = f.chg; paySync() }
   };
   d.onclose = () => { d.onclose = d.onclick = d.oninput = null }; draw(); d.showModal(); d.scrollTop = 0;
 }
@@ -63,13 +72,13 @@ function cashRow(f) {
   return `<div class="cash"><span class="lb">How did you pay?${hq('cash')}</span><div class="nts" id="cashC"></div><div class="ntl" id="cashL"></div></div><div class="g2 cashN"><label id="fCoinL" hidden>Paid in coins<input id="fCoin" inputmode="decimal" value="${esc(f.coins || '')}"></label><label id="fChgL" hidden>Change put in coins<input id="fChg" inputmode="decimal" value="${esc(f.chg || '')}"></label></div>`;
 }
 function cashSync(f) { // the choices follow the amount
-  const box = $('#cashC'); if (!box) return; const n = calc(f.amt), on = n > 0, b = on ? inBills(n) : 0, co = on ? r2(n - b) : 0, big = +(f.pay || '').slice(1) || 0;
-  if (f.pay === 'coins' && !(co > 0) || f.pay?.[0] === 'b' && !(on && big > n) || f.pay === 'mix' && !on) f.pay = ''; const mix = f.pay === 'mix', paid = f.pay?.[0] === 'b' ? big : 0;
+  const box = $('#cashC'); if (!box) return; const n = calc(f.amt), on = n > 0, b = on ? inBills(n) : 0, co = on ? r2(n - b) : 0, big = r2(billOf(f) + plusOf(f));
+  if (f.pay === 'coins' && !(co > 0) || f.pay?.[0] === 'b' && !(on && big > n) || f.pay === 'mix' && !on) f.pay = ''; if (!billOf(f)) f.plus = ''; const mix = f.pay === 'mix', bill = billOf(f), plus = plusOf(f), paid = bill ? big : 0;
   if (!mix && f.payN !== n + f.pay) { f.payN = n + f.pay; f.coins = f.pay === 'coins' ? String(co) : ''; f.chg = paid ? String(coinPart(paid - n) || '') : ''; $('#fCoin').value = f.coins; $('#fChg').value = f.chg }
-  const l = [['', 'Exact', '#5b6370'], ...twoBills(on ? n : 0, paid).map(x => ['b' + x, short(x), NOTES[x] || '#5b6370']), [mix || !co ? 'mix' : 'coins', 'Coins', '#9a5b2c']];
+  const l = [['', 'Exact', '#5b6370'], ...twoBills(on ? n : 0, bill).map(x => ['b' + x, short(x), NOTES[x] || '#5b6370']), [mix || !co ? 'mix' : 'coins', 'Coins', '#9a5b2c']];
   box.innerHTML = l.map(([k, t, c]) => { const p = k === (f.pay || ''); return `<button type="button" class="pbl" style="--c:${c}" data-a="cash" data-v="${k}" ${press(p)}${paid && p ? ' data-again="1"' : ''}${on ? '' : ' disabled'}>${t}</button>` }).join('');
   const plain = v => v % 1 ? money(v) : short(v), ch = calc(f.chg || '') || 0, back = paid ? r2(paid - n - ch) : 0, cs = calc(f.coins || '') || 0, both = (a, x) => [a > 0 && `${plain(a)} in bills`, x > 0 && `${plain(x)} in coins`].filter(Boolean).join(', ');
-  $('#cashL').innerHTML = !on ? '<span>Enter the amount first</span>' : `<span>${paid ? `Change <b>${plain(r2(paid - n))}</b>: ${both(back, ch)}` : inCoins(f) ? both(r2(n - cs), cs) : 'No change, all in bills'}</span><button type="button" class="lnk" data-a="cash" data-v="${inCoins(f) ? 'mix' : 'chg'}">${f.pay ? 'Change it' : 'Other bill'}</button>`;
+  $('#cashL').innerHTML = !on ? '<span>Enter the amount first</span>' : `<span>${paid ? `${plus ? `${plain(bill)} + ${plain(plus)} in coins. ` : ''}Change <b>${plain(r2(paid - n))}</b>: ${both(back, ch)}` : inCoins(f) ? both(r2(n - cs), cs) : 'No change, all in bills'}</span><button type="button" class="lnk" data-a="cash" data-v="${inCoins(f) ? 'mix' : 'chg'}">${f.pay ? 'Change it' : 'Other bill'}</button>`;
   if (box.closest('.pg1')) $('#cashL').insertAdjacentHTML('beforeend', hq('cash'));
   $('#fCoinL').hidden = !inCoins(f); $('#fChgL').hidden = !paid;
 }
@@ -77,5 +86,5 @@ function cashSay(f, brief) { // brief: one short line, for the phone
   if (!$('#cashC') || !f.pay) return ''; const n = calc(f.amt), co = calc(f.coins || '') || 0, ch = calc(f.chg || '') || 0, c = cashOf();
   if (brief) return '';
   if (inCoins(f)) return `${money(r2(n - co))} from ${acct(c.bill).name}, ${money(co)} from ${acct(c.coin).name}.`;
-  const back = r2(+f.pay.slice(1) - n - ch); return `Change: ${money(ch)} to ${acct(c.coin).name}${back > 0 ? `, ${money(back)} stays in ${acct(c.bill).name}` : ''}.`;
+  const pl = plusOf(f), back = r2(billOf(f) + pl - n - ch); return `${pl ? `${money(pl)} from ${acct(c.coin).name}. ` : ''}Change: ${money(ch)} to ${acct(c.coin).name}${back > 0 ? `, ${money(back)} stays in ${acct(c.bill).name}` : ''}.`;
 }

@@ -104,6 +104,9 @@ const Receipt = (() => {
     if (!t) { const x = left.find(x => x.c.n > 0); return x ? { total: x.n, at: null, sure: false, cash: x.p.n, change: x.c.n, rest: rest(x.n) } : { total: 0, at: null, sure: false, cash: 0, change: 0, rest: [] } }
     const x = agrees(t), p = x ? x.p : paid.find(p => p.real && p.n > t.n), same = tot.filter(o => o.n === t.n).length > 1 || paid.some(p => p.n === t.n), clash = t.s < 120 && tot.some(o => o.s >= 70 && o.n !== t.n);
     const sure = !!x || !unread && (same || t.s >= 70 && !clash && !t.put && !(paid[0]?.n < t.n));
+    /* the cash line can't be read, or doesn't fit: a total printed twice and the change tell what was handed over, a likely bill plus maybe some coins */
+    const back = !x && same && !(p && p.n === t.n) && last(chg.filter(c => c.n > 0)), gave = back ? num2(t.n + back.n) : 0, extra = gave % 50 % 20;
+    if (back && [100, 500, 1000].some(b => { const y = Math.ceil(t.n / b) * b; return y > t.n && (Math.abs(gave - y) < .011 || num2(gave - y) === num2(extra) && extra > 0 && extra < 20) })) return { total: t.n, at: t.i, sure, cash: gave, change: back.n, rest: rest(t.n) };
     return { total: t.n, at: t.i, sure, cash: p && (p.real || p.n > t.n) ? p.n : 0, change: p ? num2(p.n - t.n) : 0, rest: x ? [] : rest(t.n) };
   }
 

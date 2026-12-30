@@ -11,7 +11,7 @@ const HELP = [
     how: ['Type in the box on Home, or tap <b>+</b>, then <b>Tell</b>.', 'Write the thing, the amount and, if you like, the account. Separate several with commas.', 'Check the cards, then save. If you correct one, Tell remembers it for next time. See or remove what it learned in <b>Settings</b>, <b>Tell</b>.', 'Add your own shortcuts there too, such as “jb” for Jollibee, and see the ones it already knows.'],
     ex: '“jeep 14 cash, lunch 120” makes two expenses. “borrowed 500 from Ana and deposit to BPI” makes one record. “transfer 1000 BPI to GCash” moves money between your accounts.', words: 'quick sentence text', go: () => openTell(), used: () => txs().some(t => t.src === 'tell') },
   { k: 'cash', g: 'add', i: 'moneyOut', c: '#c5221f', t: 'Pay with bills, coins and change', x: '“How did you pay?” on a cash expense', why: 'Keeps your bills and coins accounts right without adding a second record.',
-    how: ['Add an expense paid from your bills account and type the price.', 'Paid the exact price in bills? Leave it on <b>Exact</b>.', 'Handed over a bigger bill? Tap it. Your change shows below, split into bills and coins. <b>Change it</b> corrects that or picks another bill.', 'Used coins? Tap <b>Coins</b>.'],
+    how: ['Add an expense paid from your bills account and type the price.', 'Paid the exact price in bills? Leave it on <b>Exact</b>.', 'Handed over a bigger bill? Tap it. Your change shows below, split into bills and coins. <b>Change it</b> corrects that or picks another bill.', 'Gave coins too, so the change is a round amount? Tap <b>Change it</b>, then choose them under <b>Coins you gave with it</b>.', 'Paid part of the price in coins? Tap <b>Coins</b>.'],
     ex: 'A ₱260 bus ride paid with ₱500: tap <b>₱500</b>. Wallet records ₱260 spent and puts the coins from your change in your coins account.', words: 'sukli barya coin bill', go: () => openForm({ type: 'expense' }, true) },
   { k: 'scan', g: 'add', i: 'camera', c: '#7a3fb0', t: 'Scan receipts', x: 'Paper or a screenshot', why: 'Your phone reads the amount, shop or biller, and date from a photo or a screenshot of a payment, also without signal.',
     how: ['Tap <b>+</b>, then <b>Scan receipts</b>, and add up to 5 photos or screenshots.', 'Or in Maya, your bank or your gallery, tap <b>Share</b> and choose <b>Wallet</b>.', 'Wallet crops a photo around the receipt. Tap <b>Use photo</b>, or drag the corners yourself.', 'Check each one, fix what’s wrong, then save it or skip it. Wallet remembers your changes for that shop, biller or person.'],
@@ -86,12 +86,26 @@ const helpOn = () => HELP.filter(h => !h.on || h.on()), helpHit = (h, q) => { co
 const HELP_AT = { 'Net and gross': 'net', 'Safe to spend': 'safe', 'Top up accounts': 'topup', 'Accounts to top up': 'topup', 'Check balances': 'check', 'Interest and values': 'earn', 'Subscriptions': 'subs', 'Net worth': 'worthT', 'Trips and projects': 'trips', 'Start a trip': 'trips', '✨ Tell': 'tell', 'Templates': 'tpl', 'Scan receipts': 'scan', 'New budget': 'budget', 'New goal': 'goal', 'Add debt': 'debt', 'New planned payment': 'plan' };
 const plainSheet = openSheet; openSheet = (title, ...x) => { plainSheet(title, ...x); if (HELP_AT[title]) $('#shT').insertAdjacentHTML('afterend', hq(HELP_AT[title])) };
 
+/* Try it opens a window to practice in: see PRACT in store.js. Topics that lead to a page, not a window, say Open it. */
+const TRY = ['tell', 'cash', 'scan', 'net', 'safe', 'topup', 'check', 'earn', 'subs', 'card', 'inst', 'hold', 'people', 'split', 'trips', 'worthT'];
+function practStart() {
+  if (PRACT) return; $('#toast').hidden = true; PRACT = { S, hist, over, wait: { ...waiting }, did: false };
+  S = clone(S); hist = clone(hist); over = new Map([...over].map(([k, v]) => [k, clone(v)])); rebuild(); $('#sheet').dataset.prac = '';
+}
+function practEnd() {
+  if (!PRACT) return; const p = PRACT, hide = S.hide && !p.S.hide; PRACT = null; ({ S, hist, over } = p);
+  for (const k in waiting) delete waiting[k]; Object.assign(waiting, p.wait); delete $('#sheet').dataset.prac; rebuild(); changed(); if (hide) { S.hide = true; saveS() } // hidden while away: stays hidden
+  window.Phone?.onChange?.(); if (p.did) toast('That was practice, so nothing was saved');
+}
+const practCheck = () => { if (!PRACT || !$('#sheet').hidden) return; const d = openPop(); if (!d || d.id === 'helpD') return practEnd(); d.close(); setTimeout(practCheck, 50) }; // a popup left over goes first, as closing can save
+const practOver = async () => { while (PRACT) await new Promise(r => setTimeout(r, 300)) }; // for what saves by itself
+function helpTry(h) { if (!TRY.includes(h.k)) return h.go(); practStart(); try { h.go() } finally { practCheck() } }
 function helpShow(k) {
   const h = HELP.find(h => h.k === k), d = $('#helpD'), free = $('#sheet').hidden; if (!h) return; // free: nothing half-done underneath
   local.set('pl2-help', [...new Set([...(local.get('pl2-help') || []), k])]);
-  d.innerHTML = `<div class="shh"><h2 id="hlT" tabindex="-1" autofocus>${esc(h.t)}</h2><button type="button" class="b x" data-x="" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><p>${h.why}</p><ol class="hlst">${h.how.map(s => `<li><span>${s}</span></li>`).join('')}</ol><div class="hex"><b>Example</b>${h.ex}</div>${h.not ? `<p class="small mut">${h.not}</p>` : ''}
-   <div class="row">${free ? `${tab === 'settings' && V.set === 'help' ? '' : '<button type="button" class="b" data-x="all">More help</button>'}<button type="button" class="b p" data-x="go">Try it</button>` : '<button type="button" class="b p" data-x="">Got it</button>'}</div>`;
-  d.onclick = e => { e.stopPropagation(); const b = e.target === d ? d : e.target.closest('[data-x]'); if (!b) return; d.close(); const x = b.dataset.x; if (x === 'all') setHelp('help')(); else if (x === 'go') h.go(); setTimeout(() => leaveSteps()) };
+  d.innerHTML = `<div class="shh"><h2 id="hlT" tabindex="-1" autofocus>${esc(h.t)}</h2><button type="button" class="b x" data-x="" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><p>${h.why}</p><ol class="hlst">${h.how.map(s => `<li><span>${s}</span></li>`).join('')}</ol><div class="hex"><b>Example</b>${h.ex}</div>${h.not ? `<p class="small mut">${h.not}</p>` : ''}${free && TRY.includes(k) ? '<p class="small mut">Try it is only practice. Nothing you do there is saved.</p>' : ''}
+   <div class="row">${free ? `${tab === 'settings' && V.set === 'help' ? '' : '<button type="button" class="b" data-x="all">More help</button>'}<button type="button" class="b p" data-x="go">${TRY.includes(k) ? 'Try it' : 'Open it'}</button>` : '<button type="button" class="b p" data-x="">Got it</button>'}</div>`;
+  d.onclick = e => { e.stopPropagation(); const b = e.target === d ? d : e.target.closest('[data-x]'); if (!b) return; d.close(); const x = b.dataset.x; if (x === 'all') setHelp('help')(); else if (x === 'go') helpTry(h); setTimeout(() => leaveSteps()) };
   d.showModal(); d.scrollTop = 0;
 }
 

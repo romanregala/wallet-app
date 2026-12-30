@@ -96,7 +96,7 @@ function slipSave() {
   scanPull(); const x = SCAN.shots[SCAN.i], f = x.f; let b; if (!(calc(f.amt) > 0)) { toast('Enter the amount'); return $('#scAmt').focus() }
   if (f.type === 'transfer' && !acct(f.to)) { toast('Choose where the money went'); return openPick($('#scTo')) } if (f.type === 'person' && !f.person) return ACT.slipWho(); if ((f.type === 'expense' || f.type === 'income') && !f.cat) { toast('Choose a category'); return openPick($('#scCat')) } if (!acct(f.acct)) { toast('Choose an account'); return openPick($('#scAcct')) }
   if (f.fee.trim() && !(calc(f.fee) >= 0)) { toast('The fee isn’t a number'); return $('#scFee').focus() }
-  const { scan, gave, src, ...rec } = f; if (x.pl && x.plan !== false) { rec.plan = x.pl.id; rec.planDate = x.pl.next } if (f.type !== 'person') rec.person = ''; rec.pay = rec.chg = rec.coins = '';
+  const { scan, gave, src, ...rec } = f; if (x.pl && x.plan !== false) { rec.plan = x.pl.id; rec.planDate = x.pl.next } if (f.type !== 'person') rec.person = ''; rec.pay = rec.chg = rec.coins = rec.plus = '';
   try { b = build(rec, null) } catch (e) { return toast(e.message) } scanDone(b.add[0], commit(rec, null, b), b, f);
 }
 Object.assign(ACT, {
@@ -110,10 +110,10 @@ Object.assign(ACT, {
 let shareWait = 0;
 async function sharedIn() { // waits until Wallet is open and unlocked; the pictures stay with the phone part until then
   clearTimeout(shareWait); if (!ready || LK.on() || document.documentElement.dataset.locked !== undefined || document.hidden) { shareWait = setTimeout(sharedIn, 300); return }
-  const { photos = [], missed, text } = await PH.Wallet.sharedPhotos?.() || {}; if (text) { const g = passRead(text), open = !$('#sheet').hidden && ($('#rec') || $('#spF') || $('#scF') || SCAN?.busy); if (!g) return toast('To bring in that file, use Settings, Your data'); return open ? sure('Open the shared file now?', 'What’s open in Wallet closes, and anything not saved there is lost.', 'Yes, open it', () => { SCAN = null; passAsk(g) }) : passAsk(g) } if (missed) toast('Some files couldn’t be opened'); if (!photos.length) return;
+  const { photos = [], missed, text } = await PH.Wallet.sharedPhotos?.() || {}; if (text) { const g = passRead(text), open = !$('#sheet').hidden && ($('#rec') || $('#spF') || $('#scF') || SCAN?.busy); if (!g) return toast('To bring in that file, use Settings, Your data'); return open ? sure('Open the shared file now?', 'What’s open in Wallet closes, and anything not saved there is lost.', 'Yes, open it', () => { SCAN = null; practEnd(); passAsk(g) }) : (practEnd(), passAsk(g)) } if (missed) toast('Some files couldn’t be opened'); if (!photos.length) return;
   const go = async () => {
     const files = await Promise.all(photos.map(async p => new File([await (await fetch('data:application/octet-stream;base64,' + p.data)).blob()], p.name || 'shared')));
-    if (Phone.scanning() && !$('#scF') && !SCAN.busy) return scanAdd(files); if ($('#cal').open) $('#cal').close(); SCAN = null; ACT.scan(); const s = SCAN; await scanAdd(files); if (SCAN === s && s.shots.length) scanRead();
+    if (!PRACT && Phone.scanning() && !$('#scF') && !SCAN.busy) return scanAdd(files); if ($('#cal').open) $('#cal').close(); SCAN = null; practEnd(); ACT.scan(); const s = SCAN; await scanAdd(files); if (SCAN === s && s.shots.length) scanRead();
   };
   const typing = !$('#sheet').hidden && ($('#rec') || $('#spF') || $('#scF') || SCAN?.busy) && !(Phone.scanning() && !$('#scF') && !SCAN.busy); if (typing) sure('Read the shared picture now?', 'What’s open in Wallet closes, and anything not saved there is lost.', 'Yes, read it', go); else go();
 }

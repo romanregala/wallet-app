@@ -27,7 +27,7 @@ function cardHtml(c, i) {
   const head = t === 'person' ? (c.dir === 'in' ? 'From ' : 'For ') + (c.person || '?') : t === 'transfer' ? `${a?.name || '?'} to ${acct(c.to)?.name || '?'}` : c.note || c.cat || 'Record', sub = [t === 'person' || t === 'transfer' ? c.note : c.cat, t === 'transfer' ? '' : a?.name, c.date === today() ? 'Today' : fdate(c.date, { weekday: 'short', month: 'short', day: 'numeric' }), c.w && WITHS.find(x => x[0] === c.w)?.[1], ...c.labels].filter(Boolean).join(' · ');
   const theirs = c.split.reduce((s, x) => s + (+x.amt || 0), 0), tops = c.pick?.f === 'acct' ? c.pick.ids : c.tops;
   let h = `<div class="panel card"><div class="row"><span style="flex:none">${ic}</span><span class="hd"><span class="t">${esc(head)}</span><span class="small mut">${esc(sub)}</span></span><b class="num amt2 ${t === 'income' || t === 'person' && c.dir === 'in' ? 'in' : t === 'transfer' ? 'mv' : 'out'}">${calc(c.amt) > 0 ? exact(calc(c.amt), c.cur) : '?'}</b></div>`;
-  if (c.split.length) h += `<p class="small">${c.split.map(x => `${esc(x.who)} owes you ${money(+x.amt || 0)}`).join(', ')}. Your share: <b>${money((calc(c.amt) || 0) - theirs)}</b></p>`; if (paysCash(c) && calc(c.coins || '') > 0) h += `<p class="small">${money(calc(c.coins))} of it paid in coins.</p>`; if (c.debt || c.pass || c.from || c.asTpl) h += '<p class="small mut">Your other choices from the full form are kept.</p>'; if (tellChg(c)) { const v = tellChg(c), k = c.chg === undefined ? coinPart(v) : calc(c.chg || '') || 0; h += `<p class="small">Paid ${money(c.paid)}. Change ${money(v)}: ${[v - k > 0 ? `${money(r2(v - k))} stays in bills` : '', k ? `${money(k)} goes to coins` : ''].filter(Boolean).join(', ')}.</p>` } if (+c.fee > 0) h += `<p class="small">Plus a fee of ${money(+c.fee)}</p>`;
+  if (c.split.length) h += `<p class="small">${c.split.map(x => `${esc(x.who)} owes you ${money(+x.amt || 0)}`).join(', ')}. Your share: <b>${money((calc(c.amt) || 0) - theirs)}</b></p>`; if (paysCash(c) && calc(c.coins || '') > 0) h += `<p class="small">${money(calc(c.coins))} of it paid in coins.</p>`; if (c.debt || c.pass || c.from || c.asTpl) h += '<p class="small mut">Your other choices from the full form are kept.</p>'; if (tellChg(c)) { const v = tellChg(c), k = c.chg === undefined ? coinPart(v) : calc(c.chg || '') || 0; h += `<p class="small">Paid ${money(c.paid)}${tellPlus(c) ? `, ${money(tellPlus(c))} of it in coins` : ''}. Change ${money(v)}: ${[v - k > 0 ? `${money(r2(v - k))} stays in bills` : '', k ? `${money(k)} goes to coins` : ''].filter(Boolean).join(', ')}.</p>` } if (+c.fee > 0) h += `<p class="small">Plus a fee of ${money(+c.fee)}</p>`;
   if (c.gift) h += `<div class="chips sec">${chip('gift', 'loan', 'They’ll return it', t === 'person')}${chip('gift', 'gift', 'It’s a gift', c.cat === 'Gifts & giving')}${chip('gift', 'support', 'Family support', c.cat === 'Family support')}</div>`;
   if (c.miss.length) h += `<p class="warnt small"><b>${c.miss.map(m => LACK[m]).join(' ')}</b></p>`;
   if (c.miss.includes('amt') && c.usualAmt) h += `<div class="chips sec">${chip('amt', c.usualAmt, 'Usual ' + money(c.usualAmt))}</div>`;
@@ -88,7 +88,7 @@ async function askEntries(me, byHand) { // the offline cards stay on screen unti
 /* A card changed by hand is trusted for that field. */
 function setCard(c, k, v) {
   const all = c.taught || []; if (c.kind === 'entry' && !['amt', 'date', 'kind'].includes(k)) c.taught = [...new Set([...all, k === 'gift' ? 'type' : k])];
-  if (['amt', 'acct', 'type'].includes(k)) for (const x of ['pay', 'payN', 'mix', 'coins', 'chg']) delete c[x];
+  if (['amt', 'acct', 'type'].includes(k)) for (const x of ['pay', 'payN', 'mix', 'coins', 'chg', 'plus']) delete c[x];
   if (k === 'kind') { const n = v === 'entry' ? readEntry(c.raw) : readAct(v, c.raw); for (const x in c) delete c[x]; Object.assign(c, n, { open: 1 }); return }
   if (k === 'gift') { if (v === 'loan') { c.type = 'person'; c.dir = 'out' } else { c.type = 'expense'; c.cat = v === 'gift' ? 'Gifts & giving' : 'Family support'; if (!S.cats.expense.includes(c.cat)) c.cat = ''; c.note = c.note || (v === 'gift' ? 'Gift for ' : 'Allowance to ') + c.person } c.weak = c.weak.filter(x => x !== 'kind') }
   else if (k === 'type') { const [t, d] = v.split(':'); c.type = t; if (d) c.dir = d; c.split = t === 'expense' ? c.split : []; if (S.cats[t] && !S.cats[t].includes(c.cat)) c.cat = guessCat(t, c.note) || ''; delete c.plan; c.weak = [] }
@@ -101,24 +101,24 @@ function setCard(c, k, v) {
 }
 
 /* The full form for one card. Going back brings the card back, with what was changed there. */
-const FORM_ONLY = ['amt2', 'fee', 'debt', 'pass', 'passA', 'from', 'asTpl', 'tplName', 'w', 'rate', 'rateEd', 'pay', 'payN', 'mix', 'coins', 'chg', 'bl']; // the card has no box for these, but saves them
+const FORM_ONLY = ['amt2', 'fee', 'debt', 'pass', 'passA', 'from', 'asTpl', 'tplName', 'w', 'rate', 'rateEd', 'pay', 'payN', 'mix', 'coins', 'chg', 'plus', 'bl']; // the card has no box for these, but saves them
 function fullForm(i) {
   const me = TL, c = me.cards[i], drop = () => TRAIL = TRAIL.filter(x => x.key !== 'tell'); let was; drop();
   TRAIL.push({ key: 'tell', title: 'Tell', again: () => { drop(); TL = me; drawTell() }, leave: () => { if (F && was) fromForm(c, F, was) } }); TL = null;
-  openForm({ ...c, src: 'tell', amt: c.amt, split: clone(c.split), ...(tellChg(c) && !c.pay ? { pay: 'b' + c.paid, payN: calc(c.amt) + 'b' + c.paid, chg: c.chg === undefined ? String(coinPart(tellChg(c)) || '') : c.chg } : {}) }, true); pull(); was = clone(F);
+  openForm({ ...c, src: 'tell', amt: c.amt, split: clone(c.split), ...(tellChg(c) && !c.pay ? { pay: 'b' + r2(c.paid - tellPlus(c)), plus: String(tellPlus(c) || ''), payN: calc(c.amt) + 'b' + r2(c.paid - tellPlus(c)), chg: c.chg === undefined ? String(coinPart(tellChg(c)) || '') : c.chg } : {}) }, true); pull(); was = clone(F);
 }
 function fromForm(c, f, was) {
   const kind = x => x.type === 'person' ? 'person:' + x.dir : x.type, diff = k => String(f[k] ?? '') !== String(was[k] ?? '');
   if (kind(f) !== kind(was)) setCard(c, 'type', kind(f)); if (diff('cur')) { c.cur = f.cur; c.curSaid = true }
   for (const k of ['amt', 'acct', 'to', 'person', 'cat', 'note', 'date']) if (diff(k)) setCard(c, k, f[k] ?? '');
-  for (const k of FORM_ONLY) if (f[k] !== undefined) c[k] = f[k]; c.paid = f.pay?.[0] === 'b' ? +f.pay.slice(1) : 0;
+  for (const k of FORM_ONLY) if (f[k] !== undefined) c[k] = f[k]; c.paid = r2(billOf(f) + plusOf(f));
   c.split = f.type === 'expense' ? clone(f.split) : []; c.labels = [...f.labels]; check(c);
 }
 
 /* ---- saving: each card returns its own undo ---- */
 function saveCard(c) {
   const was = k => { const o = clone(S[k]); return () => { S[k] = o; saveS() } };
-  if (c.kind === 'entry') { const nk = newNick(c), was2 = [S.nick, S.tellLearn, S.tellFix]; if (nk) { S.nick = { ...S.nick, [nk]: acct(c.nickFor || c.acct).name }; c.nick = nk; saveS() } learn(c); const f = { fee: '', chg: String(tellChg(c) ? coinPart(tellChg(c)) || '' : ''), ...c, amt: String(c.amt), fee: String(c.fee || ''), src: 'tell', by: c.by, rate: c.rate || rate(c.cur) }, k = c.type + ':' + same(norm(words(c.raw).length ? readEntry(c.raw).note : c.note)); if (c.recat) { S.tellFix = { ...S.tellFix, [c.type + ':' + same(norm(c.note))]: c.cat, [k]: c.cat }; saveS() } const u = commit(f, null, build(f, null)); return () => { u?.(); if (c.taught?.length) { [S.nick, S.tellLearn, S.tellFix] = was2; saveS() } } }
+  if (c.kind === 'entry') { const nk = newNick(c), was2 = [S.nick, S.tellLearn, S.tellFix]; if (nk) { S.nick = { ...S.nick, [nk]: acct(c.nickFor || c.acct).name }; c.nick = nk; saveS() } learn(c); const f = { fee: '', chg: String(tellChg(c) ? coinPart(tellChg(c)) || '' : ''), plus: String(tellPlus(c) || ''), ...c, amt: String(c.amt), fee: String(c.fee || ''), src: 'tell', by: c.by, rate: c.rate || rate(c.cur) }, k = c.type + ':' + same(norm(words(c.raw).length ? readEntry(c.raw).note : c.note)); if (c.recat) { S.tellFix = { ...S.tellFix, [c.type + ':' + same(norm(c.note))]: c.cat, [k]: c.cat }; saveS() } const u = commit(f, null, build(f, null)); return () => { u?.(); if (c.taught?.length) { [S.nick, S.tellLearn, S.tellFix] = was2; saveS() } } }
   if (c.kind === 'balance') { const d = r2(c.v - balances()[c.acct]), a = acct(c.acct); if (Math.abs(d) < .005) return () => { }; const t = { id: uid(), type: 'adjust', dir: d > 0 ? 'in' : 'out', amt: Math.abs(d), cur: a.cur || 'PHP', php: r2(Math.abs(d) * rate(a.cur)), acct: a.id, date: today(), ts: Date.now(), note: 'Counted balance', src: 'tell', by: c.by }; putTx(t); return () => delTx(t.id) }
   if (c.kind === 'del') { const t = T.get(c.id), l = setOf(t).map(clone); delTx(l.map(x => x.id), true); return () => putTx(l) }
   if (c.kind === 'fix') { const o = clone(T.get(c.id)), n = clone(o), a = calc(c.amt), to = c.acct && acct(c.acct); if (a > 0) { n.php = r2(o.php * a / o.amt); n.amt = a; if (o.amt2) n.amt2 = r2(o.amt2 * a / o.amt); delete n.total } if (to) { n.acct = to.id } if (c.cat && S.cats[n.type]?.includes(c.cat)) n.cat = c.cat; putTx(n); return () => putTx(o) }

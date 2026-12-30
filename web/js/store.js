@@ -19,6 +19,10 @@ const DEFAULTS = () => ({
 });
 let S = DEFAULTS(), T = new Map(), ready = false, mode = 'local', syncState = ['', 'Connecting…'];
 let hist = {}, over = new Map(), ver = 0;           // ver changes whenever entries or settings change; calculations cache on it
+/* Practice ("Try it" in Help): while its window is open, everything works on copies. The real ones are kept here, nothing is
+   stored or sent, and they come back when the window closes. What arrives from another device meanwhile goes to the real ones. */
+let PRACT = null;
+const real = { get S() { return PRACT ? PRACT.S : S }, set S(v) { PRACT ? PRACT.S = v : S = v }, get hist() { return PRACT ? PRACT.hist : hist }, set hist(v) { PRACT ? PRACT.hist = v : hist = v }, get over() { return PRACT ? PRACT.over : over }, set over(v) { PRACT ? PRACT.over = v : over = v } };
 let settingsRef = null, txCol = null, histCol = null;
 
 /* Settings saved by the first version of the app load into the new shape; nothing in them is dropped silently. */
@@ -57,10 +61,11 @@ function changed() { ver++; if (draws) return; draws = 1; setTimeout(() => { dra
 
 async function saveS() {
   changed();
+  if (PRACT) { PRACT.did = true; return }
   if (mode === 'local') { local.set('pl2-settings', S); return }
   queue([['s', clone(S)]]);
 }
-const localTx = () => local.set('pl2-txns', [...over.values()]);
+const localTx = () => PRACT ? PRACT.did = true : local.set('pl2-txns', [...over.values()]);
 async function putTx(list) {
   list = [].concat(list);
   for (const t of list) { over.set(t.id, t); T.set(t.id, t) }
@@ -80,6 +85,7 @@ async function delTx(ids, keep) { // keep: it can be brought back for 30 days (b
 }
 /* Adds imported entries to the monthly history. Entries already there (or edited, or deleted) are left alone. */
 async function addHistory(list, onStep) {
+  if (PRACT) return { added: 0, bad: list.length };
   const have = new Set(over.keys()); for (const m of Object.values(hist)) for (const t of m) have.add(t.id);
   if (mode !== 'local' && (!fresh || isDown())) return { added: 0, bad: list.length };
   const by = {}; let n = 0; for (const t of list) if (!have.has(t.id)) { (by[t.date.slice(0, 7)] = by[t.date.slice(0, 7)] || []).push(t); n++ }
@@ -93,6 +99,7 @@ async function addHistory(list, onStep) {
   rebuild(); changed(); return { added: n - bad, bad };
 }
 async function replaceAll(settings, txns, history) {
+  if (PRACT) return 1;
   if (mode !== 'local' && (!fresh || isDown() || pend.size)) return 1; // needs a connection, and nothing waiting
   const months = new Set([...Object.keys(hist), ...Object.keys(history)]), ids = new Set([...over.keys(), ...txns.map(t => t.id)]), next = new Map(txns.map(t => [t.id, t])); let bad = 0;
   if (mode !== 'local') {
@@ -103,7 +110,7 @@ async function replaceAll(settings, txns, history) {
   if (mode === 'local') { localTx(); local.set('pl2-hist', hist) }
   return bad;
 }
-const backup = () => JSON.stringify({ app: 'peso-line', version: 2, exported: new Date().toISOString(), settings: S, txns: [...over.values()], hist });
+const backup = () => JSON.stringify({ app: 'peso-line', version: 2, exported: new Date().toISOString(), settings: real.S, txns: [...real.over.values()], hist: real.hist });
 function readBackup(text) {
   let o; try { o = JSON.parse(text) } catch (e) { return null }
   if (!o || o.app !== 'peso-line' || !o.settings || typeof o.settings !== 'object' || !Array.isArray(o.txns)) return null;
@@ -135,7 +142,7 @@ async function boot() {
     if (e?.code === 'unavailable') { setTimeout(() => listen(ref, next), 15000); return }
     clearTimeout(timer); setSync('warn', 'Sync stopped. Reload to retry');
   });
-  listen(settingsRef, s => { if (!pend.has('s') && s.exists) { S = upgrade(s.data()); lastS = clone(s.data()) } step('s', s, s.exists) });
-  listen(txCol, s => { over = new Map(s.docs.map(d => [d.id, d.data()])); step('t', s, true) });
-  listen(histCol, s => { hist = {}; for (const d of s.docs) hist[d.id] = d.data().items || []; step('h', s, s.docs.length > 0) });
+  listen(settingsRef, s => { if (!pend.has('s') && s.exists) { real.S = upgrade(s.data()); lastS = clone(s.data()) } step('s', s, s.exists) });
+  listen(txCol, s => { real.over = new Map(s.docs.map(d => [d.id, d.data()])); step('t', s, true) });
+  listen(histCol, s => { real.hist = {}; for (const d of s.docs) real.hist[d.id] = d.data().items || []; step('h', s, s.docs.length > 0) });
 }

@@ -4,6 +4,9 @@
    this page at all is up to the app that shows it. */
 let steps = history.state?.g || 0, leaving = false; // steps: how many are left to take back
 const openPop = () => ['#sure', '#helpD', '#crop', '#icD', '#cal', '#plusM', '#guideD', '#moreM'].map(q => $(q)).find(d => d.open);
+/* A tap on the backdrop closes a popup, and so did one that landed between two rows, as both count as the popup itself. Those three
+   cover the page around their panel, so there a tap beside it is on the popup and does close it. */
+addEventListener('click', e => { if (!e.target.matches?.('dialog:not(#moreM,#guideD,#plusM)')) return; const r = e.target.getBoundingClientRect(); if (e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom) e.stopPropagation() }, true);
 const perOpen = () => tab === 'records' && V.fl && innerWidth <= 860;
 const sheetOpen = () => !$('#sheet').hidden;
 const depth = () => (openPop() ? 1 : 0) + (bulkOn() ? 1 : 0) + (sheetOpen() ? 1 + (BACK ? 1 : 0) : 0) + (tab !== 'home' || V.ord ? 1 : 0) + (perOpen() ? 1 : 0) + (V.back ? 1 : 0) + (tab === 'settings' && V.set && !setWide() ? 1 : 0) + (tab === 'home' && (homeSel || homeMany.length) ? 1 : 0);

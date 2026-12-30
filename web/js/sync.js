@@ -15,18 +15,19 @@ function loadPend(id) {
   for (const x of local.get(pendKey) || []) { pend.set(x.k, { n: ++pendN, v: x.v, base: x.base, stale: true }); stored = true }
 }
 function queue(list) { // [[key, value]]
+  if (PRACT) { PRACT.did = true; return }
   for (const [k, v] of list) { const was = pend.get(k), p = { n: ++pendN, v, stale: was?.stale || !fresh || isDown() }; if (k === 's') p.base = was ? was.base : lastS; pend.set(k, p) }
   keepPend(); sendPend();
 }
 /* unsent entries win over what the server sends */
-function overlay() { for (const [k, p] of pend) if (k !== 's') { const id = k.slice(2); p.v ? over.set(id, p.v) : over.delete(id) } }
+function overlay() { for (const [k, p] of pend) if (k !== 's') { const id = k.slice(2); p.v ? real.over.set(id, p.v) : real.over.delete(id) } }
 
 const within = (job, ms) => new Promise((ok, no) => { const t = setTimeout(() => no({ code: 'timeout' }), ms); job.then(ok, no).finally(() => clearTimeout(t)) });
 async function sendOne(k) {
   if (k !== 's') { const v = pend.get(k).v, d = txCol.doc(k.slice(2)); return v ? d.set(clone(v)) : d.delete() }
   if (pend.get(k).stale) { // another device may have changed the settings meanwhile: put both sets of changes together
     const got = await settingsRef.get(); if (got.metadata?.fromCache) throw { code: 'unavailable' };
-    const p = pend.get(k); if (got.exists) { S = upgrade(merge3(p.base, clone(S), got.data())); p.v = clone(S); p.base = clone(got.data()); rebuild(); changed() }
+    const p = pend.get(k); if (got.exists) { real.S = upgrade(merge3(p.base, clone(real.S), got.data())); p.v = clone(real.S); p.base = clone(got.data()); rebuild(); changed() }
   }
   const v = clone(pend.get(k).v); await settingsRef.set(v); lastS = v;
 }

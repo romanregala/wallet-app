@@ -1,10 +1,22 @@
 {
-  "code": 53,
-  "name": "1.53",
-  "news": "New: records from payment alerts. When a bank or e-wallet you choose tells you about a payment, Wallet offers to add it. It's off until you turn it on in Settings, Payment alerts. Nothing is saved until you tap Add. The ones you haven't answered wait on Home, and Wallet tells you when it looks like a payment you already added. It works only if the alert shows the amount. What Wallet reads stays on your phone until you tap Add. In 1.52: New: card installments. When you add an expense paid with a credit card, turn on Pay in installments and choose the months. Budgets and Reports count one part each month, and the card's payment asks for only that month's part. The full amount left still counts against the card's limit. Open a card to see how many parts are paid, pay one off early, or add one you're already paying. In 1.51: New: a widget for your home screen, with what's safe to spend and buttons for Scan, Tell and Expense. Add it in Settings, Home screen. The amount stays hidden unless you turn it on. Hold Wallet's icon to scan a receipt, use Tell, or add an expense or a transfer. Reminders now come one for each payment, with a Paid button. Wallet adds the record the next time you open it. Tomorrow reminds you again a day later.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-53.apk",
-  "sha256": "c3155e5f68b463b3d8ce416364cf22cea890d9dbfbc1263d61247b9ca42aff16",
+  "code": 54,
+  "name": "1.54",
+  "news": "New: when you pay with a bill and some coins, like ₱1,000 and ₱6 for a ₱436 bill, choose the coins under Got change? Both your bills and coins stay right. A ₱20 in your change can be a coin or a bill. Scanning works this out from the receipt, and Tell understands “lunch 436 paid 1006” or “paid 1000 and 6 coins”. “Try it” in Help is now real practice. A line at the top says so, and nothing you do there is saved. Fixed: a tap close to a row, like when choosing apps for payment alerts, could close the popup. In 1.53: New: records from payment alerts. When a bank or e-wallet you choose tells you about a payment, Wallet offers to add it. It's off until you turn it on in Settings, Payment alerts. Nothing is saved until you tap Add. The ones you haven't answered wait on Home, and Wallet tells you when it looks like a payment you already added. It works only if the alert shows the amount. What Wallet reads stays on your phone until you tap Add. In 1.52: New: card installments. When you add an expense paid with a credit card, turn on Pay in installments and choose the months. Budgets and Reports count one part each month, and the card's payment asks for only that month's part. The full amount left still counts against the card's limit. Open a card to see how many parts are paid, pay one off early, or add one you're already paying.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-54.apk",
+  "sha256": "7cdb7fc94d9f7447e651dda32715f3d34a45851c34e9422464589dfb8c78330b",
   "log": [
+    {
+      "code": 54,
+      "name": "1.54",
+      "date": "2026-12-30",
+      "news": [
+        "New: when you pay with a bill and some coins, like ₱1,000 and ₱6 for a ₱436 bill, choose the coins under Got change? Both your bills and coins stay right",
+        "A ₱20 in your change can be a coin or a bill",
+        "Scanning works this out from the receipt, and Tell understands “lunch 436 paid 1006” or “paid 1000 and 6 coins”",
+        "“Try it” in Help is now real practice. A line at the top says so, and nothing you do there is saved",
+        "Fixed: a tap close to a row, like when choosing apps for payment alerts, could close the popup"
+      ]
+    },
     {
       "code": 53,
       "name": "1.53",

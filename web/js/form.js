@@ -44,7 +44,7 @@ let boxT; // the window's content stays until it has slid away, or the box would
 function closeSheet() {
   const s = $('#sheet'), gone = () => { if (s.hidden) $('#box').innerHTML = '' }; s.hidden = s.inert = true; clearTimeout(boxT);
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) gone(); else boxT = setTimeout(gone, 300);
-  F = null; TL = null; document.body.style.overflow = ''; lastFocus?.focus?.();
+  F = null; TL = null; document.body.style.overflow = ''; lastFocus?.focus?.(); if (PRACT) setTimeout(practCheck);
 }
 
 /* ---- record form ---- */
@@ -152,7 +152,9 @@ function build(f, old) {
     for (const s of sp) { const v = calc(s.amt); if (!s.who.trim() || !(v > 0)) return no('Fill in each person and their share'); theirs = r2(theirs + v) }
     if (theirs > n) return no('The shares add up to more than the total'); if (sp.length) bl = billAdd(add, t, rt, sp.map(s => ({ who: nm(s.who), amt: s.amt })), leg, f);
     if (paysCash(f)) {
-      const c = cashOf(), ch = calc(f.chg || ''), co = calc(f.coins || ''); if (co > n) return no('That’s more coins than the total');
+      const c = cashOf(), ch = calc(f.chg || ''), co = calc(f.coins || ''), gv = calc(f.plus || ''); if (co > n) return no('That’s more coins than the total');
+      if (billOf(f) && ch > r2(billOf(f) + (gv || 0) - n)) return no('That’s more coins than your change');
+      if (gv > 0) add.push(leg({ type: 'transfer', amt: gv, php: gv, acct: c.coin, to: c.bill, note: 'Paid in coins' }));
       if (ch > 0) add.push(leg({ type: 'transfer', amt: ch, php: ch, acct: c.bill, to: c.coin, note: 'Change' }));
       if (co > 0) add.push(leg({ type: 'transfer', amt: co, php: co, acct: c.coin, to: c.bill, note: 'Paid in coins' }));
     }

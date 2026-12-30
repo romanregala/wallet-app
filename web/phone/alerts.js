@@ -48,7 +48,7 @@ async function alertsIn() {
     if (marked.length && (LK.on() || document.documentElement.dataset.locked !== undefined || document.hidden)) { wait = true; return }
     if (marked.length) {
       if (Phone.drive.on && !Phone.drive.need && navigator.onLine) { Phone.sync(true); for (let i = 0; i < 40 && Phone.drive.busy; i++) await new Promise(r => setTimeout(r, 200)) }
-      const done = [], ids = []; for (const g of marked.reverse()) { if (alDraft(g).same) continue; const r = alAdd(g); if (r) { done.push(r); ids.push(...g.ids) } }
+      await practOver(); const done = [], ids = []; for (const g of marked.reverse()) { if (alDraft(g).same) continue; const r = alAdd(g); if (r) { done.push(r); ids.push(...g.ids) } }
       for (let i = 0; i < 25 && pend.size; i++) await new Promise(r => setTimeout(r, 200)); if (ids.length) await alDone(ids);
       if (done.length) toast(done.length === 1 ? `${done[0].t.note || 'Payment'} added, ${money(done[0].t.amt, done[0].t.cur)}` : `${done.length} payments added`, () => { for (const d of done.reverse()) d.undo() });
       else if (marked.length) toast('A payment needs a check before it’s added');
