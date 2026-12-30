@@ -110,7 +110,7 @@ Object.assign(ACT, {
 let shareWait = 0;
 async function sharedIn() { // waits until Wallet is open and unlocked; the pictures stay with the phone part until then
   clearTimeout(shareWait); if (!ready || LK.on() || document.documentElement.dataset.locked !== undefined || document.hidden) { shareWait = setTimeout(sharedIn, 300); return }
-  const { photos = [], missed } = await PH.Wallet.sharedPhotos?.() || {}; if (missed) toast('Some pictures couldn’t be opened'); if (!photos.length) return;
+  const { photos = [], missed, text } = await PH.Wallet.sharedPhotos?.() || {}; if (text) { const g = passRead(text), open = !$('#sheet').hidden && ($('#rec') || $('#spF') || $('#scF') || SCAN?.busy); if (!g) return toast('To bring in that file, use Settings, Your data'); return open ? sure('Open the shared file now?', 'What’s open in Wallet closes, and anything not saved there is lost.', 'Yes, open it', () => { SCAN = null; passAsk(g) }) : passAsk(g) } if (missed) toast('Some files couldn’t be opened'); if (!photos.length) return;
   const go = async () => {
     const files = await Promise.all(photos.map(async p => new File([await (await fetch('data:application/octet-stream;base64,' + p.data)).blob()], p.name || 'shared')));
     if (Phone.scanning() && !$('#scF') && !SCAN.busy) return scanAdd(files); if ($('#cal').open) $('#cal').close(); SCAN = null; ACT.scan(); const s = SCAN; await scanAdd(files); if (SCAN === s && s.shots.length) scanRead();

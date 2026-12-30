@@ -58,3 +58,7 @@ body::before{content:'';position:fixed;inset:0 0 auto;height:var(--sat);backgrou
 .slw{width:100%;min-height:44px;padding:6px 0;border:0;background:none;text-align:left;font-size:16px;font-weight:600;color:var(--ink)}
 .slp #scNm .chips{margin:0;padding-bottom:8px}.slp .scr #scNm:empty{display:none}
 @media (max-width:352px){.slp .scv{width:84px}.slp .sca input{font-size:20px}}
+.pvh{margin:14px 0 0;align-items:center}.pvh h3{margin:0;font-size:15px}.pvh .lnk{min-height:40px;padding:0}
+.pvr{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line);margin:0!important}.pvh+.pvr{border-top:0}
+.pvr>span:not(.pvi){flex:1;min-width:0;overflow-wrap:anywhere}.pvr b{display:block;font-weight:600}.pvr .small{display:block}
+.pvr>.pvi{flex:none;width:36px;height:36px;display:grid;place-items:center}.pvi svg{width:28px;height:28px}

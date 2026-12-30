@@ -26,7 +26,7 @@ const Slip = (() => {
     for (let k = i + 1; k < rs.length && out.length < max; k++) { if (ANY.some(x => x.test(rs[k].p)) || OTHER.test(rs[k].p) && !/^(acct|account) (no|number)\b/.test(rs[k].p)) break; out.push(rs[k].t.replace(/ {2,}/g, ' ').trim()) } return out;
   }
   const side = (l, own) => { const name = l.find(x => letters(x) > 2 && !isNo(x) && !appIn(x)) || '', app = l.map(appIn).find(Boolean) || (own && /\bmy wallet\b/.test(plain(l.join(' '))) ? '*' : ''), nos = l.filter(x => digits(x) >= 4 && !/\bphp\b|₱/i.test(x)); return { name: clean(name.replace(/^.{0,3}[^\p{L}\d\s*]+\s*/u, '')), app, no: nos.length ? last4(nos[nos.length - 1]) : '', all: l.map(plain).join(' ') } };
-  /* two names of the same person, one or both with letters hidden: ROMAN R. and Ro**n R */
+  /* two names of the same person, one or both with letters hidden: SAMPLE N. and Sa***e N */
   const same = (a, b) => { const w = s => s.toLowerCase().replace(/[^\p{L}*•\s]/gu, '').split(/\s+/).filter(Boolean), [x, y] = [w(a), w(b)]; if (!x.length || !y.length) return false; const fit = (p, q) => { const n = Math.min(p.search(/[*•]|$/), q.search(/[*•]|$/)); return n > 0 && p.slice(0, n) === q.slice(0, n) }; return fit(x[0], y[0]) && (x.length < 2 || y.length < 2 || x[x.length - 1][0] === y[y.length - 1][0]) && (x[0].slice(0, 2) === y[0].slice(0, 2)) };
 
   function read(rows, date) {
