@@ -47,13 +47,17 @@ function pySync() { // the button says what will happen
   b.disabled = !(v > 0) || !acct(PY.acct) || same;
   b.textContent = same ? 'Choose a different account' : !(v > 0) ? 'Enter the amount' : !acct(PY.acct) ? 'Choose an account' : `Mark ${money(v, p.cur || 'PHP')} as ${planIn(p) ? 'received' : 'paid'}`;
 }
+/* makes the record of a planned payment and moves the plan to its next date. Gives back a way to undo both */
+function planLog(p, v, a, date, keep) {
+  const was = { next: p.next, acct: p.acct }, cur = p.cur || 'PHP', x = { id: uid(), type: p.type, amt: r2(v), cur, php: r2(v * rate(cur)), acct: a.id, date, ts: Date.now(), note: p.name, plan: p.id };
+  if (p.type === 'transfer') { x.to = p.to; const c = acct(p.to).cur || 'PHP'; if (c !== cur) { x.amt2 = r2(x.php / rate(c)); x.cur2 = c } } else if (p.type === 'person') { x.person = p.person; x.dir = p.dir } else x.cat = p.cat;
+  p.next = stepDate(p.next, +p.every || 1, p.unit); if (keep) p.acct = a.id;
+  putTx(x); saveS(); return { x, undo: () => { const q = byId('plans', x.plan); if (q) { Object.assign(q, was); saveS() } delTx(x.id) } };
+}
 function payNow() {
   const p = byId('plans', PY.id), v = calc(PY.amt), a = acct(PY.acct); if (!p || !(v > 0) || !a || (p.type === 'transfer' && !acct(p.to))) return;
-  const was = { next: p.next, acct: p.acct }, cur = p.cur || 'PHP', x = { id: uid(), type: p.type, amt: r2(v), cur, php: r2(v * rate(cur)), acct: a.id, date: PY.date, ts: Date.now(), note: p.name, plan: p.id };
-  if (p.type === 'transfer') { x.to = p.to; const c = acct(p.to).cur || 'PHP'; if (c !== cur) { x.amt2 = r2(x.php / rate(c)); x.cur2 = c } } else if (p.type === 'person') { x.person = p.person; x.dir = p.dir } else x.cat = p.cat;
-  p.next = stepDate(p.next, +p.every || 1, p.unit); if (PY.keep) p.acct = a.id;
-  putTx(x); saveS(); closeSheet();
-  toast(`${p.name} logged, ${money(x.amt, cur)} ${planIn(p) ? 'to' : 'from'} ${a.name}`, () => { const q = byId('plans', x.plan); if (q) { Object.assign(q, was); saveS() } delTx(x.id) });
+  const { x, undo } = planLog(p, v, a, PY.date, PY.keep); closeSheet();
+  toast(`${p.name} logged, ${money(x.amt, x.cur)} ${planIn(p) ? 'to' : 'from'} ${a.name}`, undo);
 }
 function payEdit() { const p = byId('plans', PY.id); openForm({ ...planTx(p), amt: calc(PY.amt) > 0 ? calc(PY.amt) : '', acct: PY.acct || p.acct, date: PY.date, labels: [] }, true) }
 

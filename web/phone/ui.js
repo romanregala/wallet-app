@@ -74,24 +74,50 @@ const plainUp = upgrade; upgrade = s => { const r = plainUp(s); r.hide = ready ?
 const gate = (a, title) => { const was = ACT[a]; if (was) ACT[a] = async (...x) => { if (S.hide && LK.cfg.eye && !await LK.ask(title)) return; return was(...x) } };
 gate('eye', 'Show amounts'); for (const a of ['edit', 'csv', 'csvAll', 'backup', 'copyUse']) gate(a, 'Amounts are hidden');
 
-/* ---- Reminders: planned payments, on the day at the chosen time. They name what is due, never how much. ---- */
-const RM = () => ({ on: false, at: '08:00', before: false, ...Phone.store.get('remind') });
-const remindPart = () => { const r = RM(); return `<div class="panel"><h2>Reminders</h2>${sw('rOn', r.on, 'Remind me of planned payments', 'On the day they’re due')}${r.on ? `<label style="margin:12px 0">Time<input type="time" data-ph="rAt" value="${esc(r.at)}"></label>${sw('rBefore', r.before, 'Also the day before', 'At the same time')}` : ''}<div style="margin-top:14px">${sw('icon', iconOn(), 'Number on Wallet’s icon', 'Payments due today or late')}</div><p class="small mut" style="margin-top:12px">Reminders show the names, not the amounts. Open Wallet at least once a month so new ones can be set. Your phone may show them a few minutes late.</p></div>` };
+/* ---- Reminders: planned payments, on the day at the chosen time. Reminders.java shows them, one for each payment,
+   and keeps what was marked as paid there until Wallet is open and makes the record. ---- */
+const RM = () => ({ on: false, at: '08:00', before: false, amt: !(LK.cfg.open || LK.cfg.eye), ...Phone.store.get('remind') });
+const remindPart = () => { const r = RM(); return `<div class="panel"><h2>Reminders</h2>${sw('rOn', r.on, 'Remind me of planned payments', 'On the day they’re due')}${r.on ? `<label style="margin:12px 0">Time<input type="time" data-ph="rAt" value="${esc(r.at)}"></label>${sw('rBefore', r.before, 'Also the day before', 'At the same time')}${sw('rAmt', r.amt, 'Show the amount and account', 'Off shows only the name')}` : ''}<div style="margin-top:14px">${sw('icon', iconOn(), 'Number on Wallet’s icon', 'Payments due today or late')}</div><p class="small mut" style="margin-top:12px">Tap <b>Paid</b> on a reminder and Wallet adds the record the next time you open it. Bills without a fixed amount show <b>Open</b> instead. Open Wallet at least once a month so new ones can be set. Your phone may show them a few minutes late.</p></div>` };
 /* The number on the app's icon. Android shows one only while the app has a notification, so the phone part (IconCount.java) keeps a
    silent one, and counts again by itself during the day from the dates it gets here. */
 const iconOn = () => Phone.store.get('icon') ?? true;
 const iconSend = () => PH.Wallet.iconCount({ on: iconOn(), days: due(60).filter(outgoing).map(p => p.date).sort().slice(0, 200) });
 let remT; async function remind() {
   if (!native || !ready) return; const r = RM(), N = PH.LocalNotifications; const old = (await N.getPending()).notifications; if (old.length) await N.cancel({ notifications: old.map(x => ({ id: x.id })) }); if (!r.on) return;
-  const by = {}, add = (day, when, name) => { const k = day + when; (by[k] = by[k] || { day, when, l: [] }).l.push(name) };
-  for (const p of due(35).filter(outgoing)) { add(p.date, 'today', p.name); if (r.before) add(dstr(new Date(Date.parse(p.date + 'T12:00') - 864e5)), 'tomorrow', p.name) }
-  const list = Object.values(by).map(x => ({ ...x, at: new Date(`${x.day}T${r.at}:00`) })).filter(x => x.at > Date.now()).sort((a, b) => a.at - b.at).slice(0, 60);
-  if (list.length) await N.schedule({ notifications: list.map((x, i) => ({ id: i + 1, title: `Due ${x.when}`, body: andList(x.l), schedule: { at: x.at, allowWhileIdle: true }, ...(iconOn() ? { channelId: 'due' } : {}) })) });
+  const at = d => +new Date(`${d}T${r.at}:00`), list = [], l = due(35).filter(outgoing);
+  for (const p of l) {
+    const a = acct(p.acct), fixed = +p.amt > 0 && !!a && !(p.type === 'transfer' && !acct(p.to)), x = { key: p.id + '|' + p.date, id: p.id, date: p.date, name: p.name, on: fdate(p.date, { month: 'short', day: 'numeric' }), text: [r.amt && fixed && `${money(p.amt, p.cur)} from ${a.name}`, !r.amt && fixed && 'Tap Paid when it’s done', !fixed && 'Open it to enter the amount'].find(Boolean), pay: fixed };
+    list.push({ ...x, title: `${p.name} is due today`, snooze: true, at: at(p.date) }); if (r.before) list.push({ ...x, title: `${p.name} is due tomorrow`, snooze: false, at: at(dstr(new Date(Date.parse(p.date + 'T12:00') - 864e5))) });
+  }
+  await PH.Wallet.reminders({ list: r.on ? list.filter(x => x.at > Date.now()).sort((a, b) => a.at - b.at).slice(0, 60) : [], open: r.on ? l.map(p => p.id + '|' + p.date) : [] });
 }
-Phone.onChange = () => { clearTimeout(remT); remT = setTimeout(() => { if (!native || !ready) return; iconSend().catch(e => console.warn('icon', e.message)); remind().catch(e => console.warn('remind', e.message)) }, 4000) };
+/* Paid on a reminder: the record is made here, once Wallet is open and unlocked, and has the other devices' changes when it can */
+let markT = 0, marking = false;
+async function paidIn() {
+  clearTimeout(markT); if (!ready || marking) return; const { list = [] } = await PH.Wallet.paidMarks?.() || {}; if (!list.length) return; if (LK.on() || document.documentElement.dataset.locked !== undefined || document.hidden) { markT = setTimeout(paidIn, 500); return }
+  marking = true;
+  try {
+    if (Phone.drive.on && !Phone.drive.need && navigator.onLine) { Phone.sync(true); for (let i = 0; i < 40 && Phone.drive.busy; i++) await new Promise(r => setTimeout(r, 200)) }
+    const done = [], odd = []; for (const m of list.sort((a, b) => a.date.localeCompare(b.date))) { const p = byId('plans', m.id), v = p && +p.amt, a = p && acct(p.acct); if (!p || p.next > m.date) continue; if (!(v > 0) || !a || p.type === 'transfer' && !acct(p.to)) { odd.push(p.name); continue } done.push({ p, ...planLog(p, v, a, m.day) }) } // a later date means it was already recorded, here or on another device
+    for (let i = 0; i < 25 && pend.size; i++) await new Promise(r => setTimeout(r, 200)); await PH.Wallet.paidAdded({ keys: list.map(m => m.key) });
+    if (odd.length) toast(`Open ${andList(odd)} in Planned to finish it`); else if (done.length) toast(done.length === 1 ? `${done[0].p.name} added, ${money(done[0].x.amt, done[0].x.cur)}` : `${done.length} payments added`, () => { for (const d of done.reverse()) d.undo() });
+  } catch (e) { console.warn('paid', e.message) } finally { marking = false }
+}
+PH.Wallet?.addListener('paid', () => setTimeout(paidIn, 300));
+
+/* ---- the widget on the home screen. The amount is handed over only when that is on, as anyone can see that screen ---- */
+const widAmt = () => !!Phone.store.get('widget')?.amt;
+function widSend() {
+  if (!native || !ready) return; const s = safe(), amt = widAmt() && s, now = s?.date === today(), until = s ? payTxt(s) : '';
+  return PH.Wallet.widget?.({ label: s ? now ? 'Safe to spend, payday today' : 'Safe to spend, until ' + until : 'Safe to spend', big: amt ? s.left < 0 ? money(-s.left) + ' short' : money(s.left) : '', sub: amt && s.left >= 0 && !now ? `About ${roundly(s.day)} a day` : amt ? 'Tap to open Wallet' : '', until: s?.date || '', asOf: 'As of ' + fdate(today(), { month: 'short', day: 'numeric' }) });
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) widSend() });
+async function widSet(v) { if (v && S.hide) { toast('Show your amounts first, with the eye at the top'); return render() } await Phone.store.keep('widget', { amt: v }); render(); widSend() }
+const widPart = () => `<div class="panel"><div class="row"><h2>Home screen</h2>${hq('widget')}</div><p class="small mut" style="margin:4px 0 12px">A widget with what’s safe to spend, and buttons for Scan, Tell and Expense.</p><button type="button" class="b p" data-a="widAdd">Add the widget</button><div style="margin-top:6px">${sw('wAmt', widAmt(), 'Show the amount on it', 'Anyone who sees your screen can read it')}</div><p class="small mut" style="margin-top:12px">The amount is from the last time Wallet was open. ${safe() ? '' : 'It needs a payday: set one in Planned first. '}You can also hold Wallet’s icon for Scan receipts, Tell, New expense and New transfer.</p></div>`;
+ACT.widAdd = async () => { await widSend(); const { ok } = await PH.Wallet.widgetAdd(); if (!ok) toast('Hold an empty spot on your home screen, tap Widgets, then find Wallet') };
+Phone.onChange = () => { clearTimeout(remT); remT = setTimeout(() => { if (!native || !ready) return; iconSend().catch(e => console.warn('icon', e.message)); remind().catch(e => console.warn('remind', e.message)); Promise.resolve(widSend()).catch(() => { }) }, 4000) };
 async function iconSet(v) { if (v && (await PH.LocalNotifications.requestPermissions()).display !== 'granted') { toast('Allow notifications for Wallet in your phone’s settings first'); return render() } await Phone.store.keep('icon', v); render(); await iconSend(); Phone.onChange() }
 async function remSet(k, v) { const r = RM(); if (k === 'on' && v && (await PH.LocalNotifications.requestPermissions()).display !== 'granted') { toast('Allow notifications for Wallet in your phone’s settings first'); return render() } r[k] = v; await Phone.store.keep('remind', r); render(); Phone.onChange() }
-PH.LocalNotifications?.addListener('localNotificationActionPerformed', () => { const w = setInterval(() => { if (ready) { clearInterval(w); if (!$('#sheet').hidden) return; go('planned') } }, 100) });
 
 /* ---- Updates ---- */
 const FEED = 'https://raw.githubusercontent.com/romanregala/wallet-app/main/app/version.json'; let me = { code: 0, name: '' }, next = null, upMsg = '', upOk = false, upLooking = false, upAt = 0, news = { hours: 3, allowed: true };
@@ -142,7 +168,15 @@ async function upNews(hours) { // from Settings, and once by itself when Wallet 
   news = await PH.Wallet.updateNews({ hours }); if (hours && !news.allowed) toast('Allow notifications for Wallet in your phone’s settings first'); if (tab === 'settings') render();
 }
 ACT.upAllow = () => upNews(news.hours);
-async function openPage() { const { page } = await PH.Wallet.openedPage(); if (page === 'planned' && $('#sheet').hidden) return go('planned'); if (page !== 'app') return; toApp(); upCheck(false) } // a tapped notification
+/* a tapped notification, the widget or a shortcut on the icon. It waits until Wallet is unlocked, and never closes a form that is being filled in */
+let pageGo = '', pageT = 0;
+async function openPage() { const { page } = await PH.Wallet.openedPage(); if (page) { pageGo = page; pageOpen() } }
+function pageOpen() {
+  clearTimeout(pageT); if (!ready || LK.on() || document.documentElement.dataset.locked !== undefined || document.hidden) { pageT = setTimeout(pageOpen, 200); return } const page = pageGo; pageGo = '';
+  if (page === 'app') { toApp(); return upCheck(false) } if (page === 'home' || !page) return; if (!$('#sheet').hidden && ($('#rec') || $('#spF') || $('#scF') || SCAN?.busy || SCAN?.shots.length || !Phone.store.get('setup') && !T.size && !Phone.drive.on)) return page === 'planned' ? 0 : toast('Finish or close what’s open first');
+  if ($('#cal').open) $('#cal').close(); if (!$('#sheet').hidden) closeSheet();
+  if (page === 'planned') go('planned'); else if (page.startsWith('plan:')) { go('planned'); if (byId('plans', page.slice(5))) planSheet(page.slice(5)) } else if (page === 'scan') ACT.scan(); else if (page === 'tell') openTell(); else if (page === 'expense' || page === 'transfer') openForm({ type: page }, true);
+}
 PH.Wallet?.addListener('openPage', () => { if (ready) openPage() });
 PH.Wallet?.addListener('updateProgress', p => { if (!upLoad || upLoad.done) return; upLoad.pct = p.percent; const b = $('.upb'); if (!b) return; b.setAttribute('aria-valuenow', p.percent); b.firstChild.style.width = p.percent + '%'; $('#upS').textContent = p.percent < 100 ? `${p.percent}% done. Keep Wallet open.` : 'Checking the download…' });
 
@@ -150,9 +184,9 @@ PH.Wallet?.addListener('updateProgress', p => { if (!upLoad || upLoad.done) retu
 SETS.push([native ? 'This phone' : 'This computer', [
   ['lock', 'Security', 'lock', '#8a1f3d', () => LK.cfg.open ? 'Locked when it opens' : LK.cfg.eye ? 'Amounts are locked' : 'Off', lockPart],
   ['drive', 'Google Drive', 'cloud', '#1d6fb8', () => Phone.state()[1], drivePart],
-  ...(native ? [['remind', 'Reminders', 'bell', '#b26a00', () => RM().on ? 'On, at ' + RM().at : 'Off', remindPart], ['app', 'App updates', 'phoneI', '#4a5568', () => next ? `Version ${next.name} is ready` : 'Version ' + me.name, appPart]] : []),
+  ...(native ? [['remind', 'Reminders', 'bell', '#b26a00', () => RM().on ? 'On, at ' + RM().at : 'Off', remindPart], ['home', 'Home screen', 'home', '#6a3fc0', () => 'Widget and icon shortcuts', widPart], ['app', 'App updates', 'phoneI', '#4a5568', () => next ? `Version ${next.name} is ready` : 'Version ' + me.name, appPart]] : []),
 ]]);
-document.addEventListener('change', e => { const k = e.target.dataset?.ph; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (k === 'icon') iconSet(v); else if (k === 'rOn') remSet('on', v); else if (k === 'rBefore') remSet('before', v); else if (k === 'rAt') v && remSet('at', v); else if (k === 'upNews') upNews(+v); else if (k === 'often') Phone.setEvery(+v); else lockSet(k, k === 'after' ? +v : v) });
+document.addEventListener('change', e => { const k = e.target.dataset?.ph; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (k === 'icon') iconSet(v); else if (k === 'rOn') remSet('on', v); else if (k === 'rBefore') remSet('before', v); else if (k === 'rAt') v && remSet('at', v); else if (k === 'rAmt') remSet('amt', v); else if (k === 'wAmt') widSet(v); else if (k === 'upNews') upNews(+v); else if (k === 'often') Phone.setEvery(+v); else lockSet(k, k === 'after' ? +v : v) });
 
 /* ---- the back button ---- */
 let leaveAt = 0;
@@ -160,14 +194,14 @@ PH.App?.addListener('backButton', () => {
   if (LK.on()) return LK.back(); if (!ready) return PH.App.minimizeApp(); if (stepBack()) return;
   if (Date.now() - leaveAt < 2500) return PH.App.minimizeApp(); leaveAt = Date.now(); toast('Press back again to leave');
 });
-PH.App?.addListener('resume', () => { Phone.sync(); if (ready) { if (LK.cfg.hidden && !S.hide && !LK.stayed) { S.hide = true; saveS() } changed() } dayCopy(); Phone.onChange(); if (native && ready) { if (Date.now() - upAt > 6e5) upCheck(false); PH.Wallet.updateNews({}).then(r => news = r) } });
+PH.App?.addListener('resume', () => { Phone.sync(); if (ready) { if (LK.cfg.hidden && !S.hide && !LK.stayed) { S.hide = true; saveS() } changed() } dayCopy(); Phone.onChange(); if (native && ready) { paidIn(); if (Date.now() - upAt > 6e5) upCheck(false); PH.Wallet.updateNews({}).then(r => news = r) } });
 
 /* ---- start ---- */
 Phone.start(); Phone.store.opened.then(() => Object.assign(waiting, Phone.store.get('waiting') || {})).catch(() => { $('#view').innerHTML = '<p class="empty">Wallet couldn’t open its storage on this device. Close it and open it again.</p>' });
 { const w = setInterval(async () => {
   if (!ready) return; clearInterval(w); if (LK.cfg.hidden && !S.hide) { S.hide = true; saveS() }
   tellSync(); if (!T.size && !Phone.store.get('setup') && !Phone.drive.on) welcome();
-  if (native) { me = await PH.Wallet.version(); news = await PH.Wallet.updateNews({}); openPage(); sharedIn(); upCheck(false); dayCopy(); Phone.onChange();
+  if (native) { me = await PH.Wallet.version(); news = await PH.Wallet.updateNews({}); openPage(); sharedIn(); paidIn(); upCheck(false); dayCopy(); Phone.onChange();
     if (news.hours && !news.allowed && !Phone.store.get('askedNews') && T.size && !LK.on()) { await Phone.store.keep('askedNews', true); upNews(news.hours) } }
 }, 60) }
 
