@@ -10,3 +10,7 @@
 /* Reports: the arrow stays on the line. The Mac menu: every icon takes the same room */
 .more1>summary{flex-wrap:nowrap}.more1>summary h2{flex:none}.more1>summary .small{flex:1;min-width:0}.more1>summary .sp{display:none}
 #nav svg.i:not(.duo){margin:0 1.5px}
+/* sliding between pages (pageslide.js) */
+@media(max-width:860px){#main{touch-action:pan-y pinch-zoom;min-height:100dvh;box-sizing:border-box}}
+body.pgs #main{overflow-x:clip}body.pgs #perP{visibility:hidden}.pgv{will-change:transform}.pgm{transition:transform .22s ease-out}
+.pgb{position:fixed;bottom:0;overflow:hidden;z-index:1;container-type:inline-size;pointer-events:none;will-change:transform}
