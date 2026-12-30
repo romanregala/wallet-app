@@ -1,10 +1,20 @@
 {
-  "code": 51,
-  "name": "1.51",
-  "news": "New: a widget for your home screen, with what's safe to spend and buttons for Scan, Tell and Expense. Add it in Settings, Home screen. The amount stays hidden unless you turn it on. Hold Wallet's icon to scan a receipt, use Tell, or add an expense or a transfer. Reminders now come one for each payment, with a Paid button. Wallet adds the record the next time you open it. Tomorrow reminds you again a day later. In 1.50: Accounts, Records and Debts have fewer buttons at the top, so you see your lists sooner. In Accounts, tap the three dots to add an account, reorder them, or switch between list and tiles. In Records, the check beside the search box selects records, and the three dots export them. In Debts, three equal buttons: Split a bill, Lend or borrow, and Hold money. Everyone has the same colored face as in split bills. In Reports, totals no longer show twice. In 1.49: New: Share Wallet, in Settings. Send someone the app's link, or a small file with the shops, bills and shortcuts your Wallet learned. You pick what goes in the file. Your records, amounts, accounts and people are never in it. To add a file someone sent you, open Share Wallet and tap Add what someone sent you.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-51.apk",
-  "sha256": "2dc7231a638ad234a53584ec3be4cae639be9601c021a405de7d12bdcbc6b677",
+  "code": 52,
+  "name": "1.52",
+  "news": "New: card installments. When you add an expense paid with a credit card, turn on Pay in installments and choose the months. Budgets and Reports count one part each month, and the card's payment asks for only that month's part. The full amount left still counts against the card's limit. Open a card to see how many parts are paid, pay one off early, or add one you're already paying. In 1.51: New: a widget for your home screen, with what's safe to spend and buttons for Scan, Tell and Expense. Add it in Settings, Home screen. The amount stays hidden unless you turn it on. Hold Wallet's icon to scan a receipt, use Tell, or add an expense or a transfer. Reminders now come one for each payment, with a Paid button. Wallet adds the record the next time you open it. Tomorrow reminds you again a day later. In 1.50: Accounts, Records and Debts have fewer buttons at the top, so you see your lists sooner. In Accounts, tap the three dots to add an account, reorder them, or switch between list and tiles. In Records, the check beside the search box selects records, and the three dots export them. In Debts, three equal buttons: Split a bill, Lend or borrow, and Hold money. Everyone has the same colored face as in split bills. In Reports, totals no longer show twice.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-52.apk",
+  "sha256": "84683b60c933b68f62214b01284b84b0110bb2c72a52d4e88ced24a4ade67a41",
   "log": [
+    {
+      "code": 52,
+      "name": "1.52",
+      "date": "2026-12-30",
+      "news": [
+        "New: card installments. When you add an expense paid with a credit card, turn on Pay in installments and choose the months",
+        "Budgets and Reports count one part each month, and the card's payment asks for only that month's part. The full amount left still counts against the card's limit",
+        "Open a card to see how many parts are paid, pay one off early, or add one you're already paying"
+      ]
+    },
     {
       "code": 51,
       "name": "1.51",

@@ -2,7 +2,7 @@
    with the same dates of the year before. Opened from Reports, where its line shows in December, January and any whole year. */
 let YV = { y: '', i: 0 };
 const YSKIP = /fee|charge|loan|support|insurance|tax(es)?$|rent|electric|water|subscri|debt/i; // bills and fees are not "little things"
-const yearTx = (y, cut) => stat(txs()).filter(t => t.date.startsWith(y) && (!cut || t.date.slice(5) <= cut));
+const yearTx = (y, cut) => stat(spend()).filter(t => t.date.startsWith(y) && (!cut || t.date.slice(5) <= cut));
 const yearOf = y => cached('yearof' + y, () => {
   const now = y === today().slice(0, 4), cut = now ? today().slice(5) : '', py = String(+y - 1), l = yearTx(y), b = yearTx(py, cut), out = l.filter(t => t.type === 'expense'), f = flow(l), pf = b.length > 20 ? flow(b) : null;
   const cat = sumBy(out, t => t.cat), pcat = sumBy(b.filter(t => t.type === 'expense'), t => t.cat), months = [...Array(12)].map((_, k) => `${y}-${pad(k + 1)}`).filter(m => m <= thisMonth()).map(m => ({ m, o: flow(monthTx(m)).o })), used = months.filter(x => x.o > 0 && x.m !== (now && +today().slice(8) < 25 ? thisMonth() : ''));

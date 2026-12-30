@@ -15,7 +15,7 @@ const mpBase = () => cached('mpBase', () => {
   const u = usualPay(); if (!u) return null; const from = n?.date || t; return { recent: false, from, until: after(from), amt: u };
 });
 /* Everyday spending a day: the middle month of the last six, without bills, planned payments and trips */
-const mpEveryday = t => t.type === 'expense' && !t.plan && !t.labels?.length && !BILLS.test(t.cat || '');
+const mpEveryday = t => t.type === 'expense' && !t.plan && !t.inst && !t.part && !t.labels?.length && !BILLS.test(t.cat || '');
 const mpUsual = () => cached('mpUsual', () => { const l = [1, 2, 3, 4, 5, 6].map(k => addM(thisMonth(), -k)).filter(m => byMonth()[m]).map(m => total(stat(monthTx(m)).filter(mpEveryday))); return l.length ? Math.round(middle(l) / 30.4 / MP_EVERY) * MP_EVERY : 0 });
 /* Planned payments that take money: not income, nor a move between one's own daily accounts, which only passes through */
 const mpOut = p => p.php > 0 && !planIn(p) && !(p.type === 'transfer' && acct(p.to) && !isCard(acct(p.to)) && acct(p.to).kind !== 'Savings' && (!noNet(acct(p.to)) || S.plans.some(q => q.type === 'expense' && q.acct === p.to)));
@@ -55,7 +55,7 @@ function mpPlan(ed) {
 /* What went into the goals' accounts since the salary */
 const mpMoved = o => r2(o.goals.filter(x => x.g.a && x.amt > 0).reduce((s, x) => s + txs().filter(t => t.type === 'transfer' && t.to === x.g.a.id && t.date >= o.from && t.date <= today()).reduce((a, t) => a + t.php, 0), 0));
 /* The next three months. Card payments stay out, as they depend on what is bought until then. */
-const mpMonths = () => [1, 2, 3].map(k => { const m = addM(thisMonth(), k), l = mpDues().filter(p => ym(p.date) === m && !(p.type === 'transfer' && acct(p.to) && isCard(acct(p.to)))), odd = l.filter(mpOdd).sort((a, b) => b.php - a.php), sum = x => r2(x.reduce((a, p) => a + p.php, 0)); return { m, l, odd, all: sum(l), usual: sum(l.filter(p => !mpOdd(p))) } });
+const mpMonths = () => [1, 2, 3].map(k => { const m = addM(thisMonth(), k), l = mpDues().filter(p => ym(p.date) === m && !(p.type === 'transfer' && acct(p.to) && isCard(acct(p.to)))), odd = l.filter(mpOdd).sort((a, b) => b.php - a.php), sum = x => r2(x.reduce((a, p) => a + p.php, 0)), inst = r2(insts().reduce((s, x) => s + x.parts.reduce((a, p) => a + (!p.off && ym(p.date) === m ? p.php : 0), 0), 0)); return { m, l, odd, inst, all: r2(sum(l) + inst), usual: r2(sum(l.filter(p => !mpOdd(p))) + inst) } });
 /* At most three, the most pressing first. Each opens the place to do it. */
 function mpTips(o) {
   const out = [], late = due(0).filter(p => p.date < today() && !planIn(p)), min = live().find(a => isCard(a) && a.pay === 'min' && cardOwed(a.id) > .5);
@@ -86,8 +86,8 @@ function mpCard(o) {
 }
 function mpAheadBox(o) {
   const l = mpMonths(), next = o.later[0];
-  return `<section class="panel"><h2>Months ahead</h2>${l.map(x => `<div class="mpm"><span>${esc(mName(x.m, { month: 'short' }))}</span><span class="mpx"><b>${x.odd.length ? mpNames(x.odd) : x.l.length ? 'Your usual bills' : 'Nothing planned'}</b><small>${x.odd.length ? `${x.odd.length === 1 ? `${roundly(x.odd[0].php)} on ${mpDate(x.odd[0].date)}` : roundly(x.all - x.usual) + ' in all'}${x.usual ? `, on top of ${roundly(x.usual)} in usual bills` : ''}` : nOf(x.l.length, 'payment')}</small></span><b class="num">${roundly(x.all)}</b></div>`).join('')}
-    ${next ? `<p class="mpw">${icon('cal')}<span>${esc(next.name)} needs ${roundly(next.left)} by ${mpDate(next.date)}. ${next.n > 1 ? `Setting aside ${roundly(next.want)} from ${o.recent ? 'this salary and ' : ''}${next.n - (o.recent ? 1 : 0) === 1 ? 'the next one' : `each of the next ${next.n - (o.recent ? 1 : 0)}`} covers it.` : 'This salary has to cover it.'}</span></p>` : ''}<p class="small mut">From Planned. Card payments aren’t included, as they depend on what you buy.</p></section>`;
+  return `<section class="panel"><h2>Months ahead</h2>${l.map(x => `<div class="mpm"><span>${esc(mName(x.m, { month: 'short' }))}</span><span class="mpx"><b>${x.odd.length ? mpNames(x.odd) : x.l.length ? 'Your usual bills' : x.inst ? 'Card installments' : 'Nothing planned'}</b><small>${x.odd.length ? `${x.odd.length === 1 ? `${roundly(x.odd[0].php)} on ${mpDate(x.odd[0].date)}` : roundly(x.all - x.usual) + ' in all'}${x.usual ? `, on top of ${roundly(x.usual)} in usual bills` : ''}` : x.inst && !x.l.length ? '' : nOf(x.l.length, 'payment')}${x.inst ? `${x.l.length || x.odd.length ? ', ' : ''}${roundly(x.inst)} in installments` : ''}</small></span><b class="num">${roundly(x.all)}</b></div>`).join('')}
+    ${next ? `<p class="mpw">${icon('cal')}<span>${esc(next.name)} needs ${roundly(next.left)} by ${mpDate(next.date)}. ${next.n > 1 ? `Setting aside ${roundly(next.want)} from ${o.recent ? 'this salary and ' : ''}${next.n - (o.recent ? 1 : 0) === 1 ? 'the next one' : `each of the next ${next.n - (o.recent ? 1 : 0)}`} covers it.` : 'This salary has to cover it.'}</span></p>` : ''}<p class="small mut">From Planned. Card payments aren’t included, as they depend on what you buy${l.some(x => x.inst) ? ', only your installments' : ''}.</p></section>`;
 }
 function mpPage() {
   const o = mpPlan(); if (!o) return `<section class="panel"><h2>Plan your salary</h2><p class="mut" style="margin:8px 0 14px">Record a salary as income, with a category that has “Salary” in its name. The planner then shows how to divide it until the next payday.</p><button type="button" class="b p" data-a="mpPay">Add a salary</button></section>`;

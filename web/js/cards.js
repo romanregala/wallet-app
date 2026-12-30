@@ -10,7 +10,7 @@ function cardWays(a) {
     if (c.due > .5) l.push(['Statement', c.est ? 'Estimated from your records' : 'Avoids interest', c.due]);
     if (c.min > 0 && c.min < c.due) l.push(['Minimum', 'The bank adds interest to the rest', c.min]);
   }
-  if (c.owed > .5 && !l.some(x => Math.abs(x[2] - c.owed) < .01)) l.push(['Everything owed', c.ahead ? `Next statement comes out ${cday(c.stmt)}` : c.due > .5 ? `Includes ${m(c.since)} since the statement` : c.dueDate ? 'The statement is already paid' : 'Enter the statement to see what’s due', c.owed]);
+  if (c.now > .5 && !l.some(x => Math.abs(x[2] - c.now) < .01)) l.push([c.later ? 'Everything so far' : 'Everything owed', c.later ? 'Without the installments still to come' : c.ahead ? `Next statement comes out ${cday(c.stmt)}` : c.due > .5 ? `Includes ${m(c.since)} since the statement` : c.dueDate ? 'The statement is already paid' : 'Enter the statement to see what’s due', c.now]);
   return l;
 }
 function cardPicks(a) {

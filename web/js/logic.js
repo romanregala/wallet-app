@@ -60,10 +60,30 @@ const worth = () => cached('worth', () => {
 });
 
 const sumBy = (list, key) => { const o = {}; for (const t of list) { const k = key(t); if (k) o[k] = (o[k] || 0) + t.php } return o };
-const byMonth = () => cached('bym', () => { const o = {}; for (const t of txs()) (o[ym(t.date)] = o[ym(t.date)] || []).push(t); return o });
+/* Card installments. The record keeps the full price, as the bank takes it from the card's limit at once, and t.inst = { m: months, from: the first statement
+   it is on, fee: the interest, already in the amount }. S.insts holds those that began before Wallet: { id, acct, name, cat, amt, m, skip: parts already paid, from }.
+   A payment with t.po = its id pays the rest off early. Spending counts one part a month; what the card asks for leaves out the parts still to come. */
+const insts = () => cached('insts', () => {
+  const l = [], off = {}; for (const t of txs()) { if (t.po && t.type === 'transfer') off[t.po] = t.date; if (t.inst && t.type === 'expense' && acct(t.acct) && isCard(acct(t.acct))) l.push({ id: t.id, acct: t.acct, name: t.note || t.cat, amt: t.cur === (acct(t.acct).cur || 'PHP') ? t.amt : r2(t.php / rate(acct(t.acct).cur)), php: t.php, m: t.inst.m, from: t.inst.from, skip: 0, t }) }
+  for (const x of S.insts || []) if (acct(x.acct) && isCard(acct(x.acct))) l.push({ ...x, php: r2(x.amt * rate(acct(x.acct).cur)), skip: x.skip || 0 });
+  for (const x of l) {
+    x.off = off[x.id] || ''; x.each = r2(x.amt / x.m); x.parts = []; let left = 0, lp = 0; const ep = r2(x.php / x.m);
+    for (let k = 1; k <= x.m; k++) { const last = k === x.m, p = { k, date: onDay(addM(ym(x.from), k - 1), x.from.slice(8)), amt: last ? r2(x.amt - x.each * (x.m - 1)) : x.each, php: last ? r2(x.php - ep * (x.m - 1)) : ep }; if (x.off && p.date > x.off) { left += p.amt; lp += p.php } else x.parts.push(p) }
+    if (left) x.parts.push({ k: x.parts.length + 1, date: x.off, amt: r2(left), php: r2(lp), off: true });
+  }
+  return l;
+});
+const instSum = (id, after, to = '9999') => r2(insts().reduce((s, x) => x.acct === id ? s + x.parts.reduce((a, p) => a + (!p.off && p.date > after && p.date <= to ? p.amt : 0), 0) : s, 0));
+/* The records as spending: an installment is its monthly parts so far instead of the full price */
+const spend = () => cached('spend', () => {
+  const l = insts(), t = today(); if (!l.length) return txs(); const own = new Set(l.filter(x => x.t).map(x => x.id)), out = txs().filter(x => !own.has(x.id));
+  for (const x of l) for (const p of x.parts) if (p.date <= t && p.k > x.skip) { const { inst, ...b } = x.t || { id: x.id, type: 'expense', cat: x.cat, note: x.name, acct: x.acct }; out.push({ ...b, cur: acct(x.acct).cur || 'PHP', amt: p.amt, php: p.php, date: p.date, part: p.k, of: x.m }) }
+  return out.sort((a, b) => b.date.localeCompare(a.date) || (b.ts || 0) - (a.ts || 0));
+});
+const byMonth = () => cached('bym', () => { const o = {}; for (const t of spend()) (o[ym(t.date)] = o[ym(t.date)] || []).push(t); return o });
 const monthTx = m => stat(byMonth()[m] || []);
 const flow = list => { let i = 0, o = 0; for (const t of list) t.type === 'income' ? i += t.php : t.type === 'expense' ? o += t.php : 0; return { i, o, net: i - o } };
-const inRange = (a, b) => stat(txs()).filter(t => t.date >= a && t.date <= b);
+const inRange = (a, b) => stat(spend()).filter(t => t.date >= a && t.date <= b);
 
 /* Debts, worked out: what is left (+ they owe me, − I owe them), the total and what has been paid of it. */
 const signed = t => (t.dir === 'out' ? 1 : -1) * t.php;
@@ -92,40 +112,45 @@ const names = () => people().filter(p => !p.off).sort((a, b) => !!(b.kept || b.n
 
 const budgetRange = b => { const t = today(); return b.period === 'year' ? [t.slice(0, 4) + '-01-01', t.slice(0, 4) + '-12-31'] : b.period === 'once' ? [b.from || '2000-01-01', b.until || '2999-12-31'] : [ym(t) + '-01', ym(t) + '-31'] };
 const inBudget = b => { const [x, y] = budgetRange(b); return t => t.type === 'expense' && t.date >= x && t.date <= y && (!b.cats?.length || b.cats.includes(t.cat)) && (b.label ? (t.labels || []).includes(b.label) : !b.noTrips || !t.labels?.length) }; // noTrips: labels are only for trips and projects
-const budgets = () => cached('bud', () => S.budgets.map(b => { const spent = r2(stat(txs()).filter(inBudget(b)).reduce((a, t) => a + t.php, 0)); return { ...b, spent, left: r2(b.limit - spent) } }));
+const budgets = () => cached('bud', () => S.budgets.map(b => { const spent = r2(stat(b.label ? txs() : spend()).filter(inBudget(b)).reduce((a, t) => a + t.php, 0)); return { ...b, spent, left: r2(b.limit - spent) } }));
 
 const cardOwed = id => Math.max(-(balances()[id] || 0), 0);
 /* Credit cards. With a statement day and a due day set, what must be paid by the due date is what was on the last statement, less payments since.
    a.bill = { on, due, amt, min } is the statement copied from the bank, and counts until the next statement day. Without it, the statement is worked out
-   from the records (est). a.pay says what Planned counts for the card: the statement (nothing stored), 'min' or 'all'. Amounts are in the card's currency. */
+   from the records (est). Installment parts still to come (later) are owed but not asked for: now is owed without them. a.pay says what Planned counts for the card: the statement (nothing stored), 'min' or 'all'. Amounts are in the card's currency. */
 const onDay = (m, d) => { const [y, k] = m.split('-').map(Number); return m + '-' + pad(Math.min(+d, new Date(y, k, 0).getDate())) };
 const cardPlan = id => S.plans.find(p => p.type === 'transfer' && p.to === id && p.unit === 'm' && (+p.every || 1) === 1 && !(+p.amt > 0));
 const cardInfo = a => {
   const owed = cardOwed(a.id), o = { owed, limit: +a.limit || 0 }; if (o.limit) { o.free = r2(o.limit - owed); o.used = owed / o.limit * 100 }
-  if (!a.stmt || !a.due) return o;
+  const wait = d => { o.later = Math.min(owed, instSum(a.id, d)); o.now = r2(owed - o.later) }; wait(today()); if (!a.stmt || !a.due) return o;
   const t = today(); let m = ym(t); if (onDay(m, a.stmt) > t) m = addM(m, -1); o.stmt = onDay(m, a.stmt);
   o.dueDate = onDay(m, a.due); if (o.dueDate <= o.stmt) o.dueDate = onDay(addM(m, 1), a.due);
   // once this cycle's payment is ticked off in Planned, the card looks ahead to the next one: everything owed so far
-  const p = cardPlan(a.id); if (p && p.next > o.dueDate) { o.ahead = true; o.dueDate = p.next; o.stmt = onDay(ym(o.dueDate), a.stmt); if (o.stmt >= o.dueDate) o.stmt = onDay(addM(ym(o.dueDate), -1), a.stmt); o.due = o.ask = owed; o.since = 0; o.min = 0; o.left = dayGap(t, o.dueDate); return o }
-  let since = 0, paid = 0; // spent and paid after the statement
+  const p = cardPlan(a.id); if (p && p.next > o.dueDate) { o.ahead = true; o.dueDate = p.next; o.stmt = onDay(ym(o.dueDate), a.stmt); if (o.stmt >= o.dueDate) o.stmt = onDay(addM(ym(o.dueDate), -1), a.stmt); wait(o.stmt); o.due = o.ask = o.now; o.since = 0; o.min = 0; o.left = dayGap(t, o.dueDate); return o }
+  wait(o.stmt); let since = 0, paid = 0; const I = new Map(insts().map(x => [x.id, x])); // spent and paid after the statement
+  for (const x of I.values()) if (x.acct === a.id && x.off > o.stmt) since += x.parts.find(p => p.off)?.amt || 0;
   for (const x of txs()) {
     if (x.date <= o.stmt) break; const v = x.php / rate(a.cur), into = x.type === 'income' || (x.type === 'person' || x.type === 'adjust') && x.dir === 'in';
+    if (x.io || I.get(x.id)?.t) continue; if (x.type === 'transfer' && x.to === a.id && I.has(x.po)) { since -= v; continue } // the rest of an installment, paid off apart from the statement
     if (x.type === 'transfer' && x.to === a.id) paid += x.cur2 === (a.cur || 'PHP') && x.amt2 ? x.amt2 : v; else if (x.acct === a.id) { if (!into) since += v; else if (x.type !== 'adjust') paid += v }
   }
   const b = a.bill?.on === o.stmt ? a.bill : null; o.est = !b;
-  if (b) { o.bill = b; o.dueDate = b.due || o.dueDate; o.due = r2(Math.max(0, b.amt - paid)); o.min = b.min > 0 ? r2(Math.min(o.due, Math.max(0, b.min - paid))) : 0 } else { o.due = r2(Math.max(0, owed - since)); o.min = 0 }
-  o.since = r2(Math.max(0, owed - o.due)); o.ask = a.pay === 'all' ? Math.max(owed, o.due) : a.pay === 'min' && b?.min > 0 ? o.min : o.due; o.left = dayGap(t, o.dueDate); return o;
+  if (b) { o.bill = b; o.dueDate = b.due || o.dueDate; o.due = r2(Math.max(0, b.amt - paid)); o.min = b.min > 0 ? r2(Math.min(o.due, Math.max(0, b.min - paid))) : 0 } else { o.due = r2(Math.max(0, o.now - since)); o.min = 0 }
+  o.since = r2(Math.max(0, o.now - o.due)); o.ask = a.pay === 'all' ? Math.max(o.now, o.due) : a.pay === 'min' && b?.min > 0 ? o.min : o.due; o.left = dayGap(t, o.dueDate); return o;
 };
-const cardAsk = a => { const c = cardInfo(a); return c.dueDate ? c.ask : c.owed };
+const cardAsk = a => { const c = cardInfo(a); return c.dueDate ? c.ask : c.now };
 const planAmt = p => { const a = p.type === 'transfer' && acct(p.to); return a && isCard(a) && !(+p.amt > 0) ? cardAsk(a) : +p.amt || 0 };
 const plans = () => S.plans.filter(p => !p.until || p.next <= p.until).map(p => ({ ...p, php: planAmt(p) * rate(p.cur), days: dayGap(today(), p.next) })).sort((a, b) => a.next.localeCompare(b.next));
 /* Planned payments are shown in these groups, worked out from what each one is */
 const PLAN_GROUPS = [['card', 'Credit cards'], ['bill', 'Bills & loans'], ['sub', 'Subscriptions'], ['ins', 'Insurance & health'], ['save', 'Savings & contributions'], ['tax', 'Taxes & fees'], ['ppl', 'People & income']];
 const planGroup = p => p.type === 'transfer' ? (acct(p.to) && isCard(acct(p.to)) ? 'card' : 'save') : p.type === 'person' || p.type === 'income' ? 'ppl' : p.cat === 'Subscriptions' ? 'sub' : /^(Insurance|Health)$/.test(p.cat) ? 'ins' : /^(Taxes|Fees & charges)$/.test(p.cat) ? 'tax' : 'bill';
 const everyTxt = p => { const n = +p.every || 1; return (p.unit === 'y' ? (n > 1 ? `Every ${n} years` : 'Every year') : n > 1 ? `Every ${n} months` : 'Every month') + (p.until ? ', until ' + fdate(p.until, { month: 'short', year: 'numeric' }) : '') };
+/* A card's later payments: the first takes what this one leaves out, and each has that month's installments */
+const cardNext = (a, p, k, was, d) => { const c = cardInfo(a), r = rate(a.cur); return r2((k === 2 && c.dueDate ? Math.max(0, c.now * r - p.php) : 0) + instSum(a.id, k === 2 ? c.stmt || today() : stmtFor(a, was), stmtFor(a, d)) * r) };
+const stmtFor = (a, d) => { if (!a.stmt || !a.due) return d; const s = onDay(ym(d), a.stmt); return s < d ? s : onDay(addM(ym(d), -1), a.stmt) }; // the statement a payment on this day is for
 function due(win) { // each planned payment inside the next `win` days, repeats included
   const end = dstr(new Date(Date.now() + win * 864e5)), out = [];
-  for (const p of plans()) { let d = p.next, k = 0; while (d <= end && (!p.until || d <= p.until) && k++ < 40) { const to = p.type === 'transfer' && acct(p.to), card = to && isCard(to) && to; out.push({ ...p, date: d, php: card && k > 1 && !(+p.amt > 0) ? (k === 2 && cardInfo(card).dueDate ? r2(Math.max(0, cardOwed(card.id) * rate(card.cur) - p.php)) : 0) : p.php }); d = stepDate(p.next, k * (+p.every || 1), p.unit) } }
+  for (const p of plans()) { let d = p.next, k = 0, was = ''; while (d <= end && (!p.until || d <= p.until) && k++ < 40) { const to = p.type === 'transfer' && acct(p.to), card = to && isCard(to) && to; out.push({ ...p, date: d, php: card && k > 1 && !(+p.amt > 0) ? cardNext(card, p, k, was, d) : p.php }); was = d; d = stepDate(p.next, k * (+p.every || 1), p.unit) } }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 

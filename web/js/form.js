@@ -52,7 +52,7 @@ const cashOf = () => { const c = live().filter(a => a.kind === 'Cash'), coin = c
 function openForm(t, isNew) {
   const type = t?.type && t.type !== 'adjust' ? t.type : 'expense';
   F = { id: isNew ? null : t.id, type, amt: '', cur: 'PHP', date: today(), note: '', labels: isNew && tripNow() ? [tripNow()] : [], dir: 'in', split: [], ...clone(t || {}) };
-  if (isNew) { delete F.id; delete F.ts; delete F.old } F.type = t?.type || type; F.labels = F.labels || [];
+  if (isNew) { delete F.id; delete F.ts; delete F.old } F.type = t?.type || type; if (t?.inst && !F.ins) { F.ins = inOf(t); if (t.inst.fee) F.amt = r2(t.amt - t.inst.fee) } F.labels = F.labels || [];
   if (!F.acct || !acct(F.acct)) F.acct = usualAcct(F.type === 'income' ? 'income' : 'expense', F.cat);
   if (!t?.cur && acct(F.acct)) F.cur = acct(F.acct).cur || 'PHP';
   F.amt = F.amt ? String(F.amt) : ''; drawForm(true);
@@ -78,6 +78,7 @@ function drawForm(focus) {
     if (S.cats[ty] && !f.from) { const all = topCats(ty), few = f.allCats || all.length < 9 ? all : [...new Set([...all.slice(0, 7), ...(f.cat ? [f.cat] : [])])].slice(0, 8); if (f.cat && !few.includes(f.cat)) few.push(f.cat);
       h += `<span class="lb">Category</span><div class="cats">${few.map(c => `<button type="button" class="cat" data-a="cat" data-v="${esc(c)}" ${press(f.cat === c)}>${catIc(c)}${esc(c)}</button>`).join('')}${few.length < all.length ? `<button type="button" class="cat" data-a="allcats"><span class="ic" style="--c:#5b6370">${icon('more')}</span>All</button>` : ''}</div>` }
     h += `${noteField(f)}`;
+    if (ty === 'expense') h += inForm(f);
     if (ty === 'expense') h += `${f.cat === 'Eating out' ? `<div class="sec"><span class="lb">With</span><div class="chips">${WITHS.map(([k, n]) => `<button type="button" class="chip" data-a="with" data-v="${k}" ${press(f.w === k)}>${n}</button>`).join('')}</div></div>` : ''}
       ${paysCash(f) ? cashRow(f) : ''}
       ${isNew && !f.from ? `<div class="sec">${f.split.length ? `<p class="small" style="margin:0 0 8px">Shared with ${f.split.map(x => `${esc(x.who)} ${money(calc(x.amt) || 0, f.cur)}`).join(', ')}. <span id="fMine"></span></p>` : ''}<button type="button" class="b s" data-a="split">${f.split.length ? 'Change the split' : 'Split with someone'}</button>${hq('split')}</div>` : ''}`;
@@ -109,7 +110,7 @@ function pickLabels() {
 function pull() { // read the inputs into F
   if (!F || !$('#rec')) return; const v = id => $('#' + id)?.value; if ($('#fDebt') && !$('#dbtL').hidden && F.debt !== undefined) F.debt = v('fDebt');
   const m = { fAmt: 'amt', fCur: 'cur', fRate: 'rate', fAcct: 'acct', fTo: 'to', fA2: 'amt2', fFee: 'fee', fNote: 'note', fPerson: 'person', fDate: 'date', fChg: 'chg', fCoin: 'coins', fPassA: 'passA' };
-  for (const k in m) if ($('#' + k)) F[m[k]] = v(k); if ($('#fPass')) F.pass = $('#fPass').checked; if ($('#fTpl')) { F.asTpl = $('#fTpl').checked; F.tplName = $('#fTplN').value.trim() }
+  for (const k in m) if ($('#' + k)) F[m[k]] = v(k); if ($('#inB') && F.ins) { F.ins.fee = v('inF'); if (v('inM')) F.ins.m = +v('inM') || v('inM'); else if (!IN_MONTHS.includes(+F.ins.m)) F.ins.m = '' } if ($('#fPass')) F.pass = $('#fPass').checked; if ($('#fTpl')) { F.asTpl = $('#fTpl').checked; F.tplName = $('#fTplN').value.trim() }
 }
 function formSync() {
   $('#box').classList.toggle('mine', !F.id);
@@ -117,12 +118,13 @@ function formSync() {
   $('#fEq').textContent = /[+−×÷*/-]/.test(f.amt.slice(1)) && !isNaN(n) ? '= ' + exact(n, f.cur) : fx && n && +(f.rate || rate(f.cur)) ? '≈ ' + money(n * (f.rate || rate(f.cur))) : '';
   $('#fRateL').hidden = !fx; if (fx) { $('#fRc').textContent = f.cur; if (!$('#fRate').value) { $('#fRate').value = rate(f.cur); f.rate = rate(f.cur) } }
   if ($('#fA2L')) { const d = to && (to.cur || 'PHP') !== f.cur; $('#fA2L').hidden = !d; if (d) $('#fA2c').textContent = 'in ' + (to.cur || 'PHP') }
-  autoNote(f); noteSync(); debtPick(f); cashSync(f);
+  inSync(f); autoNote(f); noteSync(); debtPick(f); cashSync(f);
   if ($('#fMine')) { const o = f.split.reduce((a, s) => a + (calc(s.amt) || 0), 0); $('#fMine').innerHTML = n ? `Your share: <b>${money(n - o, f.cur)}</b>` : '' }
   const say = $('#fSay'); let s = '';
   if (f.type === 'person' && f.person && n) { const b = (people().find(p => norm(p.name) === norm(f.person))?.bal || 0) - (f.id ? (T.get(f.id)?.dir === 'out' ? 1 : -1) * (T.get(f.id)?.php || 0) : 0), php = n * (fx ? +f.rate || 1 : 1), e = f.pass && f.dir === 'in' ? b : b + (f.dir === 'out' ? php : -php); s = `After this, ${Math.abs(e) < .5 ? 'you and ' + f.person + ' are even' : e > 0 ? f.person + ' owes you ' + money(e) : 'you’re holding ' + money(-e) + ' for ' + f.person}. This is not counted as income or spending.` }
   else if (f.type === 'expense' && f.from) { const e = -(people().find(p => p.name === f.from)?.bal || 0) - (n || 0) * (fx ? +f.rate || 1 : 1); s = `Paid with ${f.from}’s money, so it isn’t counted as your spending. ${e < -.5 ? f.from + ' will owe you ' + money(-e) : 'You’ll still hold ' + money(Math.max(e, 0))}.` }
   else if (f.date > today()) s = 'This date is in the future, but the balance changes right away.';
+  else if (f.po && f.type === 'transfer') s = 'This pays off the rest of the installment. No more monthly parts come after it.';
   else if (f.type === 'transfer' && f.to && f.acct && f.to !== f.acct) s = 'Moving your own money. Not counted as income or spending, so no label is needed.';
   const cs = cashSay(f, !!$('#pamS')); if ($('#pamS')) { $('#pamS').textContent = cs; $('#pamS').hidden = !cs } else if (cs) s = cs + (s ? ' ' + s : '');
   say.hidden = !s; say.textContent = s; tplSync(f);
@@ -132,12 +134,12 @@ function build(f, old) {
   const n = calc(f.amt), fx = f.cur !== 'PHP', rt = fx ? +f.rate : 1, no = m => { throw new Error(m) };
   if (!(n > 0)) return no('Enter an amount'); if (!(rt > 0)) return no('Enter the exchange rate'); if (!f.date) return no('Pick a date'); if (!acct(f.acct)) return no('Pick an account');
   const now = new Date(), t = { id: f.id || uid(), type: f.type, amt: n, cur: f.cur, php: r2(old && old.amt === n && old.cur === f.cur && !f.rateEd ? old.php : n * rt), acct: f.acct, date: f.date, note: f.note.trim(), ts: old ? (old.date === f.date ? old.ts : Date.parse(f.date + 'T12:00')) || Date.now() : f.date === today() ? Date.now() : Date.parse(f.date + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes())) };
-  const labels = f.labels.filter(Boolean); if (labels.length) t.labels = labels; if (f.src) t.src = f.src; if (f.by) t.by = f.by; if (f.g) t.g = f.g; if (f.old) t.old = 1; if (f.plan) t.plan = f.plan; if (f.rc?.length) t.rc = f.rc; if (f.ref) t.ref = f.ref; if (old?.total && old.amt === n) t.total = old.total;
+  const labels = f.labels.filter(Boolean); if (labels.length) t.labels = labels; if (f.src) t.src = f.src; if (f.by) t.by = f.by; if (f.g) t.g = f.g; if (f.old) t.old = 1; if (f.plan) t.plan = f.plan; if (f.rc?.length) t.rc = f.rc; if (f.ref) t.ref = f.ref; if (old?.total && old.amt === n) t.total = old.total; if (f.io && f.type === 'adjust') t.io = f.io;
   const add = [t], leg = x => ({ id: uid(), cur: f.cur, date: t.date, ts: t.ts, g: t.g = t.g || uid(), ...(labels.length ? { labels } : {}), ...x });
   let bl; const nm = w => people().find(p => norm(p.name) === norm(w))?.name || w.trim();
   if (f.type === 'expense' && f.from && !f.id) Object.assign(t, { type: 'person', dir: 'out', person: f.from, note: t.note || f.cat || '' });
   else if (f.type === 'transfer') {
-    if (!acct(f.to)) return no('Pick where the money went'); if (f.to === f.acct) return no('Pick two different accounts'); t.to = f.to;
+    if (!acct(f.to)) return no('Pick where the money went'); if (f.to === f.acct) return no('Pick two different accounts'); t.to = f.to; if (f.po) t.po = f.po;
     const c2 = acct(f.to).cur || 'PHP'; if (c2 !== f.cur) { const v = calc(f.amt2 || ''); t.amt2 = v > 0 ? v : r2(t.php / rate(c2)); t.cur2 = c2 } else if (old && old.amt2 && old.amt === n) t.amt2 = old.amt2;
     const fee = calc(f.fee || ''); if (fee > 0) add.push(leg({ type: 'expense', amt: fee, php: r2(fee * rt), acct: f.acct, cat: S.cats.expense.includes('Fees & charges') ? 'Fees & charges' : 'Other', note: f.feeNote || 'Transfer fee' }));
   } else if (f.type === 'person') {
@@ -145,7 +147,7 @@ function build(f, old) {
     if (f.pass && f.dir === 'in' && !f.id) { if (!acct(f.passA)) return no('Pick the account you sent it from'); add.push(leg({ type: 'person', dir: 'out', person: t.person, amt: n, php: t.php, acct: f.passA, note: t.note || 'Sent on' })) }
   } else if (f.type === 'adjust') t.dir = f.dir;
   else {
-    if (!f.cat) return no('Pick a category'); t.cat = f.cat; if (f.w && f.type === 'expense' && f.cat === 'Eating out') t.w = f.w;
+    if (!f.cat) return no('Pick a category'); t.cat = f.cat; inBuild(f, t, rt, old, no); if (f.w && f.type === 'expense' && f.cat === 'Eating out') t.w = f.w;
     const sp = f.type === 'expense' && !f.id ? f.split.filter(s => s.who.trim() || s.amt) : []; let theirs = 0;
     for (const s of sp) { const v = calc(s.amt); if (!s.who.trim() || !(v > 0)) return no('Fill in each person and their share'); theirs = r2(theirs + v) }
     if (theirs > n) return no('The shares add up to more than the total'); if (sp.length) bl = billAdd(add, t, rt, sp.map(s => ({ who: nm(s.who), amt: s.amt })), leg, f);
