@@ -74,23 +74,52 @@ function learnShop(r, f) { // gives back a way to undo it, or nothing when there
   if (!note) return null; if (shopKey(note) === k) { if (!old) return null; delete next[old.k] } else { if (old && old.note === note && old.cat === f.cat) return null; delete next[old?.k]; next[old?.k || k] = { note, cat: f.cat, as: old?.as || r.shop } }
   S.shopAs = next; saveS(); return { said: shopKey(note) !== k && old?.note !== note, undo: () => { S.shopAs = was; saveS() } };
 }
+/* An item's category: what I chose for it before (S.itemAs), what the words say, or a note of mine that is just this item */
+const itemKey = n => norm(n).replace(/\S*\d\S*/g, '').replace(/\s+/g, ' ').trim();
+const itemCatOf = n => { const k = itemKey(n), has = c => S.cats.expense.includes(c), mine = S.itemAs?.[k]; if (mine && has(mine)) return mine; const c = Receipt.itemCat(n), note = k.length > 3 && noteIndex().ix.expense[k]?.cat; return c && (c === 'any' || has(c)) ? c === 'any' && note && has(note) ? note : c : note && has(note) ? note : '' };
+function learnItems(x, f) { // another category than the items suggested: next time these items go there
+  const c = x.byItems; if (!c || !f.cat || f.cat === c) return null; const was = S.itemAs, l = x.read.items.filter(i => itemCatOf(i.n) === c).map(i => itemKey(i.n)).filter(k => k.length > 2); if (!l.length) return null;
+  const next = { ...was }; for (const k of l) { delete next[k]; next[k] = f.cat } S.itemAs = Object.fromEntries(Object.entries(next).slice(-300)); saveS(); return () => { S.itemAs = was; saveS() };
+}
 /* notes I use most in a category, to tap instead of typing */
 const usualNotes = cat => { const lim = dstr(new Date(Date.now() - 365 * 864e5)), n = {}; if (!cat) return []; for (const t of txs()) { if (t.date < lim) break; if (t.type !== 'expense' || t.cat !== cat || !t.note || t.note.length > 28) continue; const k = norm(t.note), x = n[k] ||= { note: t.note, n: 0 }; x.n++ } return Object.values(n).filter(x => x.n > 1).sort((a, b) => b.n - a.n).slice(0, 5).map(x => x.note) };
 function scanNames() {
   if (SCAN.shots[SCAN.i].read.slip) return slipNames(); const e = $('#scNm'); if (!e) return; const x = SCAN.shots[SCAN.i], f = x.f, mine = x.as; if (mine && f.note === mine.note) { e.innerHTML = `<p class="small mut">Printed as ${esc(mine.as)}. <button type="button" class="lnk" data-a="scanForget">Use that instead</button></p>`; return }
-  const l = x.read.shop && f.note === x.read.shop && !x.old ? usualNotes(f.cat) : []; e.innerHTML = l.length ? `<span class="small mut">Do you call it something else? Wallet remembers it</span><div class="chips scrollx">${l.map(n => `<button type="button" class="chip" data-a="scanName" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '';
+  const l = x.read.shop && f.note === x.read.shop && !x.old && !x.read.paper ? usualNotes(f.cat) : []; e.innerHTML = l.length ? `<span class="small mut">Do you call it something else? Wallet remembers it</span><div class="chips scrollx">${l.map(n => `<button type="button" class="chip" data-a="scanName" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : '';
 }
+/* Rides, the way I write them: "Grab - Office to Trinoma". S.places keeps the names I give to places; places in my earlier notes count too. */
+const RIDE_NOTE = /^(.+?)\s+-\s+(.+?)\s+to\s+(.+)$/i;
+const ridePast = () => cached('rides', () => { const p = {}, apps = {}; for (const t of txs()) { if (t.type !== 'expense' || !t.note) continue; const m = t.note.trim().match(RIDE_NOTE), a = shopKey(m ? m[1] : t.note); if (m) for (const n of [m[2], m[3]]) { const k = shopKey(n); if (k.length > 2) { const x = p[k] ||= { n: n.trim(), c: 0 }; x.c++ } } if (m || a.length < 9) { const x = apps[a] ||= { name: {}, cat: {}, acct: {} }, add = (o, v) => v && (o[v] = (o[v] || 0) + 1); add(x.name, (m ? m[1] : t.note).trim()); add(x.cat, t.cat); if (acct(t.acct) && !acct(t.acct).archived && (acct(t.acct).cur || 'PHP') === 'PHP') add(x.acct, t.acct) } } return { p, apps } });
+const mostOf = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+function placeName(n) { // { n, known }
+  const k = shopKey(n), mine = S.places?.[k]; if (mine) return { n: mine, known: true }; const { p } = ridePast(); if (p[k]) return { n: p[k].n, known: true };
+  const b = Object.entries(p).filter(([x]) => x.length > 4 && k.startsWith(x)).sort((a, c) => c[0].length - a[0].length || c[1].c - a[1].c)[0]; return b ? { n: b[1].n, known: true } : { n, known: false };
+}
+function rideDraft(rd) {
+  const past = ridePast().apps[shopKey(rd.app)], name = mostOf(past?.name) || rd.app, a = rd.from && placeName(rd.from), b = rd.to && placeName(rd.to);
+  return { note: a && b ? `${name} - ${a.n} to ${b.n}` : name, cat: mostOf(past?.cat), acct: (rd.by === 'grabpay' && live().find(x => /grab ?pay/i.test(x.name))?.id) || mostOf(past?.acct), sure: !!(a?.known && b?.known) };
+}
+function learnRide(x, f) { // the names I gave to the two places
+  const rd = x.read.ride, m = f.note.trim().match(RIDE_NOTE); if (!m || !rd.from) return null; const was = S.places, next = { ...was }; let said = false;
+  for (const [app, me] of [[rd.from, m[2].trim()], [rd.to, m[3].trim()]]) { const k = shopKey(app); if (k.length > 2 && placeName(app).n !== me) { delete next[k]; next[k] = me; said = true } } if (!said) return null;
+  S.places = Object.fromEntries(Object.entries(next).slice(-300)); saveS(); return { said: false, undo: () => { S.places = was; saveS() } };
+}
+/* the bank printed near the payment, when one of my accounts carries its name */
+const bankOn = (r, a) => { const w = norm(a.name).split(' ')[0]; return r.paidBy === 'card' && ['Bank', 'Credit card'].includes(a.kind) && w.length > 2 && (r.pay || []).some(t => t.split(' ').includes(w)) && !((r.pay || []).some(t => /\bdebit\b/.test(t)) && a.kind === 'Credit card') };
 function draftOf(r) {
-  const as = myName(r), old = as || r.shop && knownShop(r), has = c => S.cats.expense.includes(c), cat = old && has(old.cat) ? old.cat : has(r.cat) && (r.shopSure || r.catOwn) ? r.cat : (r.shop && guessCat('expense', r.shop)) || (has(r.cat) ? r.cat : '');
-  const l = live(), bill = cashOf().bill || l.find(a => a.kind === 'Cash')?.id, named = r.paidBy && l.find(a => r.paidBy === 'gcash' ? /g-?cash/i.test(a.name) : r.paidBy === 'maya' ? /maya/i.test(a.name) : false)?.id, usual = usualAcct('expense', cat);
-  const at = r.paidBy === 'cash' && bill ? bill : named || usual, cur = acct(at)?.cur || 'PHP';
+  const rd = r.ride && rideDraft(r.ride), paper = rd ? { note: rd.note, cat: rd.cat } : r.paper && Object.entries(noteIndex().ix.expense).filter(([k]) => k.split(' ').includes(r.paper)).sort((a, b) => b[1].n - a[1].n)[0]?.[1]; // how I wrote such a top-up or ticket before
+  const as = rd ? null : myName(r), old = as || paper || !r.paper && r.shop && knownShop(r), has = c => S.cats.expense.includes(c), base = old && has(old.cat) ? old.cat : has(r.cat) && (r.shopSure || r.catOwn) ? r.cat : (r.shop && guessCat('expense', r.shop)) || (has(r.cat) ? r.cat : '');
+  /* a shop that sells many things: what was bought says more than its name. A name I gave it myself wins. */
+  const it = !r.paper && !as?.cat && Receipt.bought(r.items || [], itemCatOf), byItems = it && has(it.cat) && (!base || ['Groceries', 'Shopping'].includes(base) || !old && !r.shopSure && !r.catOwn) ? it : null, cat = byItems ? it.cat : base;
+  const l = live(), bill = cashOf().bill || l.find(a => a.kind === 'Cash')?.id, named = r.paidBy && l.find(a => r.paidBy === 'gcash' ? /g-?cash/i.test(a.name) : r.paidBy === 'maya' ? /maya/i.test(a.name) : bankOn(r, a))?.id, usual = usualAcct('expense', cat);
+  const at = rd?.acct ? rd.acct : r.paidBy === 'cash' && bill ? bill : named || usual, cur = acct(at)?.cur || 'PHP';
   const f = { type: 'expense', amt: r.total ? r.total.toFixed(2) : '', cur, rate: cur === 'PHP' ? '' : rate(cur), date: r.date || today(), note: old ? old.note : r.shop, cat, acct: at, labels: tripNow() ? [tripNow()] : [], split: [], dir: 'in', src: 'scan', pay: '', coins: '', chg: '' };
   f.gave = r.gave || 0; if (r.cash) paidWith(f, r.total)
-  const ask = { amt: !r.total ? 'Couldn’t find it. Please type it' : r.totalSure ? '' : 'Not sure. Please check', note: r.shop || old ? (old || r.shopSure ? '' : 'Not sure. Please check') : 'Couldn’t find it', cat: !cat ? 'Please choose one' : old || r.shopSure ? '' : 'Not sure. Please check', date: !r.date ? 'Not found, so today' : r.dateSure || r.date === today() ? '' : 'Not sure. Please check', acct: r.paidBy === 'card' && acct(at)?.kind !== 'Credit card' ? 'It looks paid by card' : '' };
-  return { f, ask, as, old: !!old };
+  const ask = { amt: !r.total ? 'Couldn’t find it. Please type it' : r.totalSure ? '' : 'Not sure. Please check', note: rd ? (!r.ride.from ? 'Couldn’t find the route' : rd.sure ? '' : 'The route as the app names it. Please check') : r.shop || old ? (old || r.shopSure ? '' : 'Not sure. Please check') : 'Couldn’t find it', cat: !cat ? 'Please choose one' : byItems && !(old && base === cat) ? (S.itemAs?.[itemKey(it.of)] === cat && it.sure ? '' : `From the items, like ${it.of}. Please check`) : old || r.shopSure ? '' : 'Not sure. Please check', date: !r.date ? 'Not found, so today' : r.dateSure || r.date === today() ? '' : 'Not sure. Please check', acct: named && r.paidBy === 'card' ? 'Its bank is on the receipt. Please check' : r.paidBy === 'card' && acct(at)?.kind !== 'Credit card' ? 'It looks paid by card' : '' };
+  return { f, ask, as, old: !!old, byItems: byItems ? cat : '' };
 }
 /* a guess that is right needs one tap on its small check */
-const okBtn = (k, a) => a === 'Not sure. Please check' ? `<button type="button" class="sok" data-a="scanOk" data-v="${k}" aria-label="This is right"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Correct</span></button>` : '';
+const okBtn = (k, a) => /\. Please check$/.test(a || '') ? `<button type="button" class="sok" data-a="scanOk" data-v="${k}" aria-label="This is right"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Correct</span></button>` : '';
 /* the bill handed over, and its change */
 const paidWith = (f, n) => { const on = f.gave > n, pl = on ? coinsGiven(f.gave) : 0; f.pay = on ? 'b' + r2(f.gave - pl) : ''; f.plus = pl ? String(pl) : ''; f.chg = on ? String(coinPart(r2(f.gave - n)) || '') : ''; f.coins = '' };
 function scanNext() {
@@ -102,13 +131,14 @@ const markHtml = r => (r.parts?.map(p => p.box) || [r.box]).map(b => markOf(r, b
 const samePay = f => { const n = calc(f.amt); return n > 0 && txs().find(t => t.type === 'expense' && t.date === f.date && t.acct === f.acct && Math.abs((t.total || t.amt) - n) < .005) };
 function scanDraw() {
   if (SCAN.shots[SCAN.i].read.slip) return slipDraw(); const s = SCAN, x = s.shots[s.i], { f, ask, read: r } = x, last = s.i === s.shots.length - 1, many = s.shots.length > 1; F = f; f.scan = () => { scanPull(); scanTell() };
-  const row = (k, label, ctl) => `<div class="scr${ask[k] ? ' q' : ''}" data-r="${k}"><span class="k">${label}</span><div>${ctl}${ask[k] ? `<small>${ask[k]}${okBtn(k, ask[k])}</small>` : ''}</div></div>`;
+  const row = (k, label, ctl) => `<div class="scr${ask[k] ? ' q' : ''}" data-r="${k}"><span class="k">${label}</span><div>${ctl}${ask[k] ? `<small>${esc(ask[k])}${okBtn(k, ask[k])}</small>` : ''}</div></div>`;
   openSheet(many ? `Receipt ${s.i + 1} of ${s.shots.length}` : 'Check your receipt', `<form class="scn" id="scF" autocomplete="off">${many ? `<div class="scp" aria-hidden="true">${s.shots.map((_, i) => `<i${i <= s.i ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
     ${r.failed || !r.found ? '<p class="note">Wallet couldn’t read this photo. You can still fill it in here.</p>' : ''}
     <div class="sct"><button type="button" class="scv" data-a="scanBig" aria-label="Show the photo bigger"><span><img alt="" src="${jpg(x.small)}">${markHtml(r)}</span></button>
       <label class="${ask.amt ? 'q' : ''}" data-r="amt">Total<span class="sca"><b>${esc(SYM[f.cur] || f.cur)}</b><input id="scAmt" inputmode="decimal" placeholder="0.00" value="${esc(f.amt)}"></span><small>${ask.amt ? ask.amt + okBtn('amt', ask.amt) : 'Tap the photo to compare'}</small></label></div>
+    ${r.ride?.toll ? `<div class="sco"><p class="scq"><b>${exact(r.ride.toll, f.cur)} toll included</b><span>It’s part of this total</span></p></div>` : ''}
     ${r.rest?.length ? `<div class="sco">${r.parts ? `<p class="scq"><b>${nOf(r.parts.length, 'ticket')} added up</b><span>${r.parts.map(p => exact(p.n, f.cur)).join(' + ')}</span></p>` : ''}<span class="small mut">${r.parts ? 'Only one of them is yours? Tap it' : r.rest.some(o => o.parts) ? 'More than one ticket? Tap their sum' : ask.amt ? 'Is it one of these?' : 'Wrong total? Tap the right one'}</span><div class="chips">${r.rest.map((o, i) => `<button type="button" class="chip" data-a="scanAmt" data-i="${i}">${exact(o.n, f.cur)}</button>`).join('')}</div></div>` : ''}
-    <div class="scf">${row('note', 'Shop', `<input id="scNote" maxlength="80" aria-label="Shop" placeholder="Name of the shop" value="${esc(f.note)}"><div id="scNm"></div>`)}
+    <div class="scf">${row('note', r.ride ? 'Ride' : 'Shop', `<input id="scNote" maxlength="80" aria-label="Shop" placeholder="Name of the shop" value="${esc(f.note)}"><div id="scNm"></div>`)}
       ${row('cat', 'Category', `<select id="scCat" aria-label="Category">${f.cat ? '' : '<option value="">Choose a category</option>'}${opts(S.cats.expense, f.cat)}</select>`)}
       ${row('date', 'Date', `<input type="date" id="scDate" aria-label="Date" max="${today()}" value="${esc(f.date)}">`)}
       ${row('acct', 'Paid from', `<select id="scAcct" aria-label="Paid from">${acctOpts(f.acct)}</select>`)}
@@ -152,7 +182,7 @@ function scanSave() {
   scanDone(b.add[0], commit(rec, null, b), b, f);
 }
 function scanDone(t, back, b, f) { // saved, here or as a split bill: the photo, the shop's name, and the next one
-  const s = SCAN, x = s.shots[s.i], sl = x.read.slip, taught = sl ? slipLearn(sl, f) : learnShop(x.read, f), undo = back && (() => { back(); taught?.undo() }), before = s.undo; s.n++; s.undo = () => { undo(); delete waiting[t.id]; keepWaiting(); before?.() };
+  const s = SCAN, x = s.shots[s.i], sl = x.read.slip, taught = sl ? slipLearn(sl, f) : x.read.ride ? learnRide(x, f) : learnShop(x.read, f), items = sl || x.read.ride ? null : learnItems(x, f), undo = back && (() => { back(); items?.(); taught?.undo() }), before = s.undo; s.n++; s.undo = () => { undo(); delete waiting[t.id]; keepWaiting(); before?.() };
   if (x.keep) { waiting[t.id] = [{ name: rcName(t), b64: x.small }]; keepWaiting(); setTimeout(() => sendReceipts(t.id), 1500) }
   toast(taught?.said ? `Saved. Next time, ${sl ? sl.payee : x.read.shop} is “${f.note.trim()}”` : b.bill ? 'Bill split and saved' : `${t.cat || t.person || 'Transfer'} ${money(b.n, f.cur)} saved${sl && b.add.length > 1 ? ', and the fee' : ''}`, s.undo && (() => { undo(); delete waiting[t.id]; keepWaiting() })); x.small = x.big = ''; s.i++; scanNext();
 }
