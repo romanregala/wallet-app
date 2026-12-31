@@ -114,7 +114,7 @@ label.ck{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16p
 .from{display:grid;grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);gap:8px;align-items:end}.from .b{padding:0;margin-bottom:12px}
 .split{display:grid;grid-template-columns:minmax(0,1fr) 110px 44px;gap:8px;margin-bottom:8px}.note{background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:15px}
 .foot{position:sticky;bottom:-20px;background:var(--bg);padding:12px 0 20px;margin-bottom:-20px;display:flex;gap:8px}.foot .p{flex:1}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:4px 16px;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);min-height:48px}#toast .lnk{color:inherit;text-decoration:underline}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;z-index:30;background:var(--ink);color:var(--bg);border-radius:14px;padding:4px 16px;display:flex;gap:10px;align-items:center;max-width:calc(100vw - 24px);min-height:48px;height:max-content}#toast .lnk{color:inherit;text-decoration:underline}
 @media(max-width:860px){
  #side{display:none}#main{margin:0;padding:0 16px calc(var(--barB) + 126px)}#top{padding:14px 0 12px}h1{font-size:22px}#sync2{display:flex}#findB{flex:none;width:44px;padding:0;justify-content:center;border-radius:50%;margin-left:10px;color:var(--ink)}#findB span,#findB kbd{display:none}
  /* a floating bar of icons, with the + beside it; the page fades out behind them */
@@ -223,7 +223,7 @@ button.line:hover,.tx:hover,button.item:hover,.tpr:hover,.nb:hover,.add:hover,.l
 @media(max-width:860px){#cal:has(.cats){width:min(620px,calc(100vw - 12px));max-width:none;padding:14px 8px}#cal .cats .cat{min-width:0;font-size:12px}}
 .cash{margin-bottom:14px}.cash .chip:disabled{opacity:.45}.pg1 .cash{margin-bottom:8px}.pg1 .cash .chip{min-height:40px;padding:6px 13px;font-size:14px}.pg1 .cash~.keys button{min-height:clamp(38px,6dvh,60px)}
 /* over an open window the message sits at the top, clear of the keys and Save */
-body:has(#sheet:not([hidden])) #toast{bottom:auto;top:6px}#toast{pointer-events:none}#toast button{pointer-events:auto}
+/* over a window the message goes to the top; never both ends at once, or it would stretch */body:has(#sheet:not([hidden])) #toast{bottom:auto!important;top:6px}#toast{pointer-events:none}#toast button{pointer-events:auto}
 #netNote{background:var(--amberbg,color-mix(in srgb,var(--amber) 14%,transparent));border:1px solid color-mix(in srgb,var(--amber) 35%,transparent);border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14px;line-height:1.4}
 .coins{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px;margin:14px 0}.coins>div{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:112px}
 .coin{width:70px;height:70px;border-radius:50%;font:inherit;font-weight:700;font-size:19px;color:#4a3300;background:#f1cf6b;border:3px solid #cf9f2c;cursor:pointer}.coin.s1,.coin.ct{color:#2f3640;background:#dfe3e8;border-color:#a9b1bb}.coin:active{transform:scale(.94)}.coin:disabled{opacity:.35;cursor:default}

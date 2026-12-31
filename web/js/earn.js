@@ -2,14 +2,14 @@
    Interest: how often an account pays, on which day and at what rate is read from its past interest records, and can be set by hand.
    When it is due, Wallet asks; nothing is recorded until the person says yes.
    Values: investments whose worth goes up and down are updated by typing what they are worth now, in pesos or dollars. The change is an
-   adjustment, not income. a.earn = { k: 'int' | 'val' | 'off', every, unit, day, rate, skip }; what is missing is worked out. */
+   adjustment, not income. a.earn = { k: 'int' | 'val' | 'off', every, unit, day, mon, from, rate, skip }; what is missing is worked out. */
 const INTCAT = /^interest|dividend/i, VAL_DAYS = 30;
 const intRecs = id => (cached('intrecs', () => { const g = {}; for (const t of txs()) if (t.type === 'income' && INTCAT.test(t.cat || '')) (g[t.acct] = g[t.acct] || []).push(t); return g })[id] || []); // newest first
 const valRecs = id => (cached('valrecs', () => { const g = {}; for (const t of txs()) if (t.type === 'adjust' && t.val) (g[t.acct] = g[t.acct] || []).push(t); return g })[id] || []);
 const earnGuess = a => {
   if (isCard(a) || a.kind === 'Cash' || a.archived) return { k: 'off' };
   const l = intRecs(a.id); if (/investment|insurance/i.test(a.kind) && !/\b(sss|pag-?ibig|mp2)\b/i.test(a.name) && ((a.cur || 'PHP') !== 'PHP' || l.length < 3)) return { k: 'val' };
-  if (/\bmp2\b/i.test(a.name)) return { k: 'int', every: 1, unit: 'y', day: 31, mon: 12 };
+  if (/\bmp2\b/i.test(a.name)) return { k: 'int', every: 1, unit: 'y', day: 31, mon: 4 };
   if (l.length < 3) return { k: 'off' };
   const gap = middle(l.slice(0, 8).slice(1).map((t, i) => dayGap(t.date, l[i].date))), n = gap <= 45 ? 1 : gap <= 135 ? 3 : gap <= 270 ? 6 : 12, days = l.slice(0, 6).map(t => +t.date.slice(8)), first = days.filter(d => d <= 3 || d >= 30).length >= days.length / 2;
   if (dayGap(l[0].date, today()) > n * 30.4 * 1.8) return { k: 'off' }; // it seems to have stopped
@@ -19,7 +19,11 @@ const earnOf = a => ({ ...earnGuess(a), ...a.earn });
 const earnMonths = e => (+e.every || 1) * (e.unit === 'y' ? 12 : 1);
 function earnNext(a) { // the next day interest is expected, counted from the last interest recorded or skipped
   const e = earnOf(a), last = [intRecs(a.id)[0]?.date || '', e.skip || ''].sort()[1], n = earnMonths(e);
-  if (!last) { let d = e.mon ? onDay(today().slice(0, 4) + '-' + pad(e.mon), e.day) : onDay(ym(e.from || today()), e.day); while (d < (e.from || (e.mon ? today() : dayPlus(today(), 1)))) d = onDay(addM(ym(d), n), e.day); return d }
+  if (e.mon && n > 1) { // in set months: the first one that isn't already covered by the last interest, which can come a little early
+    // a month chosen by hand counts from that day, so records dated by an older schedule don't push it a year away
+    const lo = [last ? dayPlus(last, Math.round(n * (e.from ? 7.6 : 15.2))) : '', e.from || (last ? '' : today())].sort()[1]; let m = ym(lo); while ((+m.slice(5) - e.mon + 12) % n || onDay(m, e.day) < lo) m = addM(m, 1); return onDay(m, e.day);
+  }
+  if (!last) { let d = onDay(ym(e.from || today()), e.day); while (d < (e.from || dayPlus(today(), 1))) d = onDay(addM(ym(d), n), e.day); return d }
   const m = e.day <= 5 && +last.slice(8) >= 25 ? addM(ym(last), 1) : ym(last); // paid a day or two early still counts for that month
   return onDay(addM(m, n), e.day);
 }
@@ -47,7 +51,7 @@ const valList = () => live().filter(a => earnOf(a).k === 'val');
 const valAge = a => { const l = valRecs(a.id)[0]?.date, s = a.earn?.seen; const d = [l || '', s || ''].sort()[1]; return d ? dayGap(d, today()) : null };
 const valDue = () => valList().filter(a => (valAge(a) ?? 999) >= VAL_DAYS && Math.abs(balances()[a.id]) > .5);
 const everyWord = e => ({ 1: 'monthly', 3: 'every 3 months', 6: 'every 6 months', 12: 'yearly' })[earnMonths(e)] || `every ${earnMonths(e)} months`;
-const earnDay = d => esc(fdate(d, { month: 'short', day: 'numeric' }).replace(' ', '\u00a0'));
+const earnDay = d => esc(fdate(d, { month: 'short', day: 'numeric', ...(d.slice(0, 4) !== today().slice(0, 4) && Math.abs(dayGap(today(), d)) > 60 ? { year: 'numeric' } : {}) }).replace(/ /g, '\u00a0'));
 
 /* ---- the window: what to confirm now, values, and what comes later ---- */
 let EA = { open: '', as: 'int', v: '' };
@@ -81,6 +85,7 @@ function earnSet(id) {
   const a = acct(id), e = earnOf(a), rt = earnRate(a), n = earnMonths(e), chip = (o, on, t) => `<button type="button" class="chip" data-a="earnPick" data-id="${esc(id)}" data-o='${JSON.stringify(o)}' ${press(on)}>${t}</button>`;
   openSheet(a.name + ' earnings', `<div class="seg">${[['int', 'Interest'], ['val', 'Value'], ['off', 'Neither']].map(([k, t]) => `<button type="button" data-a="earnPick" data-id="${esc(id)}" data-o='${JSON.stringify({ k })}' ${press(e.k === k)}>${t}</button>`).join('')}</div>
    ${e.k === 'int' ? `<span class="lb">Ask me</span><div class="chips sec">${[[1, 'Every month'], [3, 'Every 3 months'], [6, 'Every 6 months'], [12, 'Every year']].map(([m, t]) => chip({ every: m, unit: 'm', mon: undefined }, n === m, t)).join('')}</div>
+    ${n > 1 && 12 % n === 0 ? `<span class="lb">In</span><div class="chips sec mons">${[...Array(n)].map((_, i) => chip({ mon: i + 1 }, (+earnNext(a).slice(5, 7) - i - 1 + 12) % n === 0, [...Array(12 / n)].map((_, j) => fdate(`2026-${pad(i + 1 + j * n)}-01`, { month: 'short' })).join(', '))).join('')}</div>` : ''}
     <span class="lb">On the</span><div class="chips sec">${[...new Set([1, 15, 31, +e.day || 1])].sort((x, y) => x - y).map(d => chip({ day: d }, +e.day === d, d === 31 ? 'Last day' : d + (d === 1 ? 'st' : d % 10 === 2 && d !== 12 ? 'nd' : d % 10 === 3 && d !== 13 ? 'rd' : 'th'))).join('')}</div>
     <label>Percent a year, after tax<input id="eaR" data-id="${esc(id)}" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="${rt || 'For example 4'}" value="${esc(a.earn?.rate || '')}"></label>
     <p class="note" id="eaN">${earnNote(a)}</p>` : e.k === 'val' ? `<p class="note">You type what it’s worth now. Wallet records the gain or loss, and keeps it out of your income.</p><label>Dividends or rewards, percent a year (optional)<input id="eaR" data-id="${esc(id)}" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="For example 2" value="${esc(a.earn?.rate || '')}"></label><p class="small mut">Only used to estimate what you could earn.</p>` : '<p class="note">Wallet won’t ask about this account.</p>'}`, 'earnset:' + id, () => earnSet(id));
@@ -128,7 +133,7 @@ Object.assign(ACT, {
   earnOpen: d => { EA = { open: EA.open === d.id ? '' : d.id, as: 'int', v: '' }; earnSheet(); $('#eaV')?.focus() }, earnAs: d => { EA.as = d.v; EA.v = ''; earnSheet(); $('#eaV')?.focus() },
   earnYes: d => { const a = acct(d.id), n = earnAbout(a); if (n > 0) earnPut(a, n, earnOn(a)) }, earnAdd: d => { const a = acct(d.id), n = calc(EA.v), g = EA.as === 'bal' ? r2(n - balances()[a.id]) : n; if (g > 0) earnPut(a, g, earnOn(a)) },
   earnSkip: d => { const a = acct(d.id), was = a.earn?.skip, k = a.earn?.k; setEarn(a.id, { skip: earnNext(a) }); EA.open = ''; earnAgain(); toast(`Next asked on ${earnDay(earnNext(a))}`, () => { setEarn(a.id, { skip: was, k }); earnAgain() }) },
-  earnSet: d => earnSet(d.id), earnPick: d => { const o = JSON.parse(d.o); if ('every' in o) o.mon = undefined; const a = acct(d.id); if (o.k === 'int' && earnGuess(a).k !== 'int') Object.assign(o, { every: 1, unit: 'm', day: a.earn?.day || 1 }); setEarn(d.id, o); earnSet(d.id) },
+  earnSet: d => earnSet(d.id), earnPick: d => { const o = JSON.parse(d.o); if ('every' in o) o.mon = o.from = undefined; if (o.mon) o.from = today(); const a = acct(d.id); if (o.k === 'int' && earnGuess(a).k !== 'int') Object.assign(o, { every: 1, unit: 'm', day: a.earn?.day || 1 }); setEarn(d.id, o); earnSet(d.id) },
   valOpen: d => { valOpen(d.id); $('#vaV')?.focus() }, valCur: d => { VA.cur = d.v; valSheet(); $('#vaV')?.focus() }, valSave,
 });
 document.addEventListener('input', e => {
