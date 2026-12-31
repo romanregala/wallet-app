@@ -37,7 +37,7 @@ function notePick(i) {
   if (inp.id === 'scNote') { ACT.scanNote(e); return again() }
   inp.value = e.note;
   if (S.cats[F.type]) { ACT.usual({ v: e.note }); return again() }
-  pull(); F.note = e.note; if (F.type === 'transfer' && !F.id && !F.to && acct(e.to) && !acct(e.to).archived) { F.to = e.to; if (acct(e.acct) && !acct(e.acct).archived) F.acct = e.acct } drawForm(); again();
+  pull(); F.note = e.note; if (F.type === 'transfer' && !F.id && !F.to && acct(e.to) && !acct(e.to).archived) { F.to = e.to; if (!F.keepA && acct(e.acct) && !acct(e.acct).archived) F.acct = e.acct } drawForm(); again();
 }
 document.addEventListener('focusin', e => { if (e.target.matches?.(NOTE_BOX) && !NS.keep) { NS.off = false; NS.at = -1; noteSync(true) } });
 document.addEventListener('focusout', e => { if (e.target.matches?.(NOTE_BOX)) setTimeout(noteSync, 0) });

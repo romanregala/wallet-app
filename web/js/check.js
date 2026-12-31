@@ -56,7 +56,7 @@ const chkAt = d => { chkState(); return acct(d.id) };
 Object.assign(ACT, {
   check: () => { chkState().open = ''; chkSheet() },
   chkOpen: d => { chkAt(d); CK.open = CK.open === d.id ? '' : d.id; CK.same = CK.same.filter(x => x !== d.id); chkSheet(); $('#ckV')?.focus() },
-  chkSame: d => { chkAt(d); delete CK.real[d.id]; CK.same = CK.same.includes(d.id) ? CK.same.filter(x => x !== d.id) : [...CK.same, d.id]; if (CK.open === d.id) CK.open = ''; chkKeep(); chkSheet() },
+  chkSame: d => { const a = chkAt(d), g = !CK.same.includes(a.id) && chkGap(a); if (g) { CK.open = a.id; chkSheet(); return toast(`${money(Math.abs(g), a.cur)} apart. Add what’s missing, or just change the balance`) } delete CK.real[d.id]; CK.same = CK.same.includes(d.id) ? CK.same.filter(x => x !== d.id) : [...CK.same, d.id]; if (CK.open === d.id) CK.open = ''; chkKeep(); chkSheet() },
   chkOff: d => { chkState(); S.chk = { ...S.chk, off: [...(S.chk?.off || []), d.id] }; CK.open = ''; ver++; saveS(); chkSheet() },
   chkAll: () => { S.chk = { ...S.chk, off: [] }; ver++; saveS(); chkSheet() },
   chkDo: d => { const a = chkAt(d), w = chkWhy(a, chkGap(a))[d.i]; if (!w) return; if (w.f) openForm({ ...w.f, chk: true }, true); else if (w.plan) planSheet(w.plan); else openForm(T.get(w.rec)) },

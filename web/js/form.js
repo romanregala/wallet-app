@@ -53,6 +53,7 @@ function openForm(t, isNew) {
   const type = t?.type && t.type !== 'adjust' ? t.type : 'expense';
   F = { id: isNew ? null : t.id, type, amt: '', cur: 'PHP', date: today(), note: '', labels: isNew && tripNow() ? [tripNow()] : [], dir: 'in', split: [], ...clone(t || {}) };
   if (isNew) { delete F.id; delete F.ts; delete F.old } F.type = t?.type || type; if (t?.inst && !F.ins) { F.ins = inOf(t); if (t.inst.fee) F.amt = r2(t.amt - t.inst.fee) } F.labels = F.labels || [];
+  F.keepA = !!isNew && (t?.keepA ?? !!acct(t?.acct)); // the account was chosen, so an earlier note never changes it
   if (!F.acct || !acct(F.acct)) F.acct = usualAcct(F.type === 'income' ? 'income' : 'expense', F.cat);
   if (!t?.cur && acct(F.acct)) F.cur = acct(F.acct).cur || 'PHP';
   F.amt = F.amt ? String(F.amt) : ''; drawForm(true);
@@ -175,7 +176,7 @@ function commit(f, old, { add, rt, bill, debts: ds }) {
 function saveForm(more) {
   pull(); const f = F, old = f.id && T.get(f.id); let b; try { b = build(f, old) } catch (e) { padMiss(f) || toast(e.message); return false }
   if (tidyCheck(f, old, () => { if (F === f) saveForm(more) })) return false;
-  const { add, n } = b, t = add[0], undo = commit(f, old, b), keep = { type: f.type, acct: f.acct, date: f.date, labels: f.labels, cat: f.cat }; closeSheet();
+  const { add, n } = b, t = add[0], undo = commit(f, old, b), keep = { type: f.type, acct: f.acct, date: f.date, labels: f.labels, cat: f.cat, keepA: !!f.keepA }; closeSheet();
   if (f.newRc?.length) { waiting[t.id] = [...(waiting[t.id] || []), ...f.newRc.map(b64 => ({ name: rcName(t), b64 }))]; keepWaiting(); setTimeout(() => sendReceipts(t.id), 1500) }
   toast(old ? 'Saved' : `${t.cat || t.person || 'Transfer'} ${money(n, f.cur)} saved`, undo);
   if (f.al) window.Phone?.alertSaved?.(f.al, f);
