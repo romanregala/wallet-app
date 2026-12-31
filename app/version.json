@@ -1,10 +1,18 @@
 {
-  "code": 62,
-  "name": "1.62",
-  "news": "Fixed: picking an earlier note, like “Interest Earned”, no longer moves the record to another account when you’ve already chosen one. Check balances: the check mark can’t be ticked while the amount you typed is different. In 1.61: Check balances: an account you checked or corrected shows its balance and “Matches”, instead of an empty circle. In 1.60: Interest you missed for months: × on Home, or “Nothing this time”, now clears it in one tap. “Stop asking” is there for accounts that no longer pay. The earnings window has a Done button. Your choices are still saved as you tap them.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-62.apk",
-  "sha256": "14d6430a0bb1908980913e1893a9849fd8697c3f46238c008d72b17a3be729ef",
+  "code": 63,
+  "name": "1.63",
+  "news": "Check balances now has every account. Those you set aside or haven’t used lately are under “Other accounts”, and are optional. In 1.62: Fixed: picking an earlier note, like “Interest Earned”, no longer moves the record to another account when you’ve already chosen one. Check balances: the check mark can’t be ticked while the amount you typed is different. In 1.61: Check balances: an account you checked or corrected shows its balance and “Matches”, instead of an empty circle.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-63.apk",
+  "sha256": "898d15d7bfa1c65711e825af6b07a4e03725439e94cadce82ad762b9582ce47c",
   "log": [
+    {
+      "code": 63,
+      "name": "1.63",
+      "date": "2026-12-31",
+      "news": [
+        "Check balances now has every account. Those you set aside or haven’t used lately are under “Other accounts”, and are optional"
+      ]
+    },
     {
       "code": 62,
       "name": "1.62",

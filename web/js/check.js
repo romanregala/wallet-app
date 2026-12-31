@@ -11,13 +11,16 @@ const chkList = () => cached('chk', () => {
   const used = new Set(recent(45).flatMap(t => [t.acct, t.to])), off = S.chk?.off || [];
   return ordered().filter(a => !off.includes(a.id) && !/investment|insurance/i.test(a.kind) && (used.has(a.id) || (!noNet(a) && Math.abs(balances()[a.id]) > .5)));
 });
+/* The other accounts can be checked too, but don't count as unfinished. Those updated by their value have their own button. */
+const chkRest = () => { const on = new Set(chkList()), off = S.chk?.off || []; return ordered().filter(a => !on.has(a) && !off.includes(a.id)) };
+const chkVal = a => { const t = valTxt(a), id = esc(a.id); return `<div class="ckr"><div class="ckt">${acctIc(a)}<button type="button" class="ckn" data-a="valOpen" data-id="${id}"><span class="t">${esc(a.name)}</span><span class="cka"><b class="num">${t.big}</b></span><span class="small mut">${esc(t.sub)}</span></button><button type="button" class="b s" data-a="valOpen" data-id="${id}">Update</button></div></div>` };
 const chkGap = a => { const v = typedBal(a, CK.real[a.id] ?? ''); return isNaN(v) ? null : r2(v - balances()[a.id]) }; // real minus recorded; null when nothing is typed
 const chkDone = a => CK.same.includes(a.id) || chkGap(a) === 0;
 
 /* What could explain a gap, most telling first. Each has a line and a button. */
 function chkWhy(a, d) {
   const out = [], near = (x, y, by = .01) => Math.abs(x - y) <= Math.max(.01, y * by), v = Math.abs(d), php = r2(v * rate(a.cur || 'PHP')), day = x => esc(fdate(x, { month: 'short', day: 'numeric' }));
-  const other = chkList().find(b => b.id !== a.id && (b.cur || 'PHP') === (a.cur || 'PHP') && !CK.same.includes(b.id) && chkGap(b) && Math.abs(chkGap(b) + d) < .01);
+  const other = [...chkList(), ...chkRest()].find(b => b.id !== a.id && (b.cur || 'PHP') === (a.cur || 'PHP') && !CK.same.includes(b.id) && chkGap(b) && Math.abs(chkGap(b) + d) < .01);
   if (other) out.push({ t: `${esc(other.name)} is off by the same amount the other way. A transfer between them may be missing.`, b: 'Add the transfer', f: { type: 'transfer', acct: d < 0 ? a.id : other.id, to: d < 0 ? other.id : a.id, amt: v } });
   const pay = usualPay(); if (d > 0 && pay && near(php, pay, .15)) out.push({ t: 'This is close to your usual salary. It may not be recorded yet.', b: 'Add the salary', f: { type: 'income', acct: a.id, amt: v, cur: a.cur || 'PHP', cat: txs().find(isPay)?.cat, note: txs().find(isPay)?.note || 'Salary' } });
   for (const p of due(3).filter(p => p.php > 0 && near(php, p.php, .02) && (p.type === 'transfer' ? (d < 0 ? p.acct : p.to) === a.id : p.acct === a.id && planIn(p) === d > 0)).slice(0, 1)) out.push({ t: `${esc(p.name)}, ${money(p.php)}, was due ${day(p.date)} and isn’t marked as paid.`, b: 'Open it', plan: p.id });
@@ -43,10 +46,11 @@ function chkFix(a) {
     <div class="ckx"><button type="button" class="b" data-a="chkAdd" data-id="${id}">Add what’s missing</button><button type="button" class="b" data-a="chkFix" data-id="${id}">Just change the balance</button></div>`;
 }
 function chkSheet() {
-  chkState(); const l = chkList(), n = l.filter(chkDone).length, gaps = l.filter(a => !chkDone(a) && chkGap(a));
+  chkState(); const l = chkList(), n = l.filter(chkDone).length, rest = chkRest(), gaps = [...l, ...rest].filter(a => !chkDone(a) && chkGap(a));
   openSheet('Check balances', `<p class="mut">Compare with your bank apps. Tap the check if it’s the same, or the pencil if it’s different.</p>
    <div class="ckp" role="status"><span>${n} of ${l.length} checked${gaps.length ? `, ${gaps.length} to fix` : ''}</span><span class="meter"><i style="width:${l.length ? n / l.length * 100 : 0}%"></i></span></div>
    <div class="panel ckl">${l.map(chkRow).join('') || '<p class="empty">No accounts to check.</p>'}</div>
+   ${rest.length ? `<h3>Other accounts</h3><p class="small mut" style="margin:4px 0 10px">Set aside or not used lately. Check them when you like.</p><div class="panel ckl">${rest.map(a => earnOf(a).k === 'val' ? chkVal(a) : chkRow(a)).join('')}</div>` : ''}
    ${S.chk?.off?.length ? `<button type="button" class="lnk" data-a="chkAll">Show the ${S.chk.off.length} account${S.chk.off.length > 1 ? 's' : ''} you left out</button>` : ''}
    <button type="button" class="b p wide" data-a="chkEnd">${n === l.length ? 'Finish, everything matches' : 'Finish for now'}</button>
    <p class="small mut tun">Only what you record changes. Nothing is read from your banks.</p>`, 'check', chkSheet);
@@ -62,7 +66,7 @@ Object.assign(ACT, {
   chkDo: d => { const a = chkAt(d), w = chkWhy(a, chkGap(a))[d.i]; if (!w) return; if (w.f) openForm({ ...w.f, chk: true }, true); else if (w.plan) planSheet(w.plan); else openForm(T.get(w.rec)) },
   chkAdd: d => { const a = chkAt(d), g = chkGap(a); openForm({ type: g < 0 ? 'expense' : 'income', acct: a.id, amt: Math.abs(g), cur: a.cur || 'PHP', chk: true }, true) },
   chkFix: d => { const a = chkAt(d), g = chkGap(a), add = x => { const n = acct(a.id); if (n) { n.opening = r2((+n.opening || 0) + x); saveS() } }; if (!g) return; add(g); CK.open = ''; chkKeep(); chkSheet(); toast(`${a.name} corrected, no record added`, () => { add(-g); if (!$('#sheet').hidden && $('.ckl')) chkSheet() }) },
-  chkEnd: () => { const l = chkList(), n = l.filter(chkDone).length; if (n) { S.chk = { ...S.chk, at: today() }; saveS() } closeSheet(); toast(!n ? 'Nothing was checked' : n === l.length ? 'All balances match' : `${n} of ${l.length} balances checked`) },
+  chkEnd: () => { const l = chkList(), n = l.filter(chkDone).length, m = chkRest().filter(chkDone).length; if (n) { S.chk = { ...S.chk, at: today() }; saveS() } closeSheet(); toast(!n ? m ? `${m} other account${m > 1 ? 's' : ''} checked` : 'Nothing was checked' : n === l.length ? 'All balances match' : `${n} of ${l.length} balances checked`) },
 });
 document.addEventListener('input', e => { if (e.target.id !== 'ckV') return; CK.real[e.target.dataset.id] = e.target.value; chkKeep(); const a = acct(e.target.dataset.id), r = e.target.closest('.ckr'); $('#ckW').innerHTML = chkFix(a); r.querySelector('.ckn').lastElementChild.outerHTML = chkSay(a); r.querySelector('.ckb').setAttribute('aria-pressed', chkDone(a)) });
 document.addEventListener('keydown', e => { if (e.target.id === 'ckV' && e.key === 'Enter') { e.preventDefault(); CK.open = chkGap(acct(e.target.dataset.id)) ? CK.open : ''; chkSheet() } });
