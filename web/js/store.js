@@ -22,6 +22,16 @@ let hist = {}, over = new Map(), ver = 0;           // ver changes whenever entr
 /* Practice ("Try it" in Help): while its window is open, everything works on copies. The real ones are kept here, nothing is
    stored or sent, and they come back when the window closes. What arrives from another device meanwhile goes to the real ones. */
 let PRACT = null;
+/* A stored copy of the settings takes over after every save and sync. Accounts, payments and the like stay the same objects, with
+   the new contents, so an open window or an Undo that holds one doesn't change a copy nobody uses anymore. Lists are always new. */
+function adopt(was, now) {
+  if (!was || !now || was === now) return now; const id = x => x && typeof x === 'object' && !Array.isArray(x) ? x.id ?? x.name : undefined;
+  for (const k in now) if (Array.isArray(now[k]) && Array.isArray(was[k]) && now[k] !== was[k]) {
+    const m = new Map(was[k].map(x => [id(x), x])); m.delete(undefined);
+    now[k] = now[k].map(x => { const o = id(x) !== undefined && m.get(id(x)); if (!o || o === x) return x; m.delete(id(x)); for (const f in o) if (!(f in x)) delete o[f]; return Object.assign(o, x) });
+  }
+  return now;
+}
 const real = { get S() { return PRACT ? PRACT.S : S }, set S(v) { PRACT ? PRACT.S = v : S = v }, get hist() { return PRACT ? PRACT.hist : hist }, set hist(v) { PRACT ? PRACT.hist = v : hist = v }, get over() { return PRACT ? PRACT.over : over }, set over(v) { PRACT ? PRACT.over = v : over = v } };
 let settingsRef = null, txCol = null, histCol = null;
 
@@ -142,7 +152,7 @@ async function boot() {
     if (e?.code === 'unavailable') { setTimeout(() => listen(ref, next), 15000); return }
     clearTimeout(timer); setSync('warn', 'Sync stopped. Reload to retry');
   });
-  listen(settingsRef, s => { if (!pend.has('s') && s.exists) { real.S = upgrade(s.data()); lastS = clone(s.data()) } step('s', s, s.exists) });
+  listen(settingsRef, s => { if (!pend.has('s') && s.exists) { real.S = adopt(real.S, upgrade(clone(s.data()))); lastS = clone(s.data()) } step('s', s, s.exists) });
   listen(txCol, s => { real.over = new Map(s.docs.map(d => [d.id, d.data()])); step('t', s, true) });
   listen(histCol, s => { real.hist = {}; for (const d of s.docs) real.hist[d.id] = d.data().items || []; step('h', s, s.docs.length > 0) });
 }

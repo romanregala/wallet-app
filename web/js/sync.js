@@ -27,7 +27,7 @@ async function sendOne(k) {
   if (k !== 's') { const v = pend.get(k).v, d = txCol.doc(k.slice(2)); return v ? d.set(clone(v)) : d.delete() }
   if (pend.get(k).stale) { // another device may have changed the settings meanwhile: put both sets of changes together
     const got = await settingsRef.get(); if (got.metadata?.fromCache) throw { code: 'unavailable' };
-    const p = pend.get(k); if (got.exists) { real.S = upgrade(merge3(p.base, clone(real.S), got.data())); p.v = clone(real.S); p.base = clone(got.data()); rebuild(); changed() }
+    const p = pend.get(k); if (got.exists) { real.S = adopt(real.S, upgrade(merge3(p.base, clone(real.S), clone(got.data())))); p.v = clone(real.S); p.base = clone(got.data()); rebuild(); changed() }
   }
   const v = clone(pend.get(k).v); await settingsRef.set(v); lastS = v;
 }
