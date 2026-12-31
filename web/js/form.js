@@ -55,6 +55,7 @@ function openForm(t, isNew) {
   const type = t?.type && t.type !== 'adjust' ? t.type : 'expense';
   F = { id: isNew ? null : t.id, type, amt: '', cur: 'PHP', date: today(), note: '', labels: isNew && tripNow() ? [tripNow()] : [], dir: 'in', split: [], ...clone(t || {}) };
   if (isNew) { delete F.id; delete F.ts; delete F.old } F.type = t?.type || type; if (t?.inst && !F.ins) { F.ins = inOf(t); if (t.inst.fee) F.amt = r2(t.amt - t.inst.fee) } F.labels = F.labels || [];
+  if (isNew) { if (F.pay === 'was') F.pay = '' } else { const w = cashSet(T.get(F.id)); F.pay = w.moves.length || w.tips.length ? 'was' : '' }
   F.keepA = !!isNew && (t?.keepA ?? !!acct(t?.acct)); // the account was chosen, so an earlier note never changes it
   if (!F.acct || !acct(F.acct)) F.acct = usualAcct(F.type === 'income' ? 'income' : 'expense', F.cat);
   if (!t?.cur && acct(F.acct)) F.cur = acct(F.acct).cur || 'PHP';
@@ -77,13 +78,13 @@ function drawForm(focus) {
       <label>Who<input id="fPerson" maxlength="40" list="ppl" value="${esc(f.person || '')}" placeholder="Name"></label>${pplList()}<label id="dbtL" hidden>Which debt is it for?<select id="fDebt"></select></label>`;
     const held = ty === 'expense' && isNew ? circle().filter(p => p.rest < -.5) : []; if (!held.some(p => p.name === f.from)) f.from = '';
     if (held.length) h += `<div class="sec"><span class="lb">Whose money?${hq('hold')}</span><div class="chips"><button type="button" class="chip" data-a="from" data-v="" ${press(!f.from)}>Mine</button>${held.map(p => `<button type="button" class="chip" data-a="from" data-v="${esc(p.name)}" ${press(f.from === p.name)}>${esc(p.name)} <small>${money(-p.rest)} held</small></button>`).join('')}</div></div>`;
-    h += `<label>${ty === 'income' || f.dir === 'in' && ty !== 'expense' ? 'Into' : 'Paid from'}<select id="fAcct">${acctOpts(f.acct)}</select></label>`;
+    h += `<label>${ty === 'income' || f.dir === 'in' && ty !== 'expense' ? 'Into' : 'Paid from'}<select id="fAcct">${acctOpts(f.acct)}</select></label>${!isNew && paysCash(f) ? cashRow(f) : ''}`;
     if (S.cats[ty] && !f.from) { const all = topCats(ty), few = f.allCats || all.length < 9 ? all : [...new Set([...all.slice(0, 7), ...(f.cat ? [f.cat] : [])])].slice(0, 8); if (f.cat && !few.includes(f.cat)) few.push(f.cat);
       h += `<span class="lb">Category</span><div class="cats">${few.map(c => `<button type="button" class="cat" data-a="cat" data-v="${esc(c)}" ${press(f.cat === c)}>${catIc(c)}${esc(c)}</button>`).join('')}${few.length < all.length ? `<button type="button" class="cat" data-a="allcats"><span class="ic" style="--c:#5b6370">${icon('more')}</span>All</button>` : ''}</div>` }
     h += `${noteField(f)}`;
     if (ty === 'expense') h += inForm(f);
     if (ty === 'expense') h += `${f.cat === 'Eating out' ? `<div class="sec"><span class="lb">With</span><div class="chips">${WITHS.map(([k, n]) => `<button type="button" class="chip" data-a="with" data-v="${k}" ${press(f.w === k)}>${n}</button>`).join('')}</div></div>` : ''}
-      ${paysCash(f) ? cashRow(f) : ''}
+      ${isNew && paysCash(f) ? cashRow(f) : ''}
       ${isNew && !f.from ? `<div class="sec">${f.split.length ? `<p class="small" style="margin:0 0 8px">Shared with ${f.split.map(x => `${esc(x.who)} ${money(calc(x.amt) || 0, f.cur)}`).join(', ')}. <span id="fMine"></span></p>` : ''}<button type="button" class="b s" data-a="split">${f.split.length ? 'Change the split' : 'Split with someone'}</button>${hq('split')}</div>` : ''}`;
     if (ty === 'person' && isNew && f.dir === 'in') h += `<label class="ck"><input type="checkbox" role="switch" id="fPass"${f.pass ? ' checked' : ''}> I already sent it on for them</label>${f.pass ? `<label>Sent from<select id="fPassA">${acctOpts(f.passA)}</select></label>` : ''}`;
   }
@@ -138,6 +139,7 @@ function build(f, old) {
   if (!(n > 0)) return no('Enter an amount'); if (!(rt > 0)) return no('Enter the exchange rate'); if (!f.date) return no('Pick a date'); if (!acct(f.acct)) return no('Pick an account');
   const now = new Date(), t = { id: f.id || uid(), type: f.type, amt: n, cur: f.cur, php: r2(old && old.amt === n && old.cur === f.cur && !f.rateEd ? old.php : n * rt), acct: f.acct, date: f.date, note: f.note.trim(), ts: old ? (old.date === f.date ? old.ts : Date.parse(f.date + 'T12:00')) || Date.now() : f.date === today() ? Date.now() : Date.parse(f.date + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes())) };
   const labels = f.labels.filter(Boolean); if (labels.length) t.labels = labels; if (f.src) t.src = f.src; if (f.by) t.by = f.by; if (f.g) t.g = f.g; if (f.old) t.old = 1; if (f.plan) t.plan = f.plan; if (f.rc?.length) t.rc = f.rc; if (f.ref) t.ref = f.ref; if (old?.total && old.amt === n) t.total = old.total; if (f.io && f.type === 'adjust') t.io = f.io;
+  const drop = []; if (old && old.type === 'expense' && old.acct === cashOf().bill) { const w = cashSet(old), cash = paysCash(f); if (!cash) drop.push(...w.moves); else if (f.pay !== undefined && f.pay !== 'was') drop.push(...w.moves, ...w.tips) } // paid another way now
   const add = [t], leg = x => ({ id: uid(), cur: f.cur, date: t.date, ts: t.ts, g: t.g = t.g || uid(), ...(labels.length ? { labels } : {}), ...x });
   let bl; const nm = w => people().find(p => norm(p.name) === norm(w))?.name || w.trim();
   if (f.type === 'expense' && f.from && !f.id) Object.assign(t, { type: 'person', dir: 'out', person: f.from, note: t.note || f.cat || '' });
@@ -164,16 +166,16 @@ function build(f, old) {
     }
   }
   const own = f.feeNote && f.type !== 'transfer' ? calc(f.fee || '') : 0; if (own > 0) add.push(leg({ type: 'expense', amt: own, php: r2(own * rt), acct: f.acct, cat: S.cats.expense.includes('Fees & charges') ? 'Fees & charges' : 'Other', note: f.feeNote })); // of a digital receipt
-  return { add, n, rt, ...bl };
+  return { add, n, rt, drop, ...bl };
 }
 /* Stores what build() made, along with what comes with it: exchange rate, people, template, planned payment. Returns its undo. */
-function commit(f, old, { add, rt, bill, debts: ds }) {
+function commit(f, old, { add, rt, bill, debts: ds, drop = [] }) {
   const t = add[0], unbill = bill && billKeep({ bill, debts: ds }); let dirty = false; if (f.cur !== 'PHP' && S.rates[f.cur] !== rt && t.date >= dstr(new Date(Date.now() - 7 * 864e5))) { S.rates[f.cur] = rt; dirty = true }
   if (f.asTpl && !f.id) { S.templates.push({ id: uid(), name: f.tplName || t.note || t.cat || t.person || (acct(t.to) ? 'To ' + acct(t.to).name : 'Template'), type: t.type, acct: t.acct, to: t.to, cat: t.cat, note: t.note, w: t.w, person: t.person, dir: t.dir, amt: '' }); dirty = true }
   const pl = f.plan && !old && S.plans.find(p => p.id === f.plan), was = pl && { next: pl.next, ...(pl.at ? { at: pl.at } : {}) }, step = pl && pl.next === f.planDate; if (step) { planStep(pl); dirty = true }
   for (const x of add) if (x.person) { const p = S.people.find(p => p.name === x.person); if (p?.off) { delete p.off; delete p.gone; dirty = true } }
-  if (dirty) saveS(); putTx(add);
-  return () => { unbill?.(); old ? putTx(old) : delTx(add.map(x => x.id)); if (step) { const p = S.plans.find(p => p.id === f.plan); if (p) { Object.assign(p, was); saveS() } } };
+  if (dirty) saveS(); putTx(add); if (drop.length) delTx(drop.map(x => x.id));
+  return () => { unbill?.(); if (old) { const more = add.slice(1).map(x => x.id); if (more.length) delTx(more); putTx([old, ...drop]) } else delTx(add.map(x => x.id)); if (step) { const p = S.plans.find(p => p.id === f.plan); if (p) { Object.assign(p, was); saveS() } } };
 }
 function saveForm(more) {
   pull(); const f = F, old = f.id && T.get(f.id); let b; try { b = build(f, old) } catch (e) { padMiss(f) || toast(e.message); return false }

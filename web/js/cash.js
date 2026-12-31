@@ -1,7 +1,16 @@
 const paySync = () => F.scan ? F.scan() : formSync(); // F.scan: a scanned receipt being checked, which has the same choices
 /* Paying from the bills wallet: part of it in coins, or a bigger bill whose change goes to the coins wallet.
    The expense stays one record for the full amount; a linked transfer between the two wallets keeps both balances right. */
-const paysCash = f => { const c = cashOf(); return !f.id && f.type === 'expense' && !f.from && !!c.bill && f.acct === c.bill && f.cur === (acct(c.bill).cur || 'PHP') };
+const paysCash = f => { const c = cashOf(); return f.type === 'expense' && !f.from && !!c.bill && f.acct === c.bill && f.cur === (acct(c.bill).cur || 'PHP') && !(f.id && cashSet(T.get(f.id)).other) };
+/* What was saved with a cash expense: the transfers between the two wallets, and the tip. `other` when they belong to a bigger
+   record of the same set, such as for the tip itself. While editing, f.pay is 'was' until another way to pay is chosen. */
+function cashSet(t) {
+  const c = cashOf(), none = { moves: [], tips: [] }; if (!t?.g || !c.bill) return none;
+  const l = [...T.values()].filter(x => x.g === t.g && x.id !== t.id), moves = l.filter(x => x.type === 'transfer' && (x.acct === c.bill && x.to === c.coin || x.acct === c.coin && x.to === c.bill));
+  if (l.some(x => x.type === 'expense' && x.acct === c.bill && (x.amt > t.amt || x.amt === t.amt && t.note === 'Tip'))) return { ...none, other: moves.length > 0 };
+  return { moves, tips: l.filter(x => x.type === 'expense' && x.note === 'Tip' && x.acct === c.bill) };
+}
+const cashWas = f => { const w = cashSet(T.get(f.id)), coin = cashOf().coin, sum = (l, k) => r2(l.filter(k).reduce((s, x) => s + x.amt, 0)); return { gave: sum(w.moves, x => x.acct === coin), got: sum(w.moves, x => x.to === coin), tip: sum(w.tips, () => true) } };
 /* The most of an amount that notes of 20, 50, 100 and up can pay: any ten except 10 and 30 */
 const inBills = n => { const t = Math.floor(n / 10) * 10; return t === 10 ? 0 : t === 30 ? 20 : t };
 /* Bills someone might hand over for an amount, smallest first */
@@ -41,8 +50,8 @@ function coinPick() {
 /* A bigger bill was handed over: which one, and how the change came back. `coins` in a choice is what goes to the coins wallet. */
 const chgWays = c => [...new Set([coinPart(c), r2(c - inBills(c)), c <= 100 ? c : -1])].filter(x => x >= 0).sort((a, b) => a - b);
 function chgPick() {
-  pull(); const f = F, n = calc(f.amt); if (!(n > 0)) return; const d = $('#cal'), l = handOver(n); let paid = billOf(f) || l.find(x => [100, 500, 1000].includes(x)) || l[0], plus = plusOf(f), tip = tipOf(f);
-  const full = () => r2(paid + plus - n), back = () => r2(full() - tip); let co = billOf(f) ? calc(f.chg || '') || 0 : coinPart(back());
+  pull(); const f = F, n = calc(f.amt); if (!(n > 0)) return; const d = $('#cal'), l = handOver(n); let paid = billOf(f) || l.find(x => [100, 500, 1000].includes(x)) || l[0], plus = plusOf(f), tip = tipOf(f) || f.id && f.pay === 'was' && cashWas(f).tip || 0;
+  const full = () => r2(paid + plus - n); if (tip > full()) tip = 0; const back = () => r2(full() - tip); let co = billOf(f) ? calc(f.chg || '') || 0 : coinPart(back());
   const twenty = c => c % 50 === 20, way = c => { const b = r2(back() - c); return b > 0 && c > 0 ? `${money(b)} in bills, ${money(c)} in coins` : c > 0 ? 'All in coins' : twenty(back()) && back() > 20 ? 'All in bills, the ₱20 too' : 'All in bills' };
   const plusL = () => [...new Set([0, ...roundUp(n, paid), plus])].sort((a, b) => a - b), plain = v => v % 1 ? money(v) : short(v);
   const draw = () => {
@@ -78,16 +87,17 @@ function cashRow(f) {
 function cashSync(f) { // the choices follow the amount
   const box = $('#cashC'); if (!box) return; const n = calc(f.amt), on = n > 0, b = on ? inBills(n) : 0, co = on ? r2(n - b) : 0, big = r2(billOf(f) + plusOf(f));
   if (f.pay === 'coins' && !(co > 0) || f.pay?.[0] === 'b' && !(on && big > n) || f.pay === 'mix' && !on) f.pay = ''; if (!billOf(f)) f.plus = f.tip = ''; const mix = f.pay === 'mix', bill = billOf(f), plus = plusOf(f), paid = bill ? big : 0;
-  if (!mix && f.payN !== n + f.pay) { if (f.payN) f.tip = ''; f.payN = n + f.pay; f.coins = f.pay === 'coins' ? String(co) : ''; f.chg = paid ? String(coinPart(r2(paid - n - tipOf(f))) || '') : ''; $('#fCoin').value = f.coins; $('#fChg').value = f.chg }
+  if (f.pay !== 'was' && !mix && f.payN !== n + f.pay) { if (f.payN) f.tip = ''; f.payN = n + f.pay; f.coins = f.pay === 'coins' ? String(co) : ''; f.chg = paid ? String(coinPart(r2(paid - n - tipOf(f))) || '') : ''; $('#fCoin').value = f.coins; $('#fChg').value = f.chg }
   const l = [['', 'Exact', '#5b6370'], ...twoBills(on ? n : 0, bill).map(x => ['b' + x, short(x), NOTES[x] || '#5b6370']), [mix || !co ? 'mix' : 'coins', 'Coins', '#9a5b2c']];
   box.innerHTML = l.map(([k, t, c]) => { const p = k === (f.pay || ''); return `<button type="button" class="pbl" style="--c:${c}" data-a="cash" data-v="${k}" ${press(p)}${paid && p ? ' data-again="1"' : ''}${on ? '' : ' disabled'}>${t}</button>` }).join('');
   const plain = v => v % 1 ? money(v) : short(v), tp = tipOf(f), ch = calc(f.chg || '') || 0, back = paid ? r2(paid - n - tp - ch) : 0, cs = calc(f.coins || '') || 0, both = (a, x) => [a > 0 && `${plain(a)} in bills`, x > 0 && `${plain(x)} in coins`].filter(Boolean).join(', ');
-  $('#cashL').innerHTML = !on ? '<span>Enter the amount first</span>' : `<span>${paid ? `${plus ? `${plain(bill)} + ${plain(plus)} in coins. ` : ''}Change <b>${plain(r2(paid - n))}</b>: ${[tp && `${plain(tp)} left as a tip`, both(back, ch)].filter(Boolean).join(', ')}` : inCoins(f) ? both(r2(n - cs), cs) : 'No change, all in bills'}</span><button type="button" class="lnk" data-a="cash" data-v="${inCoins(f) ? 'mix' : 'chg'}">${paid ? 'Edit or tip' : f.pay ? 'Change it' : 'Other bill'}</button>`;
+  const w = f.id && cashWas(f), was = f.pay === 'was' && w;
+  $('#cashL').innerHTML = was ? `<span>As saved: ${[was.gave && `${plain(was.gave)} from your coins`, was.got && `${plain(was.got)} change put in coins`, was.tip && `${plain(was.tip)} tip`].filter(Boolean).join(', ')}</span>${on ? `<button type="button" class="lnk" data-a="cash" data-v="${was.got || was.tip ? 'chg' : 'mix'}">Change it</button>` : ''}` : !on ? '<span>Enter the amount first</span>' : `<span>${paid ? `${plus ? `${plain(bill)} + ${plain(plus)} in coins. ` : ''}Change <b>${plain(r2(paid - n))}</b>: ${[tp && `${plain(tp)} left as a tip`, both(back, ch)].filter(Boolean).join(', ')}` : inCoins(f) ? both(r2(n - cs), cs) : 'No change, all in bills'}${w?.tip && !tp ? `. The saved ${plain(w.tip)} tip will be removed` : ''}</span><button type="button" class="lnk" data-a="cash" data-v="${inCoins(f) ? 'mix' : 'chg'}">${paid ? 'Edit or tip' : f.pay ? 'Change it' : 'Other bill'}</button>`;
   if (box.closest('.pg1')) $('#cashL').insertAdjacentHTML('beforeend', hq('cash'));
   $('#fCoinL').hidden = !inCoins(f); $('#fChgL').hidden = !paid || paid - n - tp <= 0;
 }
 function cashSay(f, brief) { // brief: one short line, for the phone
-  if (!$('#cashC') || !f.pay) return ''; const n = calc(f.amt), co = calc(f.coins || '') || 0, ch = calc(f.chg || '') || 0, c = cashOf();
+  if (!$('#cashC') || !f.pay || f.pay === 'was') return ''; const n = calc(f.amt), co = calc(f.coins || '') || 0, ch = calc(f.chg || '') || 0, c = cashOf();
   if (brief) return '';
   if (inCoins(f)) return `${money(r2(n - co))} from ${acct(c.bill).name}, ${money(co)} from ${acct(c.coin).name}.`;
   const pl = plusOf(f), tp = tipOf(f), back = r2(billOf(f) + pl - n - tp - ch), said = `${pl ? `${money(pl)} from ${acct(c.coin).name}. ` : ''}${tp ? `Tip: ${money(tp)}, its own record under ${tipCat(f)}. ` : ''}`; if (tp && !ch && !(back > 0)) return said.trim(); return `${said}Change: ${money(ch)} to ${acct(c.coin).name}${back > 0 ? `, ${money(back)} stays in ${acct(c.bill).name}` : ''}.`;

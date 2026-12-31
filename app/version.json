@@ -1,10 +1,18 @@
 {
-  "code": 66,
-  "name": "1.66",
-  "news": "Regular transfers: Wallet reminds you to move money before a bill is due, like the rent, and stops when the bill ends, after a number of times, or when you remove it. Find it in Planned, or turn on Repeat this transfer under Details. New template: make one from + and Template, without adding a record first. In 1.65: Lists stay where you are: checking or correcting a balance no longer scrolls back to the top, and neither does going back to a window you came from. In 1.64: Check balances: for a credit card, the box now says it’s for everything you owe. If you type a single purchase there, one tap adds it to the card.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-66.apk",
-  "sha256": "b7b5079f3740494436904831ddc5d295a556a30c0055077002f485b59d281040",
+  "code": 67,
+  "name": "1.67",
+  "news": "Coins on a saved record: tap a cash expense to edit it, and “How did you pay?” is there too. So a ₱200 record can become ₱209 with ₱9 from your coins, without a second record. In 1.66: Regular transfers: Wallet reminds you to move money before a bill is due, like the rent, and stops when the bill ends, after a number of times, or when you remove it. Find it in Planned, or turn on Repeat this transfer under Details. New template: make one from + and Template, without adding a record first. In 1.65: Lists stay where you are: checking or correcting a balance no longer scrolls back to the top, and neither does going back to a window you came from.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-67.apk",
+  "sha256": "2f715ea41e9f0712d489883157e7826ae83937d8afb40429185d5c5248b62aed",
   "log": [
+    {
+      "code": 67,
+      "name": "1.67",
+      "date": "2026-12-31",
+      "news": [
+        "Coins on a saved record: tap a cash expense to edit it, and “How did you pay?” is there too. So a ₱200 record can become ₱209 with ₱9 from your coins, without a second record"
+      ]
+    },
     {
       "code": 66,
       "name": "1.66",
