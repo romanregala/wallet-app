@@ -27,6 +27,9 @@ function earnNext(a) { // the next day interest is expected, counted from the la
   const m = e.day <= 5 && +last.slice(8) >= 25 ? addM(ym(last), 1) : ym(last); // paid a day or two early still counts for that month
   return onDay(addM(m, n), e.day);
 }
+function earnPast(a) { // the last date already asked about, so one answer covers every date that was missed
+  let d = earnNext(a), n; for (let i = 0; i < 600 && (n = earnNext({ ...a, earn: { ...a.earn, skip: d } })) <= today() && n > d; i++) d = n; return d;
+}
 function dayBal(id, from, to) { // the average balance from one day to another, in the account's own currency
   const a = acct(id), own = (v, c, php) => c === (a.cur || 'PHP') ? v : php / rate(a.cur); let b = balances()[id], end = today() > to ? to : today(), sum = 0;
   for (const t of txs()) {
@@ -61,7 +64,7 @@ function earnRow({ a, e, next }) {
     ${open ? '' : `<button type="button" class="ckb" data-a="earnOpen" data-id="${id}" aria-label="${esc(a.name)}: a different amount">${icon('edit')}</button>`}${about && !open ? `<button type="button" class="ckb eay" data-a="earnYes" data-id="${id}" aria-label="Yes, add ${money(about, a.cur)} for ${esc(a.name)}">${icon('check')}</button>` : ''}</div>
     ${open ? `<div class="cko"><div class="seg">${[['int', 'Interest'], ['bal', 'New balance']].map(([k, t]) => `<button type="button" data-a="earnAs" data-v="${k}" ${press(EA.as === k)}>${t}</button>`).join('')}</div>
      <label>${EA.as === 'bal' ? 'What the account shows now' : 'Interest you received'} (${esc(a.cur || 'PHP')})<input id="eaV" inputmode="decimal" autocomplete="off" maxlength="40" placeholder="${EA.as === 'bal' ? r2(balances()[a.id] + about) : about || '0.00'}" value="${esc(EA.v)}"></label><div id="eaW">${earnSay(a, got)}</div>
-     <button type="button" class="lnk" data-a="earnSkip" data-id="${id}">Nothing this time</button></div>` : ''}</div>`;
+     <button type="button" class="lnk" data-a="earnSkip" data-id="${id}">Nothing this time</button><button type="button" class="lnk eaz" data-a="earnStop" data-id="${id}">Stop asking</button></div>` : ''}</div>`;
 }
 const earnSay = (a, got) => `<button type="button" class="b p wide" data-a="earnAdd" data-id="${esc(a.id)}"${got > 0 ? '' : ' disabled'}>${got > 0 ? `Add ${money(got, a.cur)} interest` : isNaN(got) ? 'Type the amount' : 'The balance didn’t go up'}</button>`;
 const valTxt = a => { const php = (a.cur || 'PHP') === 'PHP', g = valAge(a); return { big: php ? money(balances()[a.id]) : money(balPhp(a)), sub: `${php ? '' : money(balances()[a.id], a.cur) + ', '}${g === null ? 'not updated yet' : g ? `updated ${g} day${g > 1 ? 's' : ''} ago` : 'updated today'}` } };
@@ -88,7 +91,7 @@ function earnSet(id) {
     ${n > 1 && 12 % n === 0 ? `<span class="lb">In</span><div class="chips sec mons">${[...Array(n)].map((_, i) => chip({ mon: i + 1 }, (+earnNext(a).slice(5, 7) - i - 1 + 12) % n === 0, [...Array(12 / n)].map((_, j) => fdate(`2026-${pad(i + 1 + j * n)}-01`, { month: 'short' })).join(', '))).join('')}</div>` : ''}
     <span class="lb">On the</span><div class="chips sec">${[...new Set([1, 15, 31, +e.day || 1])].sort((x, y) => x - y).map(d => chip({ day: d }, +e.day === d, d === 31 ? 'Last day' : d + (d === 1 ? 'st' : d % 10 === 2 && d !== 12 ? 'nd' : d % 10 === 3 && d !== 13 ? 'rd' : 'th'))).join('')}</div>
     <label>Percent a year, after tax<input id="eaR" data-id="${esc(id)}" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="${rt || 'For example 4'}" value="${esc(a.earn?.rate || '')}"></label>
-    <p class="note" id="eaN">${earnNote(a)}</p>` : e.k === 'val' ? `<p class="note">You type what it’s worth now. Wallet records the gain or loss, and keeps it out of your income.</p><label>Dividends or rewards, percent a year (optional)<input id="eaR" data-id="${esc(id)}" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="For example 2" value="${esc(a.earn?.rate || '')}"></label><p class="small mut">Only used to estimate what you could earn.</p>` : '<p class="note">Wallet won’t ask about this account.</p>'}`, 'earnset:' + id, () => earnSet(id));
+    <p class="note" id="eaN">${earnNote(a)}</p>` : e.k === 'val' ? `<p class="note">You type what it’s worth now. Wallet records the gain or loss, and keeps it out of your income.</p><label>Dividends or rewards, percent a year (optional)<input id="eaR" data-id="${esc(id)}" inputmode="decimal" autocomplete="off" maxlength="8" placeholder="For example 2" value="${esc(a.earn?.rate || '')}"></label><p class="small mut">Only used to estimate what you could earn.</p>` : '<p class="note">Wallet won’t ask about this account.</p>'}<button type="button" class="b p wide" style="margin-top:14px" data-a="earnDone">Done</button>`, 'earnset:' + id, () => earnSet(id));
 }
 const earnNote = a => { const n = earnAbout(a), rt = earnRate(a); return `Next: <b>${earnDay(earnNext(a))}</b>${n ? `, about <b class="num">${money(n, a.cur)}</b>` : ''}. ${a.earn?.rate ? '' : rt ? `Worked out from your records: ${rt}% a year.` : 'Your past interest varies too much to guess, so you’ll type it.'}` };
 
@@ -122,7 +125,7 @@ function valSave() {
 /* ---- where it shows ---- */
 function earnBox() { // on Home, only while there is something to confirm
   const l = earnDue(); if (!l.length) return ''; const { a, next } = l[0], n = earnAbout(a);
-  return `<section class="panel eab"><div class="row">${acctIc(a)}<span class="eat"><b>${esc(a.name)} interest</b><span class="small mut">${n ? `About ${money(n, a.cur)}, due ${earnDay(next)}. Did it arrive?` : `Due ${earnDay(next)}. How much was it?`}</span></span></div>
+  return `<section class="panel eab"><div class="row">${acctIc(a)}<span class="eat"><b>${esc(a.name)} interest</b><span class="small mut">${n ? `About ${money(n, a.cur)}, due ${earnDay(next)}. Did it arrive?` : `Due ${earnDay(next)}. How much was it?`}</span></span><button type="button" class="b x eax" data-a="earnSkip" data-id="${esc(a.id)}" aria-label="Nothing this time" title="Nothing this time">${icon('x')}</button></div>
    <div class="row eaq">${n ? `<button type="button" class="b s p" data-a="earnYes" data-id="${esc(a.id)}">Yes, add</button>` : ''}<button type="button" class="b s${n ? '' : ' p'}" data-a="earnGo" data-id="${esc(a.id)}">${n ? 'Other amount' : 'Type it'}</button>${l.length > 1 ? `<span class="sp"></span><button type="button" class="lnk" data-a="earn">${l.length - 1} more</button>` : ''}</div></section>`;
 }
 function earnLine() { const d = earnDue().length, v = valDue().length, n = earnList()[0]; return n || valList().length ? `<button type="button" data-a="earn" style="--c:#1d6fb8"${d || v ? ' class="due"' : ''}>${icon('chart')}<span>Interest and values<small>${d || v ? [d && `${d} to confirm`, v && `${v} to update`].filter(Boolean).join(', ') : n ? `Next on ${earnDay(n.next)}` : 'Up to date'}</small></span></button>` : '' }
@@ -132,8 +135,10 @@ Object.assign(ACT, {
   earn: () => { EA = { open: '', as: 'int', v: '' }; earnSheet() }, earnGo: d => { EA = { open: d.id, as: 'int', v: '' }; earnSheet(); $('#eaV')?.focus() },
   earnOpen: d => { EA = { open: EA.open === d.id ? '' : d.id, as: 'int', v: '' }; earnSheet(); $('#eaV')?.focus() }, earnAs: d => { EA.as = d.v; EA.v = ''; earnSheet(); $('#eaV')?.focus() },
   earnYes: d => { const a = acct(d.id), n = earnAbout(a); if (n > 0) earnPut(a, n, earnOn(a)) }, earnAdd: d => { const a = acct(d.id), n = calc(EA.v), g = EA.as === 'bal' ? r2(n - balances()[a.id]) : n; if (g > 0) earnPut(a, g, earnOn(a)) },
-  earnSkip: d => { const a = acct(d.id), was = a.earn?.skip, k = a.earn?.k; setEarn(a.id, { skip: earnNext(a) }); EA.open = ''; earnAgain(); toast(`Next asked on ${earnDay(earnNext(a))}`, () => { setEarn(a.id, { skip: was, k }); earnAgain() }) },
-  earnSet: d => earnSet(d.id), earnPick: d => { const o = JSON.parse(d.o); if ('every' in o) o.mon = o.from = undefined; if (o.mon) o.from = today(); const a = acct(d.id); if (o.k === 'int' && earnGuess(a).k !== 'int') Object.assign(o, { every: 1, unit: 'm', day: a.earn?.day || 1 }); setEarn(d.id, o); earnSet(d.id) },
+  earnSkip: d => { const a = acct(d.id), was = a.earn?.skip; setEarn(a.id, { skip: earnPast(a) }); EA.open = ''; earnAgain(); toast(`Next asked on ${earnDay(earnNext(a))}`, () => { setEarn(a.id, { skip: was }); earnAgain() }) },
+  earnStop: d => { const a = acct(d.id), was = a.earn?.k; setEarn(a.id, { k: 'off' }); EA.open = ''; earnAgain(); toast(`Won’t ask about ${a.name}`, () => { setEarn(a.id, { k: was }); earnAgain() }) },
+  earnSet: d => earnSet(d.id), earnPick: d => { const o = JSON.parse(d.o); if ('every' in o) o.mon = o.from = undefined; if (o.mon) o.from = today(); const a = acct(d.id); if (o.k === 'int' && earnGuess(a).k !== 'int') Object.assign(o, { every: 1, unit: 'm', day: a.earn?.day || 1 }); const was = earnOf(a).k; setEarn(d.id, o); if (o.k === 'int' && was !== 'int' && earnNext(a) < today()) setEarn(d.id, { skip: earnPast(a) }); earnSet(d.id) }, // turned on now, so nothing older is asked
+  earnDone: () => { goBack(); toast('Saved') },
   valOpen: d => { valOpen(d.id); $('#vaV')?.focus() }, valCur: d => { VA.cur = d.v; valSheet(); $('#vaV')?.focus() }, valSave,
 });
 document.addEventListener('input', e => {

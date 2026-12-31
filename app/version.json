@@ -1,10 +1,19 @@
 {
-  "code": 59,
-  "name": "1.59",
-  "news": "Interest that comes yearly, or every 3 or 6 months: choose the month, such as April for MP2. Open the account and tap Interest. Fixed: a small message, like “corrected, no record added”, no longer turns into a big black box when an account is selected on Home. In 1.58: Left the change as a tip? Tap the bill you handed over, then “Edit or tip”. The tip is saved as its own record. When you check a scanned receipt, start typing and your earlier notes show below, like “InDrive - Office to Mall”. Tap one, then change the part that’s different. In a new record too, the keyboard now stays open after you tap one. Scan reads your bank’s text message about a card purchase: the amount, the shop, the card and the day. In 1.57: Scan receipts looks at the items to choose the category: ice cream from a supermarket is Eating out, tablets are Health. It says which item it went by, and remembers when you change it. Scan reads ride screenshots from Grab and inDrive: the route, the date, the toll and what you paid. It writes the note your way, like “Grab - Office to Mall”, and remembers the names you give to places. It knows a beep card top-up and a lotto ticket, and uses the note you usually write for them. It reads more kinds of receipts, and suggests your bank account when the bank's name is on the receipt.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-59.apk",
-  "sha256": "178c3c6e210d6e5ee9369ce9a0c89fa856c58fd680e6b54f1c3571f49db83ef5",
+  "code": 60,
+  "name": "1.60",
+  "news": "Interest you missed for months: × on Home, or “Nothing this time”, now clears it in one tap. “Stop asking” is there for accounts that no longer pay. The earnings window has a Done button. Your choices are still saved as you tap them. In 1.59: Interest that comes yearly, or every 3 or 6 months: choose the month, such as April for MP2. Open the account and tap Interest. Fixed: a small message, like “corrected, no record added”, no longer turns into a big black box when an account is selected on Home. In 1.58: Left the change as a tip? Tap the bill you handed over, then “Edit or tip”. The tip is saved as its own record. When you check a scanned receipt, start typing and your earlier notes show below, like “InDrive - Office to Mall”. Tap one, then change the part that’s different. In a new record too, the keyboard now stays open after you tap one. Scan reads your bank’s text message about a card purchase: the amount, the shop, the card and the day.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-60.apk",
+  "sha256": "c0e977ddbd34f1b280915dfedf3a9b32fd7bdc71aeb094211eedc1c2350094f2",
   "log": [
+    {
+      "code": 60,
+      "name": "1.60",
+      "date": "2026-12-31",
+      "news": [
+        "Interest you missed for months: × on Home, or “Nothing this time”, now clears it in one tap. “Stop asking” is there for accounts that no longer pay",
+        "The earnings window has a Done button. Your choices are still saved as you tap them"
+      ]
+    },
     {
       "code": 59,
       "name": "1.59",
