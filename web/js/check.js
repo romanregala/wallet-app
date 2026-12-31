@@ -27,7 +27,7 @@ function chkWhy(a, d) {
 }
 function chkSay(a) {
   const b = balances()[a.id], d = CK.same.includes(a.id) ? 0 : chkGap(a), owe = isCard(a);
-  return chkDone(a) ? '<span class="small ckk">Matches</span>' : d ? `<span class="small ckd">${money(Math.abs(d), a.cur)} ${owe ? (d < 0 ? 'more owed' : 'less owed') : d < 0 ? 'missing' : 'extra'}</span>` : `<span class="cka"><b class="num">${money(owe ? Math.abs(b) : b, a.cur)}</b>${owe ? ` <span class="small mut">${b > 0 ? 'overpaid' : 'owed'}</span>` : ''}</span>`;
+  return chkDone(a) ? `<span class="cka"><b class="num">${money(owe ? Math.abs(b) : b, a.cur)}</b> <span class="small ckm">Matches</span></span>` : d ? `<span class="small ckd">${money(Math.abs(d), a.cur)} ${owe ? (d < 0 ? 'more owed' : 'less owed') : d < 0 ? 'missing' : 'extra'}</span>` : `<span class="cka"><b class="num">${money(owe ? Math.abs(b) : b, a.cur)}</b>${owe ? ` <span class="small mut">${b > 0 ? 'overpaid' : 'owed'}</span>` : ''}</span>`;
 }
 function chkRow(a) {
   const id = esc(a.id), ok = chkDone(a), open = CK.open === a.id, owe = isCard(a);
@@ -36,7 +36,7 @@ function chkRow(a) {
 }
 function chkFix(a) {
   const d = CK.same.includes(a.id) ? null : chkGap(a), id = esc(a.id), off = `<button type="button" class="lnk" data-a="chkOff" data-id="${id}">Don’t ask about this account</button>`; if (d === null) return off;
-  if (!d) return '<p class="ckk small">That matches.</p>';
+  if (!d) return '<p class="ckm small">That matches.</p>';
   const cur = a.cur || 'PHP', why = chkWhy(a, d);
   return `<p class="ckg"><b class="num ${d < 0 ? 'out' : 'in'}">${money(Math.abs(d), cur)}</b> ${isCard(a) ? (d < 0 ? 'more owed than recorded' : 'less owed than recorded') : d < 0 ? 'less than recorded' : 'more than recorded'}</p>
     ${why.map((w, i) => `<div class="ckw">${icon('spark')}<span>${w.t}<button type="button" class="b s p" data-a="chkDo" data-id="${id}" data-i="${i}">${w.b}</button></span></div>`).join('')}
