@@ -24,14 +24,14 @@ function pgEnd(ok) {
   PGW = true; requestAnimationFrame(() => pgPlace(s, t ? dir * innerWidth : 0, true)); setTimeout(end, 230);
 }
 let PGW = false; // a slide is finishing
-document.addEventListener('pointerdown', e => { if (PG?.on || PGW || !e.isPrimary || e.pointerType !== 'touch' || !pgFree(e.target)) { if (PG && !e.isPrimary) pgEnd(false); return } PG = { x: e.clientX, y: e.clientY, pid: e.pointerId, on: 0, d: 0, at: tab, l: [] } });
+document.addEventListener('pointerdown', e => { if (PG?.on || PGW || !e.isPrimary || e.pointerType !== 'touch' || !pgFree(e.target)) { if (PG && !e.isPrimary) pgEnd(false); return } PG = { x: e.clientX, y: e.clientY, pid: e.pointerId, on: 0, d: 0, at: tab, l: [{ x: e.clientX, t: e.timeStamp }] } });
 document.addEventListener('pointermove', e => {
-  const s = PG; if (!s || e.pointerId !== s.pid) return; const x = e.clientX - s.x, y = e.clientY - s.y;
+  const s = PG; if (!s || e.pointerId !== s.pid) return; const x = e.clientX - s.x, y = e.clientY - s.y; s.l = [...s.l, { x: e.clientX, t: e.timeStamp }].filter(p => e.timeStamp - p.t < 90); // from the first touch on, as a flick can be only a few moves
   if (!s.on) {
     if (HP?.done || Math.abs(y) > 12 && Math.abs(y) > Math.abs(x)) { PG = null; return } if (Math.abs(x) < 14 || Math.abs(x) < 1.8 * Math.abs(y)) return;
     if (!pgFree(e.target)) { PG = null; return } s.on = 1; s.x += Math.sign(x) * 14; document.body.classList.add('pgs'); $('#view').classList.add('pgv'); try { $('#main').setPointerCapture(s.pid) } catch (x) { }
   }
-  s.d = e.clientX - s.x || .01; pgTurn(s); s.l = [...s.l, { x: e.clientX, t: e.timeStamp }].filter(p => e.timeStamp - p.t < 90); pgPlace(s, s.to ? s.d : s.d * .22); // past the first or last page it only gives a little
+  s.d = e.clientX - s.x || .01; pgTurn(s); pgPlace(s, s.to ? s.d : s.d * .22); // past the first or last page it only gives a little
 });
 document.addEventListener('pointerup', e => { if (PG?.pid === e.pointerId) pgEnd(true) });
 document.addEventListener('pointercancel', e => { if (PG?.pid === e.pointerId) pgEnd(false) });

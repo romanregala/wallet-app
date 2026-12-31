@@ -340,8 +340,16 @@ const tellPlus = c => !tellChg(c) ? 0 : c.plus !== undefined ? calc(c.plus || ''
    said about the change is taken out ("change 260, 250 bills and one 10 peso coin"). Gives the shorter text and what was understood. */
 const tellSums = text => {
   const N = '₱?\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|₱?\\d+(?:\\.\\d+)?', P = '(?:\\s*(?:pesos?|php)\\b)?', re = (s, f = 'i') => new RegExp(s.replace(/§/g, `(${N})`).replace(/¤/g, P), f), num = s => +String(s).replace(/[₱,]/g, ''), WD = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, isang: 1, dalawang: 2 }, cnt = s => WD[(s || 'one').toLowerCase()] || +s || 1;
-  const o = { say: [], sums: [] }, join = (l, how) => { const v = r2(l.reduce((s, x) => s + x, 0)); o.say.push(how || l.map(x => money(x)).join(' + ')); o.sums.push({ v, l }); return String(v) };
+  const o = { say: [], sums: [], mix: [] }, join = (l, how) => { const v = r2(l.reduce((s, x) => s + x, 0)); o.say.push(how || l.map(x => money(x)).join(' + ')); o.sums.push({ v, l }); return String(v) };
   const MANY = '(\\d{1,2}|two|three|four|five|six|dalawang)', WHO = '(?:tickets?|pax|persons?|people|passengers?|tao|heads?|pcs|pieces?|orders?)';
+  /* "indrive 300 bills and 6 coins": one payment of 306, with 6 of it from the coins. Not when it is change, a bigger bill, or money that only moves */
+  if (cashOf().bill) text = text.replace(/\bcoins?\s*(?:purse|pouch|bag)\b/gi, 'coins').replace(re("§¤((?:\\s+(?:from|in|using|with|my|the|cash|wallet|paper|bills?|sa))*)(\\s*(?:,|\\+|&)\\s*(?:and\\s+|plus\\s+)?|\\s+(?:and|plus|with)\\s+|\\s+)(?:(?:and|plus|from|in|using|with|my|the|a|an|some)\\s+)*(?:(one|two|three|four|five|isang|dalawang|\\d(?=\\s*(?:x|pcs)?\\s*₱?\\d))\\s*(?:x|pcs)?\\s*)?§¤\\s*(?:(?:from|in|using|my|the|cash|wallet|of|worth)\\s+)*(?:coins?|barya)\\b(?=\\s*(?:$|[,.;\\n]|and\\b|then\\b|today\\b|yesterday\\b|kahapon\\b|kanina\\b|last\\b|for\\b))"), (s, a, how, link, n, b, at, all) => {
+    const bill = /bill|paper/i.test(how), x = num(a), y = r2(cnt(n) * num(b)), v = r2(x + y), part = all.slice(0, at).split(/[;\n]/).pop(), lead = part.match(re('§¤[\\s,:=(-]*((?:i\\s+)?(?:paid|pay|gave|used|using|with|bayad|binayad)\\s*)?$')), paying = /\b(paid|pay|gave|handed(\s+over)?|bayad|binayad)(\s+(with|using|a|an|my|the))*\s*$/i.test(part);
+    if (/^\s*for\b/i.test(all.slice(at + s.length)) && part.replace(/\b(i|paid|pay|gave|spent|used|bayad|with|using)\b/gi, '').trim()) return s; // "… for coffee": a thing of its own
+    if (!(x > y) || !bill && !link.trim() || /\b(change|sukli|transfer(red)?|tf|move[ds]?|deposit(ed)?|withdr[ae]w|wd|top ?up|lent|lend|lent|borrow(ed)?|received?|got|salary|has|have|had|balance)\b/i.test(part)) return s;
+    if (lead && num(lead[1]) !== v || !lead && paying && /\d/.test(part.split(',').pop())) return s;
+    o.mix.push({ v, y, say: `${money(x)} in bills + ${money(y)} in coins` }); return (lead ? '\u0001' : '') + v + (bill ? ' bills' : ' cash');
+  }).replace(re('§¤[\\s,:=(-]*(?:(?:i\\s+)?(?:paid|pay|gave|used|using|with|bayad|binayad)\\s*)?\\u0001'), ''); // the total said before its two parts
   /* "paid 1000 and 6 pesos coin", "paid 1000 + 6": handed over together */
   text = text.replace(re('((?:paid|pay|gave|handed(?:\\s+over)?|used|using|bayad|binayad|with)(?:\\s+(?:with|using|a|an|my|the|ng|sa))*\\s+)§¤(?:\\s+(?:cash|bills?|note|paper))*\\s*(\\+|plus\\b|and\\b|&|with\\b)\\s*(?:(?:a|an|some)\\s+)?§¤(\\s*(?:in\\s+)?(?:coins?|barya))?(?![\\d.,]*\\d)'), (s, p, a, j, b, coin) => (coin || j === '+' || j === 'plus') && num(b) < 50 && [20, 50, 100, 200, 500].concat(1000).some(x => num(a) % x === 0) ? p + r2(num(a) + num(b)) : s);
   /* the change, at the end and after another amount */
@@ -363,7 +371,9 @@ const tellSums = text => {
 };
 function tellRead(given) {
   const sum = tellSums(given); let text = sum.text; if (sum.back && !/(?:paid|pay|gave|handed(?:\s+over)?|bayad|binayad)(?:\s+(?:with|using|a|an|my|the|ng|sa))*\s+₱?\d/i.test(text)) { const l = amounts(words(text)); if (l.length === 1) text += ' paid ' + r2(l[0].v + sum.back) } // the change alone tells what was handed over
-  const out = tellCards(text); if (!sum.say.length && !sum.back) return out; const c = out.find(c => c.kind === 'entry' && c.paid) || (out.length === 1 && out[0].kind === 'entry' ? out[0] : null);
+  const out = tellCards(text);
+  for (const m of sum.mix) { const x = out.find(c => c.kind === 'entry' && c.type === 'expense' && !c.coins && Math.abs(calc(c.amt) - m.v) < .005); if (!x) continue; Object.assign(x, { acct: cashOf().bill, pay: 'mix', coins: String(m.y) }); x.miss = x.miss.filter(k => k !== 'acct'); x.weak = x.weak.filter(k => k !== 'acct'); x.why.push(m.say) }
+  if (!sum.say.length && !sum.back) return out; const c = out.find(c => c.kind === 'entry' && c.paid) || (out.length === 1 && out[0].kind === 'entry' ? out[0] : null);
   for (const s of sum.sums) { const x = out.find(c => c.kind === 'entry' && Math.abs(calc(c.amt) - s.v) < .005); if (x) x.why.push('added ' + sum.say[sum.sums.indexOf(s)]) }
   if (c?.paid && sum.back) {
     const should = r2(c.paid - sum.back), n = Math.round(should / calc(c.amt)); if (n > 1 && n <= 10 && Math.abs(should - n * calc(c.amt)) < .005) { c.why.push(`${n} × ${money(calc(c.amt))}, from the change`); c.amt = should }

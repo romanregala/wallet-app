@@ -1,10 +1,19 @@
 {
-  "code": 55,
-  "name": "1.55",
-  "news": "New: slide the page left or right to move between Home, Records, Accounts and Planned. Sliding on a record still copies or deletes it, so slide anywhere else to change pages. In 1.54: New: when you pay with a bill and some coins, like ₱1,000 and ₱6 for a ₱436 bill, choose the coins under Got change? Both your bills and coins stay right. A ₱20 in your change can be a coin or a bill. Scanning works this out from the receipt, and Tell understands “lunch 436 paid 1006” or “paid 1000 and 6 coins”. “Try it” in Help is now real practice. A line at the top says so, and nothing you do there is saved. Fixed: a tap close to a row, like when choosing apps for payment alerts, could close the popup. In 1.53: New: records from payment alerts. When a bank or e-wallet you choose tells you about a payment, Wallet offers to add it. It's off until you turn it on in Settings, Payment alerts. Nothing is saved until you tap Add. The ones you haven't answered wait on Home, and Wallet tells you when it looks like a payment you already added. It works only if the alert shows the amount. What Wallet reads stays on your phone until you tap Add.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-55.apk",
-  "sha256": "8f585de778d6744b41200dd38dbfde9962922c792c1cb3dddfd6843b5654569e",
+  "code": 56,
+  "name": "1.56",
+  "news": "Tell reads “indrive 300 bills and 6 coins” as one ₱306 record, with ₱6 taken from your coins. Before, the coins became a second record. A very quick slide between pages counts every time. In 1.55: New: slide the page left or right to move between Home, Records, Accounts and Planned. Sliding on a record still copies or deletes it, so slide anywhere else to change pages. In 1.54: New: when you pay with a bill and some coins, like ₱1,000 and ₱6 for a ₱436 bill, choose the coins under Got change? Both your bills and coins stay right. A ₱20 in your change can be a coin or a bill. Scanning works this out from the receipt, and Tell understands “lunch 436 paid 1006” or “paid 1000 and 6 coins”. “Try it” in Help is now real practice. A line at the top says so, and nothing you do there is saved. Fixed: a tap close to a row, like when choosing apps for payment alerts, could close the popup.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-56.apk",
+  "sha256": "8f1dd3eafa4bae2cb601dc217e6af8a749bbac9025396b06a37e0e2b4b29fc64",
   "log": [
+    {
+      "code": 56,
+      "name": "1.56",
+      "date": "2026-12-31",
+      "news": [
+        "Tell reads “indrive 300 bills and 6 coins” as one ₱306 record, with ₱6 taken from your coins. Before, the coins became a second record",
+        "A very quick slide between pages counts every time"
+      ]
+    },
     {
       "code": 55,
       "name": "1.55",
