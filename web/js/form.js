@@ -91,7 +91,7 @@ function drawForm(focus) {
   h += rcHtml();
   h += `<div class="g2"><label>Date<input type="date" id="fDate" value="${esc(f.date)}"></label></div>`;
   h += `<div class="sec"><span class="lb">Label</span><div class="chips">${f.labels.map(l => `<button type="button" class="chip lab got" ${labCss(l)} data-a="lab" data-v="${esc(l)}" aria-label="Remove label ${esc(l)}" title="Remove">${esc(l)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`).join('')}${addBtn('Add label', 'data-a="pickLabels"')}</div></div>
-  <p class="note" id="fSay" hidden></p>${isNew ? tplSave(f) : ''}
+  <p class="note" id="fSay" hidden></p>${isNew ? repSave(f) + tplSave(f) : ''}
   <div class="foot"><button class="b p" type="submit">Save</button>${isNew ? '<button type="button" class="b" data-a="saveMore">Save and add another</button>' : '<button type="button" class="b" data-a="again">Copy</button><button type="button" class="b d" data-a="delRec">Delete</button>'}</div></form>`;
   openSheet(isNew ? (f.src === 'tell' || f.src === 'alert' ? 'Check and save' : 'New record') : 'Edit record', h); padForm();
   $('#box').scrollTop = focus ? 0 : y; formSync(); if (focus && !f.amt && matchMedia('(min-width:861px)').matches) $('#fAmt').focus();
@@ -113,7 +113,7 @@ function pickLabels() {
 function pull() { // read the inputs into F
   if (!F || !$('#rec')) return; const v = id => $('#' + id)?.value; if ($('#fDebt') && !$('#dbtL').hidden && F.debt !== undefined) F.debt = v('fDebt');
   const m = { fAmt: 'amt', fCur: 'cur', fRate: 'rate', fAcct: 'acct', fTo: 'to', fA2: 'amt2', fFee: 'fee', fNote: 'note', fPerson: 'person', fDate: 'date', fChg: 'chg', fCoin: 'coins', fPassA: 'passA' };
-  for (const k in m) if ($('#' + k)) F[m[k]] = v(k); if ($('#inB') && F.ins) { F.ins.fee = v('inF'); if (v('inM')) F.ins.m = +v('inM') || v('inM'); else if (!IN_MONTHS.includes(+F.ins.m)) F.ins.m = '' } if ($('#fPass')) F.pass = $('#fPass').checked; if ($('#fTpl')) { F.asTpl = $('#fTpl').checked; F.tplName = $('#fTplN').value.trim() }
+  for (const k in m) if ($('#' + k)) F[m[k]] = v(k); if ($('#inB') && F.ins) { F.ins.fee = v('inF'); if (v('inM')) F.ins.m = +v('inM') || v('inM'); else if (!IN_MONTHS.includes(+F.ins.m)) F.ins.m = '' } if ($('#fPass')) F.pass = $('#fPass').checked; if ($('#fRep')) F.rep = $('#fRep').checked; if ($('#fTpl')) { F.asTpl = $('#fTpl').checked; F.tplName = $('#fTplN').value.trim() }
 }
 function formSync() {
   $('#box').classList.toggle('mine', !F.id);
@@ -170,10 +170,10 @@ function build(f, old) {
 function commit(f, old, { add, rt, bill, debts: ds }) {
   const t = add[0], unbill = bill && billKeep({ bill, debts: ds }); let dirty = false; if (f.cur !== 'PHP' && S.rates[f.cur] !== rt && t.date >= dstr(new Date(Date.now() - 7 * 864e5))) { S.rates[f.cur] = rt; dirty = true }
   if (f.asTpl && !f.id) { S.templates.push({ id: uid(), name: f.tplName || t.note || t.cat || t.person || (acct(t.to) ? 'To ' + acct(t.to).name : 'Template'), type: t.type, acct: t.acct, to: t.to, cat: t.cat, note: t.note, w: t.w, person: t.person, dir: t.dir, amt: '' }); dirty = true }
-  const pl = f.plan && !old && S.plans.find(p => p.id === f.plan), was = pl && pl.next, step = pl && pl.next === f.planDate; if (step) { pl.next = stepDate(pl.next, +pl.every || 1, pl.unit); dirty = true }
+  const pl = f.plan && !old && S.plans.find(p => p.id === f.plan), was = pl && { next: pl.next, ...(pl.at ? { at: pl.at } : {}) }, step = pl && pl.next === f.planDate; if (step) { planStep(pl); dirty = true }
   for (const x of add) if (x.person) { const p = S.people.find(p => p.name === x.person); if (p?.off) { delete p.off; delete p.gone; dirty = true } }
   if (dirty) saveS(); putTx(add);
-  return () => { unbill?.(); old ? putTx(old) : delTx(add.map(x => x.id)); if (step) { const p = S.plans.find(p => p.id === f.plan); if (p) { p.next = was; saveS() } } };
+  return () => { unbill?.(); old ? putTx(old) : delTx(add.map(x => x.id)); if (step) { const p = S.plans.find(p => p.id === f.plan); if (p) { Object.assign(p, was); saveS() } } };
 }
 function saveForm(more) {
   pull(); const f = F, old = f.id && T.get(f.id); let b; try { b = build(f, old) } catch (e) { padMiss(f) || toast(e.message); return false }
@@ -182,5 +182,5 @@ function saveForm(more) {
   if (f.newRc?.length) { waiting[t.id] = [...(waiting[t.id] || []), ...f.newRc.map(b64 => ({ name: rcName(t), b64 }))]; keepWaiting(); setTimeout(() => sendReceipts(t.id), 1500) }
   toast(old ? 'Saved' : `${t.cat || t.person || 'Transfer'} ${money(n, f.cur)} saved`, undo);
   if (f.al) window.Phone?.alertSaved?.(f.al, f);
-  if (f.chk) { chkSheet(); $('#box').scrollTop = at || 0 } else if (more) openForm(keep, true); return true;
+  if (f.chk) { chkSheet(); $('#box').scrollTop = at || 0 } else if (f.rep && !old && t.type === 'transfer' && !PRACT) repOpen(t); else if (more) openForm(keep, true); return true;
 }

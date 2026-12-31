@@ -25,7 +25,7 @@ function payAhead() {
 }
 /* What each account needs. `typed` are amounts entered by hand, `extra` what is added on top this time. */
 function topPlan(cfg = topSet(), typed = {}, extra = {}) {
-  const until = payAhead(), dues = due(dayGap(today(), until)).filter(p => p.date < until && !planIn(p)), bills = id => r2(dues.filter(p => p.acct === id).reduce((a, p) => a + p.php, 0));
+  const until = payAhead(), dues = due(dayGap(today(), until)).filter(p => p.date < until && !planIn(p)), moved = (l, id) => l.filter(p => p.mv && p.to === id).reduce((a, p) => a + p.php, 0), bills = id => r2(Math.max(0, dues.filter(p => p.acct === id).reduce((a, p) => a + p.php, 0) - moved(dues, id))); // a regular transfer already brings its part
   const one = (id, keep, more = 0) => {
     const has = r2(balPhp(acct(id))), b = bills(id), short = r2(keep + b + more - has), sug = short > 0 ? Math.ceil(short / UPTO) * UPTO : 0;
     return { id, keep, has, bills: b, more, sug, amt: Math.max(0, r2(id in typed ? calc(typed[id]) || 0 : sug + (extra[id] || 0))) };
@@ -33,7 +33,7 @@ function topPlan(cfg = topSet(), typed = {}, extra = {}) {
   const via = cfg.via && canTop(acct(cfg.via)) && cfg.via !== cfg.from ? cfg.via : '', rows = Object.entries(cfg.keep).filter(([id]) => id !== via && id !== cfg.from).map(([id, k]) => one(id, +k || 0));
   const late = dstr(new Date(+new Date(until + 'T12:00') + 3 * 864e5)); // a bank may take it just after payday, before the next top-up
   for (const id of cfg.auto || []) if (canTop(acct(id)) && id !== via && id !== cfg.from && !(id in cfg.keep)) {
-    const l = due(dayGap(today(), late)).filter(p => p.acct === id && !planIn(p)), b = r2(l.reduce((a, p) => a + p.php, 0)), has = r2(balPhp(acct(id))), sug = b > has ? Math.ceil(b - has) : 0;
+    const all = due(dayGap(today(), late)), l = all.filter(p => p.acct === id && !planIn(p)), b = r2(Math.max(0, l.reduce((a, p) => a + p.php, 0) - moved(all, id))), has = r2(balPhp(acct(id))), sug = b > has ? Math.ceil(b - has) : 0;
     rows.push({ id, auto: true, keep: 0, has, bills: b, more: 0, sug, amt: Math.max(0, r2(id in typed ? calc(typed[id]) || 0 : sug)), next: l[0]?.date });
   }
   const sum = r2(rows.reduce((a, r) => a + r.amt, 0)); if (via) rows.unshift({ ...one(via, +cfg.keep[via] || 0, sum), hub: true });

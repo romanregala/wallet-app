@@ -421,3 +421,6 @@ html{-webkit-tap-highlight-color:transparent}
 .wl.tot b.num.neg,.tag.netg.neg{color:var(--redt)}
 /* practice, from Try it in Help: said at the top of its window the whole time */
 #sheet[data-prac] #box>.shh{flex-wrap:wrap}#sheet[data-prac] #box>.shh::after{content:"Practice only. Nothing you do here is saved.";flex:0 0 100%;box-sizing:border-box;padding:9px 12px;border:1.5px solid color-mix(in srgb,var(--ambert) 55%,var(--line));border-radius:14px;color:var(--ambert);font-size:14px;font-weight:600;text-align:center}
+/* regular transfers */
+.mvb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:12px 0}.mvf{display:block}.mvs{padding:12px 14px;border:1px solid var(--line);border-radius:14px;margin:4px 0 16px;font-size:14px;line-height:1.4}
+.tpn{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}.tpn .b{display:flex;align-items:center;justify-content:center;gap:8px}

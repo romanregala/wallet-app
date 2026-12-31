@@ -61,7 +61,7 @@ const shortTxt = s => `${acct(s.id).name} is ${money(-s.v)} short for ${fdate(s.
 
 const shortBox = () => { const l = shortOf(); return l.length ? `<div class="short"><b class="shq"><span class="shi">${icon('warn')}</span>Not enough money in</b><ul>${l.map(s => `<li><button data-a="acct" data-id="${esc(s.id)}">${badge(acct(s.id))}<span class="shn">${esc(acct(s.id).name)}<small>Needed by ${esc(fdate(s.date, { month: 'short', day: 'numeric' }).replace(' ', '\u00a0'))}</small></span><span class="sha"><b class="num">${money(-s.v)}</b><small>short</small></span></button></li>`).join('')}</ul></div>` : '' };
 function soonBox() { // what is late or due today, then the largest; the others only as a total, so the box stays short
-  const l = soonPays(), now = p => p.date <= today(), top = [...l].sort((a, b) => now(b) - now(a) || b.php - a.php).slice(0, 4).sort((a, b) => a.date.localeCompare(b.date)), rest = l.filter(p => !top.includes(p)), sum = x => x.reduce((a, p) => a + p.php, 0);
+  const l = soonPays(), now = p => p.date <= today(), top = [...l].sort((a, b) => now(b) - now(a) || b.php - a.php).slice(0, 4).sort((a, b) => a.date.localeCompare(b.date)), rest = l.filter(p => !top.includes(p)), sum = x => x.reduce((a, p) => a + (p.mv ? 0 : p.php), 0);
   if (!l.length) return `<section class="panel soon">${head('Pay soon', 'planned')}<p class="mut">Nothing to pay in the next 7 days.</p></section>`;
   return `<section class="panel soon">${head('Pay soon', 'planned')}<p class="sum7"><b class="num">${money(sum(l))}</b> <span class="mut">in the next 7 days</span></p>
    ${shortBox()}

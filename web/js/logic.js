@@ -140,18 +140,23 @@ const cardInfo = a => {
 };
 const cardAsk = a => { const c = cardInfo(a); return c.dueDate ? c.ask : c.now };
 const planAmt = p => { const a = p.type === 'transfer' && acct(p.to); return a && isCard(a) && !(+p.amt > 0) ? cardAsk(a) : +p.amt || 0 };
-const plans = () => S.plans.filter(p => !p.until || p.next <= p.until).map(p => ({ ...p, php: planAmt(p) * rate(p.cur), days: dayGap(today(), p.next) })).sort((a, b) => a.next.localeCompare(b.next));
+const dayOff = (d, n) => dstr(new Date(Date.parse(d + 'T12:00') + n * 864e5));
+/* A regular transfer for a bill (moves.js) goes with that bill's due dates, `before` days earlier, and is gone when the bill is */
+const planLive = p => { const b = p.for && S.plans.find(q => q.id === p.for), at = p.at || p.next; return (!p.for || !!b && (!b.until || at <= b.until)) && (!p.until || at <= p.until) };
+const planOn = (p, k) => p.for ? dayOff(stepDate(p.at, k * (+p.every || 1), p.unit), -p.before) : stepDate(p.next, k * (+p.every || 1), p.unit);
+const planStep = p => { const next = planOn(p, 1); if (p.for) p.at = stepDate(p.at, +p.every || 1, p.unit); p.next = next }; // on to the next time
+const plans = () => S.plans.filter(planLive).map(p => ({ ...p, php: planAmt(p) * rate(p.cur), days: dayGap(today(), p.next) })).sort((a, b) => a.next.localeCompare(b.next));
 /* Planned payments are shown in these groups, worked out from what each one is */
-const PLAN_GROUPS = [['card', 'Credit cards'], ['bill', 'Bills & loans'], ['sub', 'Subscriptions'], ['ins', 'Insurance & health'], ['save', 'Savings & contributions'], ['tax', 'Taxes & fees'], ['ppl', 'People & income']];
-const planGroup = p => p.type === 'transfer' ? (acct(p.to) && isCard(acct(p.to)) ? 'card' : 'save') : p.type === 'person' || p.type === 'income' ? 'ppl' : p.cat === 'Subscriptions' ? 'sub' : /^(Insurance|Health)$/.test(p.cat) ? 'ins' : /^(Taxes|Fees & charges)$/.test(p.cat) ? 'tax' : 'bill';
+const PLAN_GROUPS = [['card', 'Credit cards'], ['bill', 'Bills & loans'], ['sub', 'Subscriptions'], ['ins', 'Insurance & health'], ['save', 'Savings & contributions'], ['tax', 'Taxes & fees'], ['move', 'Between my accounts'], ['ppl', 'People & income']];
+const planGroup = p => p.mv ? 'move' : p.type === 'transfer' ? (acct(p.to) && isCard(acct(p.to)) ? 'card' : 'save') : p.type === 'person' || p.type === 'income' ? 'ppl' : p.cat === 'Subscriptions' ? 'sub' : /^(Insurance|Health)$/.test(p.cat) ? 'ins' : /^(Taxes|Fees & charges)$/.test(p.cat) ? 'tax' : 'bill';
 const everyTxt = p => { const n = +p.every || 1; return (p.unit === 'y' ? (n > 1 ? `Every ${n} years` : 'Every year') : n > 1 ? `Every ${n} months` : 'Every month') + (p.until ? ', until ' + fdate(p.until, { month: 'short', year: 'numeric' }) : '') };
 /* A card's later payments: the first takes what this one leaves out, and each has that month's installments */
 const cardNext = (a, p, k, was, d) => { const c = cardInfo(a), r = rate(a.cur); return r2((k === 2 && c.dueDate ? Math.max(0, c.now * r - p.php) : 0) + instSum(a.id, k === 2 ? c.stmt || today() : stmtFor(a, was), stmtFor(a, d)) * r) };
 const stmtFor = (a, d) => { if (!a.stmt || !a.due) return d; const s = onDay(ym(d), a.stmt); return s < d ? s : onDay(addM(ym(d), -1), a.stmt) }; // the statement a payment on this day is for
 function due(win) { // each planned payment inside the next `win` days, repeats included
   const end = dstr(new Date(Date.now() + win * 864e5)), out = [];
-  for (const p of plans()) { let d = p.next, k = 0, was = ''; while (d <= end && (!p.until || d <= p.until) && k++ < 40) { const to = p.type === 'transfer' && acct(p.to), card = to && isCard(to) && to; out.push({ ...p, date: d, php: card && k > 1 && !(+p.amt > 0) ? cardNext(card, p, k, was, d) : p.php }); was = d; d = stepDate(p.next, k * (+p.every || 1), p.unit) } }
-  return out.sort((a, b) => a.date.localeCompare(b.date));
+  for (const p of plans()) { const stop = p.for ? [p.until, S.plans.find(q => q.id === p.for).until].filter(Boolean).sort()[0] : p.until; let d = p.next, k = 0, was = ''; while (d <= end && (!stop || (p.for ? stepDate(p.at, k * (+p.every || 1), p.unit) : d) <= stop) && k++ < 40) { const to = p.type === 'transfer' && acct(p.to), card = to && isCard(to) && to; out.push({ ...p, date: d, php: card && k > 1 && !(+p.amt > 0) ? cardNext(card, p, k, was, d) : p.php }); was = d; d = planOn(p, k) } }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || !!b.mv - !!a.mv); // money is moved before the bill it is for
 }
 
 /* What was typed before, to suggest it again */

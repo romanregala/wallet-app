@@ -5,7 +5,7 @@ function calDays(m) {
   const last = onDay(m, 31), o = {}, at = d => o[d] ||= { out: 0, in: 0, l: [], pay: false };
   if (last >= today()) for (const p of due(dayGap(today(), last))) {
     const d = p.date < today() ? today() : p.date; if (ym(d) !== m) continue;
-    const x = at(d); x.l.push(p); x[planIn(p) ? 'in' : 'out'] += p.php;
+    const x = at(d); x.l.push(p); if (!p.mv) x[planIn(p) ? 'in' : 'out'] += p.php; // moving money is not spending it
   }
   const n = nextPay(); // paydays from the next one on, on the usual days
   if (n) { if (ym(n.date) === m) at(n.date).pay = true; for (const k of payDays()) { const d = onDay(m, k); if (d > n.date && dayGap(n.date, d) > 7) at(d).pay = true } }

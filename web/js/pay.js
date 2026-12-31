@@ -10,23 +10,23 @@ function planSheet(id) {
   PY = { id, amt: planAmt(p) ? String(r2(planAmt(p))) : '', acct: acct(p.acct) ? p.acct : '', date: today(), keep: false };
   const cc = isVaryCard(p), ci = cc && cardInfo(cc), inn = planIn(p), at = `data-id="${esc(id)}"`, to = p.type === 'transfer' && acct(p.to), cur = p.cur || 'PHP';
   const pct = to ? acctIc(to) : p.cat ? catIc(p.cat) : `<span class="ic" style="--c:#5a4fcf">${icon('ppl')}</span>`;
-  const what = to ? 'To ' + to.name : p.cat || (p.person ? (inn ? 'From ' : 'For ') + p.person : '');
+  const what = p.mv && p.for ? `To ${to?.name || 'a removed account'}. ${moveSub(p)}` : to ? 'To ' + to.name : p.cat || (p.person ? (inn ? 'From ' : 'For ') + p.person : '');
   openSheet(p.name, `<div class="pyh">${pct}<div><b class="num${p.days < 0 && !inn ? ' out' : ''}">${p.php > 0 ? money(planAmt(p), cur) : cc ? ci.owed > .5 ? 'Statement paid' : 'Nothing owed' : 'Amount varies'}</b><span class="small"><span class="${p.days < 0 ? 'out' : 'mut'}">${dueTxt(p.days)}</span><span class="mut">, ${esc(fdate(p.next, { weekday: 'short', month: 'short', day: 'numeric' }))}. ${esc(everyTxt(p))}.</span></span>${what ? `<span class="small mut">${esc(what)}</span>` : ''}${cc && ci.owed > planAmt(p) + .5 ? `<span class="small mut">Total debt on this card: <b>${money(ci.owed, cc.cur)}</b></span>` : ''}</div></div>
    <div class="panel pyb">${cc ? cardPicks(cc) : ''}
-    <label>${inn ? 'Receive it in' : 'Pay from'}<select id="pyA">${PY.acct ? '' : '<option value="">Choose an account</option>'}${acctOpts(PY.acct)}</select></label>
+    <label>${inn ? 'Receive it in' : p.mv ? 'From' : 'Pay from'}<select id="pyA">${PY.acct ? '' : '<option value="">Choose an account</option>'}${acctOpts(PY.acct)}</select></label>
     <label class="ck" id="pyK" hidden><input type="checkbox" role="switch" id="pyKeep"> Use this account every time</label>
     <div class="g2"><label>Amount (${esc(cur)})<input id="pyV" inputmode="decimal" autocomplete="off" maxlength="40" placeholder="0.00" value="${esc(PY.amt)}"></label>
-    <div class="pyd"><span>${inn ? 'Date received' : 'Date paid'}</span><button type="button" class="b" data-a="pyDate">${icon('cal')}<span id="pyD"></span></button></div></div>
+    <div class="pyd"><span>${inn ? 'Date received' : p.mv ? 'Date moved' : 'Date paid'}</span><button type="button" class="b" data-a="pyDate">${icon('cal')}<span id="pyD"></span></button></div></div>
     <button type="button" class="b p" id="pyGo" data-a="payNow"></button>
     <button type="button" class="lnk" data-a="payEdit">Add a note, receipt or other details</button>
    </div>
-   <div class="pya"><button class="b" data-a="skipNow" ${at}>${icon('skip')}Skip this one</button><button class="b" data-a="planDate" ${at}>${icon('cal')}Change due date</button><button class="b" data-a="plan" ${at}>${icon('pen')}Edit plan</button></div>${pastHtml(p)}`, 'plan:' + id, () => byId('plans', id) ? planSheet(id) : closeSheet());
+   <div class="pya"><button class="b" data-a="skipNow" ${at}>${icon('skip')}Skip this one</button><button class="b" data-a="planDate" ${at}>${icon('cal')}Change ${p.mv ? '' : 'due '}date</button><button class="b" data-a="plan" ${at}>${icon('pen')}Edit plan</button></div>${moveLine(p)}${pastHtml(p)}`, 'plan:' + id, () => byId('plans', id) ? planSheet(id) : closeSheet());
   pySync();
 }
 /* What was paid before, newest first, with a total for each year. */
 let pastAll = '';
 function pastHtml(p) {
-  const l = planPast(p), at = `data-id="${esc(p.id)}"`, w = planIn(p) ? 'Received' : 'Paid', head = `<div class="row pyt"><h2>${planIn(p) ? 'Received before' : 'Payment history'}</h2><span class="sp"></span><button class="b s" data-a="pastPick" ${at}>Change</button></div>`;
+  const l = planPast(p), at = `data-id="${esc(p.id)}"`, w = planIn(p) ? 'Received' : p.mv ? 'Moved' : 'Paid', head = `<div class="row pyt"><h2>${planIn(p) ? 'Received before' : p.mv ? 'Moved before' : 'Payment history'}</h2><span class="sp"></span><button class="b s" data-a="pastPick" ${at}>Change</button></div>`;
   if (!l.length) return `${head}<p class="empty">No past payments found. Tap Change to choose which records belong here.</p>`;
   const show = pastAll === p.id ? l : l.slice(0, 5), ys = sumBy(l, t => t.date.slice(0, 4)), cnt = {}; for (const t of l) { const y = t.date.slice(0, 4); cnt[y] = (cnt[y] || 0) + 1 } let y = '';
   return `${head}<div class="panel pyl">${show.map(t => { const k = t.date.slice(0, 4), h = k === y ? '' : `<div class="day"><span>${k}, ${cnt[k]} payment${cnt[k] > 1 ? 's' : ''}</span><span class="num">${money(ys[k])}</span></div>`; y = k; return `${h}<button class="line" data-a="edit" data-id="${esc(t.id)}"><span class="done">${icon('check')}</span><span><span class="t">${esc(fdate(t.date, { month: 'short', day: 'numeric' }))}</span><span class="small mut">${w} ${planIn(p) ? 'in' : 'from'} ${esc(acct(t.acct)?.name || 'a removed account')}</span></span><b class="num">${money(t.amt, t.cur)}</b></button>` }).join('')}</div>${show.length < l.length ? `<button class="b" style="width:100%" data-a="pastAll" ${at}>Show all ${l.length}</button>` : ''}`;
@@ -45,13 +45,13 @@ function pySync() { // the button says what will happen
   $('#pyD').textContent = PY.date === today() ? 'Today' : fdate(PY.date, { month: 'short', day: 'numeric' });
   $('#pyK').hidden = !PY.acct || PY.acct === p.acct || same; if ($('#pyK').hidden) PY.keep = $('#pyKeep').checked = false;
   b.disabled = !(v > 0) || !acct(PY.acct) || same;
-  b.textContent = same ? 'Choose a different account' : !(v > 0) ? 'Enter the amount' : !acct(PY.acct) ? 'Choose an account' : `Mark ${money(v, p.cur || 'PHP')} as ${planIn(p) ? 'received' : 'paid'}`;
+  b.textContent = same ? 'Choose a different account' : !(v > 0) ? 'Enter the amount' : !acct(PY.acct) ? 'Choose an account' : `Mark ${money(v, p.cur || 'PHP')} as ${planIn(p) ? 'received' : p.mv ? 'moved' : 'paid'}`;
 }
 /* makes the record of a planned payment and moves the plan to its next date. Gives back a way to undo both */
 function planLog(p, v, a, date, keep) {
-  const was = { next: p.next, acct: p.acct }, cur = p.cur || 'PHP', x = { id: uid(), type: p.type, amt: r2(v), cur, php: r2(v * rate(cur)), acct: a.id, date, ts: Date.now(), note: p.name, plan: p.id };
+  const was = { next: p.next, acct: p.acct, ...(p.at ? { at: p.at } : {}) }, cur = p.cur || 'PHP', x = { id: uid(), type: p.type, amt: r2(v), cur, php: r2(v * rate(cur)), acct: a.id, date, ts: Date.now(), note: p.name, plan: p.id };
   if (p.type === 'transfer') { x.to = p.to; const c = acct(p.to).cur || 'PHP'; if (c !== cur) { x.amt2 = r2(x.php / rate(c)); x.cur2 = c } } else if (p.type === 'person') { x.person = p.person; x.dir = p.dir } else x.cat = p.cat;
-  p.next = stepDate(p.next, +p.every || 1, p.unit); if (keep) p.acct = a.id;
+  planStep(p); if (keep) p.acct = a.id;
   putTx(x); saveS(); return { x, undo: () => { const q = byId('plans', x.plan); if (q) { Object.assign(q, was); saveS() } delTx(x.id) } };
 }
 function payNow() {

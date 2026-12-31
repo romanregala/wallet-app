@@ -9,7 +9,7 @@ Object.assign(P, { trip: 'M12 21c-4-4-7-7.500-7-11a7 7 0 0 1 14 0c0 3.500-3 7-7 
 const tripSet = () => { const l = S.trip && labelOf(S.trip); return !!l && !(l.to && l.to < today()) }; // one is on, or about to start
 function plusMenu() {
   const d = $('#plusM'), a = selAcct();
-  const has = k => k === 'tpl' ? S.templates.length || tplIdea() : k === 'trip' ? !tripSet() : k === 'scan' ? ACT.scan : true;
+  const has = k => k === 'trip' ? !tripSet() : k === 'scan' ? ACT.scan : true;
   const tile = ([k, n, i, c]) => `<button type="button" class="pit" data-k="${k}" style="--c:${c}"><span class="pii">${k === 'tell' ? '✨' : icon(i)}</span><span>${n}</span>${k === 'tpl' && tplIdea() ? '<i class="tpnew"><span class="vh">New idea</span></i>' : ''}</button>`;
   d.innerHTML = `<div class="plp">${a ? `<span class="pfor">${badge(a)}For ${esc(a.name)}</span>` : ''}${PLUS.map(([g, l]) => `<div class="${g}">${l.filter(([k]) => has(k)).map(tile).join('')}</div>`).join('')}</div><button type="button" class="fab" data-k="" aria-label="Close">${icon('plus')}</button>`;
   d.onclick = e => {

@@ -125,7 +125,7 @@ function saveCard(c) {
   if (c.kind === 'owe') { const u = was('people'), n = c.people[0], p = S.people.find(x => x.name === n); setPerson(n, { off: undefined, gone: undefined, start: r2((+p?.start || 0) + c.v * c.dir) }); return u }
   if (c.kind === 'budget') { const u = was('budgets'), b = S.budgets.find(b => b.id === c.id); b ? b.limit = c.v : S.budgets.push({ id: uid(), name: c.name, limit: c.v, period: 'month', cats: c.cats || [], label: '', from: '', until: '' }); saveS(); return u }
   if (c.kind === 'goal') { const u = was('goals'); S.goals.push({ id: uid(), name: c.name, target: c.v, acct: '', saved: 0 }); saveS(); return u }
-  const u = was('plans'), p = S.plans.find(p => p.id === c.id); if (p) Object.assign(p, { amt: +c.amt, next: c.next, acct: c.acct || p.acct }); else S.plans.push({ id: uid(), name: c.name, type: c.type, amt: +c.amt, next: c.next, every: c.every, unit: c.unit, acct: c.acct, ...(c.type === 'transfer' ? { to: c.to } : c.type === 'person' ? { person: c.person, dir: c.dir } : { cat: c.cat }) }); saveS(); return u;
+  const u = was('plans'), p = S.plans.find(p => p.id === c.id); if (p) { const d = p.next; Object.assign(p, { amt: +c.amt, next: c.next, acct: c.acct || p.acct }); if (p.for) { p.at = dayOff(p.next, p.before); p.own = 1 } moveSync(p.id, d) } else S.plans.push({ id: uid(), name: c.name, type: c.type, amt: +c.amt, next: c.next, every: c.every, unit: c.unit, acct: c.acct, ...(c.type === 'transfer' ? { to: c.to } : c.type === 'person' ? { person: c.person, dir: c.dir } : { cat: c.cat }) }); saveS(); return u;
 }
 function saveTell() {
   const l = TL.cards, bad = l.findIndex(c => c.miss.length || (c.kind === 'fix' && !(calc(c.amt) > 0) && !c.acct && !c.cat));
