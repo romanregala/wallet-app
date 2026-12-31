@@ -152,8 +152,9 @@ function build(f, old) {
     for (const s of sp) { const v = calc(s.amt); if (!s.who.trim() || !(v > 0)) return no('Fill in each person and their share'); theirs = r2(theirs + v) }
     if (theirs > n) return no('The shares add up to more than the total'); if (sp.length) bl = billAdd(add, t, rt, sp.map(s => ({ who: nm(s.who), amt: s.amt })), leg, f);
     if (paysCash(f)) {
-      const c = cashOf(), ch = calc(f.chg || ''), co = calc(f.coins || ''), gv = calc(f.plus || ''); if (co > n) return no('That’s more coins than the total');
-      if (billOf(f) && ch > r2(billOf(f) + (gv || 0) - n)) return no('That’s more coins than your change');
+      const c = cashOf(), ch = calc(f.chg || ''), co = calc(f.coins || ''), gv = calc(f.plus || ''), tp = tipOf(f); if (co > n) return no('That’s more coins than the total');
+      if (billOf(f) && (ch || 0) + tp > r2(billOf(f) + (gv || 0) - n) + .001) return no('That’s more coins than your change');
+      if (tp > 0) add.push(leg({ type: 'expense', amt: tp, php: tp, acct: f.acct, cat: tipCat(f), note: 'Tip' }));
       if (gv > 0) add.push(leg({ type: 'transfer', amt: gv, php: gv, acct: c.coin, to: c.bill, note: 'Paid in coins' }));
       if (ch > 0) add.push(leg({ type: 'transfer', amt: ch, php: ch, acct: c.bill, to: c.coin, note: 'Change' }));
       if (co > 0) add.push(leg({ type: 'transfer', amt: co, php: co, acct: c.coin, to: c.bill, note: 'Paid in coins' }));

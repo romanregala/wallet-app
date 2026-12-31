@@ -41,17 +41,24 @@ function slipPast(s, at) {
 }
 const slipFeeNote = s => { const re = s.kind === 'send' ? /transfer|instapay|pesonet/i : /biller/i, t = txs().find(t => t.type === 'expense' && t.cat === 'Fees & charges' && re.test(t.note || '')); return t?.note || (s.kind === 'send' ? 'Transfer fee' : 'Biller fee') };
 
+/* the day above a text message: "Tuesday" is the last one before the day of the screenshot */
+function smsDay(w, day) {
+  if (!w) return ''; const [y, m, d] = (day || today()).split('-').map(Number), at = n => dstr(new Date(y, m - 1, d - n)); if (w.md) { const s = n => `${n}-${pad(w.md[0])}-${pad(w.md[1])}`; return s(y) > (day || today()) ? s(y - 1) : s(y) }
+  return at(w.ago ?? ((new Date(y, m - 1, d).getDay() - w.wd + 7) % 7 || 7));
+}
+/* "Airbnb - Baguio" was written for one stay: for the next one, only the part that stays the same */
+const slipStem = (s, note) => { const p = (note || '').split(' - '); return p.length > 1 && shopKey(p[0]) === shopKey(s.payee) ? p[0] : note };
 function slipDraft(r, day) {
-  const s = r.slip, mem = slipKnown(s), from = slipAcct(s.from, s.kind === 'card' ? false : undefined), cur = acct(from.id)?.cur || 'PHP', NS = 'Not sure. Please check', ask = { amt: s.sure ? '' : NS, note: '', cat: '', date: '', acct: '', to: '', person: '' };
-  const at = from.id || usualAcct('expense', ''), f = { type: 'expense', amt: s.amt.toFixed(2), cur, rate: cur === 'PHP' ? '' : rate(cur), date: s.date || day || today(), note: s.payee, cat: '', acct: at, to: '', person: '', labels: tripNow() ? [tripNow()] : [], split: [], dir: 'out', src: 'scan', pay: '', coins: '', chg: '', ref: s.ref, fee: s.fee ? s.fee.toFixed(2) : '', feeNote: slipFeeNote(s) };
+  const s = r.slip, mem = slipKnown(s), card = s.sms && slipAcct(s.from, s.from.all === 'credit card'), from = card?.id ? card : slipAcct(s.from, s.kind === 'card' ? false : undefined), told = s.date || smsDay(s.when, day), cur = acct(from.id)?.cur || 'PHP', NS = 'Not sure. Please check', ask = { amt: s.sure ? '' : NS, note: '', cat: '', date: '', acct: '', to: '', person: '' };
+  const at = from.id || usualAcct('expense', ''), f = { type: 'expense', amt: s.amt.toFixed(2), cur, rate: cur === 'PHP' ? '' : rate(cur), date: told || day || today(), note: s.payee, cat: '', acct: at, to: '', person: '', labels: tripNow() ? [tripNow()] : [], split: [], dir: 'out', src: 'scan', pay: '', coins: '', chg: '', ref: s.ref, fee: s.fee ? s.fee.toFixed(2) : '', feeNote: slipFeeNote(s) };
   const own = s.kind === 'card' || s.mine ? slipAcct(s.to, s.kind === 'card') : null, has = (t, c) => S.cats[t].includes(c); let old = null;
   if (s.kind === 'in') Object.assign(f, { type: 'income', dir: 'in', fee: '' });
-  if (mem && (mem.type !== 'transfer' || acct(mem.to)) && (!mem.cat || has(mem.type, mem.cat))) { Object.assign(f, { type: mem.type, note: mem.note, cat: mem.cat || '', to: mem.to || '', person: mem.person || '' }); old = mem }
+  if (mem && (mem.type !== 'transfer' || acct(mem.to)) && (!mem.cat || has(mem.type, mem.cat))) { Object.assign(f, { type: mem.type, note: slipStem(s, mem.note), cat: mem.cat || '', to: mem.to || '', person: mem.person || '' }); old = mem }
   else if (own?.id) { Object.assign(f, { type: 'transfer', to: own.id }); f.note = moveNote(at, own.id, '') || (s.kind === 'card' ? 'Card payment' : ''); if (!own.sure) ask.to = NS }
-  else if (s.kind !== 'send' && s.kind !== 'in' && s.kind !== 'card') { const p = slipPast(s, at); if (p) { Object.assign(f, { type: p.type, note: p.note, cat: p.cat || '', to: p.to || '' }); old = p } }
+  else if (s.kind !== 'send' && s.kind !== 'in' && s.kind !== 'card') { const p = slipPast(s, at); if (p) { Object.assign(f, { type: p.type, note: slipStem(s, p.note), cat: p.cat || '', to: p.to || '' }); old = p } }
   if (f.type !== 'transfer' && f.type !== 'person' && !f.cat) { f.cat = guessCat(f.type, s.payee) || ''; ask.cat = f.cat ? NS : 'Please choose one' } if (old && !old.sure) ask.note = NS;
   if (f.type === 'transfer' && f.to === f.acct) f.to = ''; if (f.type === 'transfer' && !f.to) ask.to = 'Please choose one';
-  ask.date = s.date ? '' : day ? 'Not on the receipt, so the day of the screenshot' : 'Not on the receipt, so today'; ask.acct = from.id ? from.sure ? '' : NS : s.from.app ? `Paid with ${s.from.app}. Choose the account` : NS;
+  ask.date = s.date || told && (day || !s.when.wd && s.when.wd !== 0) ? '' : told ? 'From the day above the message. Please check' : day ? 'Not on the receipt, so the day of the screenshot' : 'Not on the receipt, so today'; ask.acct = from.id ? from.sure ? '' : NS : s.from.app ? `Paid with ${s.from.app}. Choose the account` : NS;
   const x = { f, ask, as: null, old: !!old, plan: undefined }; return x;
 }
 /* the planned payment this one belongs to, if it's due around that day */
@@ -68,10 +75,10 @@ function slipDraw() {
     <div class="sct"><button type="button" class="scv" data-a="scanBig" aria-label="Show the photo bigger"><span><img alt="" src="${jpg(x.small)}">${markHtml(r)}</span></button>
       <label class="${ask.amt ? 'q' : ''}" data-r="amt">${sl.fee ? 'Amount, without the fee' : 'Amount'}<span class="sca"><b>${esc(SYM[f.cur] || f.cur)}</b><input id="scAmt" inputmode="decimal" placeholder="0.00" value="${esc(f.amt)}"></span><small>${ask.amt ? ask.amt + okBtn('amt', ask.amt) : 'Tap the photo to compare'}</small></label></div>
     ${ask.amt && sl.maybe.length ? `<div class="sco"><span class="small mut">Is it one of these?</span><div class="chips">${sl.maybe.map(n => `<button type="button" class="chip" data-a="slipAmt" data-v="${n.toFixed(2)}">${exact(n, f.cur)}</button>`).join('')}</div></div>` : ''}
-    <p class="slh"><b>${NAME[sl.kind]}${sl.app ? ` from ${esc(sl.app)}` : ''}</b>${sl.payee ? `<span>${esc(sl.payee)}${sl.no ? `, ending ${esc(sl.no)}` : ''}</span>` : ''}${sl.wait ? '<span class="warnt">Still processing when you took this</span>' : ''}</p>
+    <p class="slh"><b>${sl.sms ? 'Card purchase' : NAME[sl.kind]}${sl.app ? ` from ${esc(sl.app)}` : ''}</b>${sl.sms ? `<span>${esc(sl.payee)}${sl.from.no ? `, card ending ${esc(sl.from.no)}` : ''}</span>${sl.more ? `<span>The newest of ${sl.more + 1} on this screen</span>` : ''}` : sl.payee ? `<span>${esc(sl.payee)}${sl.no ? `, ending ${esc(sl.no)}` : ''}</span>` : ''}${sl.wait ? '<span class="warnt">Still processing when you took this</span>' : ''}</p>
     <div class="seg slt">${slipTypes(f).map(([k, n]) => `<button type="button" data-a="slipType" data-v="${k}" ${press(f.type === k)}>${n}</button>`).join('')}</div>
     <div class="scf">${f.type === 'transfer' ? row('to', 'Into', `<select id="scTo" aria-label="Into"><option value="">Choose an account</option>${acctOpts(f.to)}</select>`) : f.type === 'person' ? row('person', 'Who', `<button type="button" class="slw" data-a="slipWho">${f.person ? esc(f.person) : 'Choose someone'}</button>`, '<small class="mut">Goes to Debts, as money you gave or paid for them</small>') : row('cat', 'Category', `<select id="scCat" aria-label="Category">${f.cat ? '' : '<option value="">Choose a category</option>'}${opts(S.cats[f.type], f.cat)}</select>`)}
-      ${row('note', 'Note', `<input id="scNote" maxlength="80" aria-label="Note" placeholder="What was it for?" value="${esc(f.note)}"><div id="scNm"></div>`)}
+      ${row('note', 'Note', `<input id="scNote" maxlength="80" aria-label="Note" placeholder="What was it for?" value="${esc(f.note)}" autocomplete="off" ${noteAria}>${noteList}<div id="scNm"></div>`)}
       ${row('acct', inn ? 'Into' : 'Paid from', `<select id="scAcct" aria-label="${inn ? 'Into' : 'Paid from'}"><option value="" hidden>Choose an account</option>${acctOpts(f.acct)}</select>`)}
       ${row('date', 'Date', `<input type="date" id="scDate" aria-label="Date" max="${today()}" value="${esc(f.date)}">`)}
       ${inn ? '' : row('fee', 'Fee', `<input id="scFee" inputmode="decimal" aria-label="Fee" placeholder="None" value="${esc(f.fee)}">`, '<small class="mut" id="scFeeT"></small>')}</div>
@@ -96,7 +103,7 @@ function slipSave() {
   scanPull(); const x = SCAN.shots[SCAN.i], f = x.f; let b; if (!(calc(f.amt) > 0)) { toast('Enter the amount'); return $('#scAmt').focus() }
   if (f.type === 'transfer' && !acct(f.to)) { toast('Choose where the money went'); return openPick($('#scTo')) } if (f.type === 'person' && !f.person) return ACT.slipWho(); if ((f.type === 'expense' || f.type === 'income') && !f.cat) { toast('Choose a category'); return openPick($('#scCat')) } if (!acct(f.acct)) { toast('Choose an account'); return openPick($('#scAcct')) }
   if (f.fee.trim() && !(calc(f.fee) >= 0)) { toast('The fee isn’t a number'); return $('#scFee').focus() }
-  const { scan, gave, src, ...rec } = f; if (x.pl && x.plan !== false) { rec.plan = x.pl.id; rec.planDate = x.pl.next } if (f.type !== 'person') rec.person = ''; rec.pay = rec.chg = rec.coins = rec.plus = '';
+  const { scan, gave, src, ...rec } = f; if (x.pl && x.plan !== false) { rec.plan = x.pl.id; rec.planDate = x.pl.next } if (f.type !== 'person') rec.person = ''; rec.pay = rec.chg = rec.coins = rec.plus = rec.tip = '';
   try { b = build(rec, null) } catch (e) { return toast(e.message) } scanDone(b.add[0], commit(rec, null, b), b, f);
 }
 Object.assign(ACT, {

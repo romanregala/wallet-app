@@ -88,7 +88,7 @@ async function askEntries(me, byHand) { // the offline cards stay on screen unti
 /* A card changed by hand is trusted for that field. */
 function setCard(c, k, v) {
   const all = c.taught || []; if (c.kind === 'entry' && !['amt', 'date', 'kind'].includes(k)) c.taught = [...new Set([...all, k === 'gift' ? 'type' : k])];
-  if (['amt', 'acct', 'type'].includes(k)) for (const x of ['pay', 'payN', 'mix', 'coins', 'chg', 'plus']) delete c[x];
+  if (['amt', 'acct', 'type'].includes(k)) for (const x of ['pay', 'payN', 'mix', 'coins', 'chg', 'plus', 'tip']) delete c[x];
   if (k === 'kind') { const n = v === 'entry' ? readEntry(c.raw) : readAct(v, c.raw); for (const x in c) delete c[x]; Object.assign(c, n, { open: 1 }); return }
   if (k === 'gift') { if (v === 'loan') { c.type = 'person'; c.dir = 'out' } else { c.type = 'expense'; c.cat = v === 'gift' ? 'Gifts & giving' : 'Family support'; if (!S.cats.expense.includes(c.cat)) c.cat = ''; c.note = c.note || (v === 'gift' ? 'Gift for ' : 'Allowance to ') + c.person } c.weak = c.weak.filter(x => x !== 'kind') }
   else if (k === 'type') { const [t, d] = v.split(':'); c.type = t; if (d) c.dir = d; c.split = t === 'expense' ? c.split : []; if (S.cats[t] && !S.cats[t].includes(c.cat)) c.cat = guessCat(t, c.note) || ''; delete c.plan; c.weak = [] }
@@ -101,7 +101,7 @@ function setCard(c, k, v) {
 }
 
 /* The full form for one card. Going back brings the card back, with what was changed there. */
-const FORM_ONLY = ['amt2', 'fee', 'debt', 'pass', 'passA', 'from', 'asTpl', 'tplName', 'w', 'rate', 'rateEd', 'pay', 'payN', 'mix', 'coins', 'chg', 'plus', 'bl']; // the card has no box for these, but saves them
+const FORM_ONLY = ['amt2', 'fee', 'debt', 'pass', 'passA', 'from', 'asTpl', 'tplName', 'w', 'rate', 'rateEd', 'pay', 'payN', 'mix', 'coins', 'chg', 'plus', 'tip', 'bl']; // the card has no box for these, but saves them
 function fullForm(i) {
   const me = TL, c = me.cards[i], drop = () => TRAIL = TRAIL.filter(x => x.key !== 'tell'); let was; drop();
   TRAIL.push({ key: 'tell', title: 'Tell', again: () => { drop(); TL = me; drawTell() }, leave: () => { if (F && was) fromForm(c, F, was) } }); TL = null;

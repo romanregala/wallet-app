@@ -1,10 +1,20 @@
 {
-  "code": 57,
-  "name": "1.57",
-  "news": "Scan receipts looks at the items to choose the category: ice cream from a supermarket is Eating out, tablets are Health. It says which item it went by, and remembers when you change it. Scan reads ride screenshots from Grab and inDrive: the route, the date, the toll and what you paid. It writes the note your way, like “Grab - Office to Mall”, and remembers the names you give to places. It knows a beep card top-up and a lotto ticket, and uses the note you usually write for them. It reads more kinds of receipts, and suggests your bank account when the bank's name is on the receipt. In 1.56: Tell reads “indrive 300 bills and 6 coins” as one ₱306 record, with ₱6 taken from your coins. Before, the coins became a second record. A very quick slide between pages counts every time. In 1.55: New: slide the page left or right to move between Home, Records, Accounts and Planned. Sliding on a record still copies or deletes it, so slide anywhere else to change pages.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-57.apk",
-  "sha256": "148fe7e2c8d6e3d7d3e3c28444c2d745a35df52d3d98c9d19e7150ce61a3c986",
+  "code": 58,
+  "name": "1.58",
+  "news": "Left the change as a tip? Tap the bill you handed over, then “Edit or tip”. The tip is saved as its own record. When you check a scanned receipt, start typing and your earlier notes show below, like “InDrive - Office to Mall”. Tap one, then change the part that’s different. In a new record too, the keyboard now stays open after you tap one. Scan reads your bank’s text message about a card purchase: the amount, the shop, the card and the day. In 1.57: Scan receipts looks at the items to choose the category: ice cream from a supermarket is Eating out, tablets are Health. It says which item it went by, and remembers when you change it. Scan reads ride screenshots from Grab and inDrive: the route, the date, the toll and what you paid. It writes the note your way, like “Grab - Office to Mall”, and remembers the names you give to places. It knows a beep card top-up and a lotto ticket, and uses the note you usually write for them. It reads more kinds of receipts, and suggests your bank account when the bank's name is on the receipt. In 1.56: Tell reads “indrive 300 bills and 6 coins” as one ₱306 record, with ₱6 taken from your coins. Before, the coins became a second record. A very quick slide between pages counts every time.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-58.apk",
+  "sha256": "106c180ffbc4812f13759e52eec9f26641118cf1bc97ce57437db908f9b21beb",
   "log": [
+    {
+      "code": 58,
+      "name": "1.58",
+      "date": "2026-12-31",
+      "news": [
+        "Left the change as a tip? Tap the bill you handed over, then “Edit or tip”. The tip is saved as its own record",
+        "When you check a scanned receipt, start typing and your earlier notes show below, like “InDrive - Office to Mall”. Tap one, then change the part that’s different. In a new record too, the keyboard now stays open after you tap one",
+        "Scan reads your bank’s text message about a card purchase: the amount, the shop, the card and the day"
+      ]
+    },
     {
       "code": 57,
       "name": "1.57",

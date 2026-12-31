@@ -95,7 +95,7 @@ function splNext() {
   if (s.step === 1) { if (!s.who.length) return splNo('Add who shares it with you'); const r = splAll(); if (r.bad) return splNo(SPL_BAD[r.bad]); if (s.who.some(n => !(r.sh[n] > 0))) return splNo(`${s.who.find(n => !(r.sh[n] > 0))} has nothing on this bill. Tap an item, or take the name off.`);
     if (s.use) { const l = splInto(r); SPL = null; return s.use(l) } f.acct ||= usualAcct('expense', f.cat) || live()[0]?.id || ''; if (!f.cat && f.note) f.cat = guessCat('expense', f.note) || ''; s.step = 2; return splDraw() }
   if (!f.cat) { toast('Choose a category'); return openPick($('#spC')) }
-  Object.assign(f, splInto(splAll())); const rec = { type: 'expense', dir: 'in', pay: '', coins: '', chg: '', ...f, id: null, from: '', rate: f.rate || rate(f.cur) }; if (!paysCash(rec)) rec.pay = rec.chg = rec.coins = rec.plus = '';
+  Object.assign(f, splInto(splAll())); const rec = { type: 'expense', dir: 'in', pay: '', coins: '', chg: '', ...f, id: null, from: '', rate: f.rate || rate(f.cur) }; if (!paysCash(rec)) rec.pay = rec.chg = rec.coins = rec.plus = rec.tip = '';
   let b; try { b = build(rec, null) } catch (e) { return toast(e.message) } splSave(b, rec);
 }
 const splInto = r => ({ split: SPL.who.map(n => ({ who: n, amt: String(r.sh[n]) })), bl: { id: SPL.id, debt: SPL.debt, total: splTotal(), how: SPL.how, paid: { ...SPL.paid }, items: SPL.items.filter(x => calc(x.a) > 0).map(x => ({ id: x.id, n: x.n.trim(), a: calc(x.a), w: x.w.filter(w => !w || SPL.who.includes(w)) })) } });

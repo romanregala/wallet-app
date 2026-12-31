@@ -244,7 +244,7 @@ const ACT = {
   from: d => { pull(); F.from = d.v; drawForm() },
   lab: d => { pull(); F.labels = F.labels.includes(d.v) ? F.labels.filter(x => x !== d.v) : [...F.labels, d.v]; drawForm() },
   worth: worthSheet, pickLabels, acctView: d => { S.acctView = d.v; saveS() },
-  cash: d => { if (d.v === 'mix') return coinPick(); if (d.v === 'chg' || d.again) return chgPick(); pull(); F.pay = d.v; F.plus = ''; paySync() },
+  cash: d => { if (d.v === 'mix') return coinPick(); if (d.v === 'chg' || d.again) return chgPick(); pull(); F.pay = d.v; F.plus = F.tip = ''; paySync() },
   key: d => padKey(d.v), padStep: d => padStep(d.v, true), padSize: () => padSize(), padCat: () => padCat(), padWho: () => padWho(),
   op: d => { const e = $('#fAmt'); if (e.value && !/[+−×÷]$/.test(e.value)) e.value += d.v; e.focus(); pull(); formSync() },
   swap: () => { pull(); [F.acct, F.to] = [F.to || F.acct, F.acct]; F.cur = acct(F.acct)?.cur || 'PHP'; F.rate = ''; drawForm() }, move: d => { pull(); F.acct = d.x; F.to = d.y; F.cur = acct(d.x).cur || 'PHP'; F.rate = ''; drawForm() },

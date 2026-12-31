@@ -121,7 +121,7 @@ function draftOf(r) {
 /* a guess that is right needs one tap on its small check */
 const okBtn = (k, a) => /\. Please check$/.test(a || '') ? `<button type="button" class="sok" data-a="scanOk" data-v="${k}" aria-label="This is right"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Correct</span></button>` : '';
 /* the bill handed over, and its change */
-const paidWith = (f, n) => { const on = f.gave > n, pl = on ? coinsGiven(f.gave) : 0; f.pay = on ? 'b' + r2(f.gave - pl) : ''; f.plus = pl ? String(pl) : ''; f.chg = on ? String(coinPart(r2(f.gave - n)) || '') : ''; f.coins = '' };
+const paidWith = (f, n) => { const on = f.gave > n, pl = on ? coinsGiven(f.gave) : 0; f.pay = on ? 'b' + r2(f.gave - pl) : ''; f.plus = pl ? String(pl) : ''; f.chg = on ? String(coinPart(r2(f.gave - n)) || '') : ''; f.coins = f.tip = '' };
 function scanNext() {
   const s = SCAN, x = s.shots[s.i]; if (!x) { const n = s.n; SCAN = null; closeSheet(); if (!n) toast('No receipts saved'); else if (n > 1) toast(nOf(n, 'record') + ' saved', s.undo); return }
   Object.assign(x, x.read.slip ? slipDraft(x.read, x.day) : draftOf(x.read)); x.keep = true; scanDraw();
@@ -138,7 +138,7 @@ function scanDraw() {
       <label class="${ask.amt ? 'q' : ''}" data-r="amt">Total<span class="sca"><b>${esc(SYM[f.cur] || f.cur)}</b><input id="scAmt" inputmode="decimal" placeholder="0.00" value="${esc(f.amt)}"></span><small>${ask.amt ? ask.amt + okBtn('amt', ask.amt) : 'Tap the photo to compare'}</small></label></div>
     ${r.ride?.toll ? `<div class="sco"><p class="scq"><b>${exact(r.ride.toll, f.cur)} toll included</b><span>It’s part of this total</span></p></div>` : ''}
     ${r.rest?.length ? `<div class="sco">${r.parts ? `<p class="scq"><b>${nOf(r.parts.length, 'ticket')} added up</b><span>${r.parts.map(p => exact(p.n, f.cur)).join(' + ')}</span></p>` : ''}<span class="small mut">${r.parts ? 'Only one of them is yours? Tap it' : r.rest.some(o => o.parts) ? 'More than one ticket? Tap their sum' : ask.amt ? 'Is it one of these?' : 'Wrong total? Tap the right one'}</span><div class="chips">${r.rest.map((o, i) => `<button type="button" class="chip" data-a="scanAmt" data-i="${i}">${exact(o.n, f.cur)}</button>`).join('')}</div></div>` : ''}
-    <div class="scf">${row('note', r.ride ? 'Ride' : 'Shop', `<input id="scNote" maxlength="80" aria-label="Shop" placeholder="Name of the shop" value="${esc(f.note)}"><div id="scNm"></div>`)}
+    <div class="scf">${row('note', r.ride ? 'Ride' : 'Shop', `<input id="scNote" maxlength="80" aria-label="Shop" placeholder="Name of the shop" value="${esc(f.note)}" autocomplete="off" ${noteAria}>${noteList}<div id="scNm"></div>`)}
       ${row('cat', 'Category', `<select id="scCat" aria-label="Category">${f.cat ? '' : '<option value="">Choose a category</option>'}${opts(S.cats.expense, f.cat)}</select>`)}
       ${row('date', 'Date', `<input type="date" id="scDate" aria-label="Date" max="${today()}" value="${esc(f.date)}">`)}
       ${row('acct', 'Paid from', `<select id="scAcct" aria-label="Paid from">${acctOpts(f.acct)}</select>`)}
@@ -177,7 +177,7 @@ function scanSave() {
   if (SCAN.shots[SCAN.i].read.slip) return slipSave();
   scanPull(); const s = SCAN, x = s.shots[s.i], f = x.f; let b;
   if (!(calc(f.amt) > 0)) { toast('Enter the total'); return $('#scAmt').focus() } if (!f.cat) { toast('Choose a category'); return openPick($('#scCat')) }
-  const { scan, gave, src, ...rec } = f; if (!paysCash(rec)) rec.pay = rec.chg = rec.coins = rec.plus = '';
+  const { scan, gave, src, ...rec } = f; if (!paysCash(rec)) rec.pay = rec.chg = rec.coins = rec.plus = rec.tip = '';
   try { b = build(rec, null) } catch (e) { return toast(e.message) }
   scanDone(b.add[0], commit(rec, null, b), b, f);
 }
@@ -202,6 +202,7 @@ Object.assign(ACT, {
   scanPick: () => scanPic.click(), scanDrop: d => { SCAN.shots.splice(+d.i, 1); scanSheet() }, scanRead, scanBig, scanCrop: d => scanCrop(+d.i),
   scanAmt: d => { scanPull(); const x = SCAN.shots[SCAN.i], r = x.read, o = r.rest[+d.i], was = calc(x.f.amt); x.read = { ...r, box: o.box, parts: o.parts || null, rest: [...(was > 0 ? [{ n: was, box: r.box, parts: r.parts }] : []), ...r.rest.filter(y => y !== o)].slice(0, 3) }; x.f.amt = o.n.toFixed(2); x.ask.amt = ''; x.mine = true; paidWith(x.f, o.n); scanDraw() },
   scanName: d => { scanPull(); const x = SCAN.shots[SCAN.i]; x.f.note = $('#scNote').value = d.v; x.mine = true; seenRow('note'); catFits(); scanNames() },
+  scanNote: e => { const x = SCAN.shots[SCAN.i], c = $('#scCat'); x.f.note = $('#scNote').value = e.note; x.mine = true; if (c && S.cats[x.f.type]?.includes(e.cat) && c.value !== e.cat) { c.value = e.cat; for (const k of ['input', 'change']) c.dispatchEvent(new Event(k, { bubbles: true })) } scanPull(); seenRow('note'); if (e.cat) seenRow('cat'); scanTell(); x.read.slip ? slipNames() : scanNames() },
   scanOk: d => { scanPull(); seenRow(d.v); scanTell() },
   scanForget: () => { scanPull(); const x = SCAN.shots[SCAN.i]; x.f.note = $('#scNote').value = x.as.as; x.mine = true; scanNames() },
   scanSkip: () => { const s = SCAN; if (s.shots.length === 1) return stopScan(); s.i++; scanNext() },

@@ -13,6 +13,9 @@ const coinsGiven = v => { const x = r2(v % 50); return v < 50 ? 0 : r2(x - (x >=
 /* Coins that would make the change rounder */
 const roundUp = (n, bill) => [...new Set([5, 10, 50].map(x => r2(n % x)))].filter(x => x > 0 && x < 50 && bill > n).sort((a, b) => a - b);
 const billOf = f => f.pay?.[0] === 'b' ? +f.pay.slice(1) : 0, plusOf = f => billOf(f) ? calc(f.plus || '') || 0 : 0;
+/* What was left as a tip out of the change. It's saved as its own record, filed the way tips usually are. */
+const tipOf = f => billOf(f) ? calc(f.tip || '') || 0 : 0, tipCat = f => { const c = noteIndex().ix.expense?.tip?.cat; return S.cats.expense.includes(c) ? c : S.cats.expense.includes('Gifts & giving') ? 'Gifts & giving' : f.cat };
+const tipWays = c => [...new Set([r2(c % 10), r2(c % 50), 20, 50, c <= 100 ? c : 0])].filter(x => x > 0 && x <= c).sort((a, b) => a - b);
 const inCoins = f => f.pay === 'coins' || f.pay === 'mix';
 /* The coins someone paid with, tapped one by one; bills cover the rest */
 const COINS = [20, 10, 5, 1, .25, .05], coinName = c => c < 1 ? Math.round(c * 100) + '¢' : '₱' + c;
@@ -30,7 +33,7 @@ function coinPick() {
   d.onclick = e => {
     e.stopPropagation(); const b = e.target.closest('button'); if (e.target === d || b?.dataset.a) return d.close(); if (!b) return;
     if (b.dataset.c) had[b.dataset.c] = (had[b.dataset.c] || 0) + 1; else if (b.dataset.m) had[b.dataset.m]--; else if (b.dataset.clr) COINS.forEach(c => delete had[c]);
-    else if (b.dataset.use) { d.close(); f.pay = 'mix'; f.mix = had; f.coins = String(sum()); f.chg = ''; $('#fCoin').value = f.coins; $('#fChg').value = ''; return paySync() }
+    else if (b.dataset.use) { d.close(); f.pay = 'mix'; f.mix = had; f.tip = ''; f.coins = String(sum()); f.chg = ''; $('#fCoin').value = f.coins; $('#fChg').value = ''; return paySync() }
     draw();
   };
   d.onclose = () => { d.onclose = d.onclick = null }; draw(); d.showModal(); d.scrollTop = 0;
@@ -38,8 +41,8 @@ function coinPick() {
 /* A bigger bill was handed over: which one, and how the change came back. `coins` in a choice is what goes to the coins wallet. */
 const chgWays = c => [...new Set([coinPart(c), r2(c - inBills(c)), c <= 100 ? c : -1])].filter(x => x >= 0).sort((a, b) => a - b);
 function chgPick() {
-  pull(); const f = F, n = calc(f.amt); if (!(n > 0)) return; const d = $('#cal'), l = handOver(n); let paid = billOf(f) || l.find(x => [100, 500, 1000].includes(x)) || l[0], plus = plusOf(f);
-  const back = () => r2(paid + plus - n); let co = billOf(f) ? calc(f.chg || '') || 0 : coinPart(back());
+  pull(); const f = F, n = calc(f.amt); if (!(n > 0)) return; const d = $('#cal'), l = handOver(n); let paid = billOf(f) || l.find(x => [100, 500, 1000].includes(x)) || l[0], plus = plusOf(f), tip = tipOf(f);
+  const full = () => r2(paid + plus - n), back = () => r2(full() - tip); let co = billOf(f) ? calc(f.chg || '') || 0 : coinPart(back());
   const twenty = c => c % 50 === 20, way = c => { const b = r2(back() - c); return b > 0 && c > 0 ? `${money(b)} in bills, ${money(c)} in coins` : c > 0 ? 'All in coins' : twenty(back()) && back() > 20 ? 'All in bills, the ₱20 too' : 'All in bills' };
   const plusL = () => [...new Set([0, ...roundUp(n, paid), plus])].sort((a, b) => a - b), plain = v => v % 1 ? money(v) : short(v);
   const draw = () => {
@@ -48,17 +51,18 @@ function chgPick() {
     ways();
   };
   const ways = () => {
-    const c = back(), ok = c > 0, pl = plusL(); d.querySelectorAll('[data-b]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.b === paid));
+    const all = full(), c = back(), ok = all > 0, pl = plusL(), tl = [...new Set([0, ...tipWays(all), tip])].sort((a, b) => a - b); d.querySelectorAll('[data-b]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.b === paid));
     $('#gcP').innerHTML = pl.length > 1 ? `<span class="lb">Coins you gave with it</span><div class="gcb gcs" role="group">${pl.map(x => `<button type="button" class="chip" data-p="${x}" ${press(x === plus)}>${x ? '+ ' + plain(x) : 'None'}</button>`).join('')}</div>` : '';
-    $('#gcW').innerHTML = ok ? `<p class="gcc" role="status"><span>Your change</span><b>${money(c)}</b></p><span class="lb">How it came back</span><div class="picks gcp" role="group">${[...new Set([...chgWays(c), co])].filter(x => x <= c).sort((a, b) => a - b).map(x => `<button type="button" data-w="${x}" ${press(x === co)}><i>${icon('check')}</i><span><b>${way(x)}</b></span></button>`).join('')}</div><button type="button" class="b p wide" data-use="1">Use this</button>` : `<p class="mut small">That has to be more than ${money(n)}.</p>`;
+    $('#gcW').innerHTML = ok ? `<p class="gcc" role="status"><span>Your change</span><b>${money(all)}</b></p><span class="lb">Left some of it as a tip?</span><div class="gcb gcs" role="group">${tl.map(x => `<button type="button" class="chip" data-tip="${x}" ${press(x === tip)}>${x ? (x === all ? 'All ' : '') + plain(x) : 'No'}</button>`).join('')}</div>${tip ? `<p class="small mut gct">Saved as its own record, “Tip”, under ${esc(tipCat(f) || 'the same category')}.</p>` : ''}${c > 0 ? `<span class="lb">${tip ? `How the other ${plain(c)} came back` : 'How it came back'}</span><div class="picks gcp" role="group">${[...new Set([...chgWays(c), co])].filter(x => x <= c).sort((a, b) => a - b).map(x => `<button type="button" data-w="${x}" ${press(x === co)}><i>${icon('check')}</i><span><b>${way(x)}</b></span></button>`).join('')}</div>` : ''}<button type="button" class="b p wide" data-use="1">Use this</button>` : `<p class="mut small">That has to be more than ${money(n)}.</p>`;
   };
-  d.oninput = e => { if (e.target.id !== 'gcO') return; const v = calc(e.target.value) || 0; plus = v > n ? coinsGiven(v) : 0; paid = r2(v - plus); if (paid < n && !handOver(n).includes(paid)) { paid = v; plus = 0 } co = v > n ? coinPart(back()) : 0; ways() };
+  d.oninput = e => { if (e.target.id !== 'gcO') return; const v = calc(e.target.value) || 0; tip = 0; plus = v > n ? coinsGiven(v) : 0; paid = r2(v - plus); if (paid < n && !handOver(n).includes(paid)) { paid = v; plus = 0 } co = v > n ? coinPart(back()) : 0; ways() };
   d.onclick = e => {
     e.stopPropagation(); const b = e.target.closest('button'); if (e.target === d || b?.dataset.a) return d.close(); if (!b) return;
-    if (b.dataset.b) { paid = +b.dataset.b; if (!roundUp(n, paid).includes(plus)) plus = 0; co = coinPart(back()); draw(); d.querySelector(`[data-b="${paid}"]`)?.focus({ preventScroll: true }) }
-    else if (b.dataset.p) { plus = +b.dataset.p; co = coinPart(back()); if ($('#gcO').value) $('#gcO').value = r2(paid + plus); ways(); d.querySelector(`[data-p="${plus}"]`)?.focus({ preventScroll: true }) }
+    if (b.dataset.b) { tip = 0; paid = +b.dataset.b; if (!roundUp(n, paid).includes(plus)) plus = 0; co = coinPart(back()); draw(); d.querySelector(`[data-b="${paid}"]`)?.focus({ preventScroll: true }) }
+    else if (b.dataset.tip) { tip = +b.dataset.tip; co = coinPart(back()); ways(); d.querySelector(`[data-tip="${tip}"]`)?.focus({ preventScroll: true }) }
+    else if (b.dataset.p) { tip = 0; plus = +b.dataset.p; co = coinPart(back()); if ($('#gcO').value) $('#gcO').value = r2(paid + plus); ways(); d.querySelector(`[data-p="${plus}"]`)?.focus({ preventScroll: true }) }
     else if (b.dataset.w) { co = +b.dataset.w; ways() }
-    else if (b.dataset.use) { d.close(); f.pay = 'b' + paid; f.plus = plus ? String(plus) : ''; f.coins = ''; f.chg = co ? String(co) : ''; f.payN = n + f.pay; $('#fCoin').value = ''; $('#fChg').value = f.chg; paySync() }
+    else if (b.dataset.use) { d.close(); f.pay = 'b' + paid; f.plus = plus ? String(plus) : ''; f.tip = tip ? String(tip) : ''; f.coins = ''; f.chg = co ? String(co) : ''; f.payN = n + f.pay; $('#fCoin').value = ''; $('#fChg').value = f.chg; paySync() }
   };
   d.onclose = () => { d.onclose = d.onclick = d.oninput = null }; draw(); d.showModal(); d.scrollTop = 0;
 }
@@ -73,18 +77,18 @@ function cashRow(f) {
 }
 function cashSync(f) { // the choices follow the amount
   const box = $('#cashC'); if (!box) return; const n = calc(f.amt), on = n > 0, b = on ? inBills(n) : 0, co = on ? r2(n - b) : 0, big = r2(billOf(f) + plusOf(f));
-  if (f.pay === 'coins' && !(co > 0) || f.pay?.[0] === 'b' && !(on && big > n) || f.pay === 'mix' && !on) f.pay = ''; if (!billOf(f)) f.plus = ''; const mix = f.pay === 'mix', bill = billOf(f), plus = plusOf(f), paid = bill ? big : 0;
-  if (!mix && f.payN !== n + f.pay) { f.payN = n + f.pay; f.coins = f.pay === 'coins' ? String(co) : ''; f.chg = paid ? String(coinPart(paid - n) || '') : ''; $('#fCoin').value = f.coins; $('#fChg').value = f.chg }
+  if (f.pay === 'coins' && !(co > 0) || f.pay?.[0] === 'b' && !(on && big > n) || f.pay === 'mix' && !on) f.pay = ''; if (!billOf(f)) f.plus = f.tip = ''; const mix = f.pay === 'mix', bill = billOf(f), plus = plusOf(f), paid = bill ? big : 0;
+  if (!mix && f.payN !== n + f.pay) { if (f.payN) f.tip = ''; f.payN = n + f.pay; f.coins = f.pay === 'coins' ? String(co) : ''; f.chg = paid ? String(coinPart(r2(paid - n - tipOf(f))) || '') : ''; $('#fCoin').value = f.coins; $('#fChg').value = f.chg }
   const l = [['', 'Exact', '#5b6370'], ...twoBills(on ? n : 0, bill).map(x => ['b' + x, short(x), NOTES[x] || '#5b6370']), [mix || !co ? 'mix' : 'coins', 'Coins', '#9a5b2c']];
   box.innerHTML = l.map(([k, t, c]) => { const p = k === (f.pay || ''); return `<button type="button" class="pbl" style="--c:${c}" data-a="cash" data-v="${k}" ${press(p)}${paid && p ? ' data-again="1"' : ''}${on ? '' : ' disabled'}>${t}</button>` }).join('');
-  const plain = v => v % 1 ? money(v) : short(v), ch = calc(f.chg || '') || 0, back = paid ? r2(paid - n - ch) : 0, cs = calc(f.coins || '') || 0, both = (a, x) => [a > 0 && `${plain(a)} in bills`, x > 0 && `${plain(x)} in coins`].filter(Boolean).join(', ');
-  $('#cashL').innerHTML = !on ? '<span>Enter the amount first</span>' : `<span>${paid ? `${plus ? `${plain(bill)} + ${plain(plus)} in coins. ` : ''}Change <b>${plain(r2(paid - n))}</b>: ${both(back, ch)}` : inCoins(f) ? both(r2(n - cs), cs) : 'No change, all in bills'}</span><button type="button" class="lnk" data-a="cash" data-v="${inCoins(f) ? 'mix' : 'chg'}">${f.pay ? 'Change it' : 'Other bill'}</button>`;
+  const plain = v => v % 1 ? money(v) : short(v), tp = tipOf(f), ch = calc(f.chg || '') || 0, back = paid ? r2(paid - n - tp - ch) : 0, cs = calc(f.coins || '') || 0, both = (a, x) => [a > 0 && `${plain(a)} in bills`, x > 0 && `${plain(x)} in coins`].filter(Boolean).join(', ');
+  $('#cashL').innerHTML = !on ? '<span>Enter the amount first</span>' : `<span>${paid ? `${plus ? `${plain(bill)} + ${plain(plus)} in coins. ` : ''}Change <b>${plain(r2(paid - n))}</b>: ${[tp && `${plain(tp)} left as a tip`, both(back, ch)].filter(Boolean).join(', ')}` : inCoins(f) ? both(r2(n - cs), cs) : 'No change, all in bills'}</span><button type="button" class="lnk" data-a="cash" data-v="${inCoins(f) ? 'mix' : 'chg'}">${paid ? 'Edit or tip' : f.pay ? 'Change it' : 'Other bill'}</button>`;
   if (box.closest('.pg1')) $('#cashL').insertAdjacentHTML('beforeend', hq('cash'));
-  $('#fCoinL').hidden = !inCoins(f); $('#fChgL').hidden = !paid;
+  $('#fCoinL').hidden = !inCoins(f); $('#fChgL').hidden = !paid || paid - n - tp <= 0;
 }
 function cashSay(f, brief) { // brief: one short line, for the phone
   if (!$('#cashC') || !f.pay) return ''; const n = calc(f.amt), co = calc(f.coins || '') || 0, ch = calc(f.chg || '') || 0, c = cashOf();
   if (brief) return '';
   if (inCoins(f)) return `${money(r2(n - co))} from ${acct(c.bill).name}, ${money(co)} from ${acct(c.coin).name}.`;
-  const pl = plusOf(f), back = r2(billOf(f) + pl - n - ch); return `${pl ? `${money(pl)} from ${acct(c.coin).name}. ` : ''}Change: ${money(ch)} to ${acct(c.coin).name}${back > 0 ? `, ${money(back)} stays in ${acct(c.bill).name}` : ''}.`;
+  const pl = plusOf(f), tp = tipOf(f), back = r2(billOf(f) + pl - n - tp - ch), said = `${pl ? `${money(pl)} from ${acct(c.coin).name}. ` : ''}${tp ? `Tip: ${money(tp)}, its own record under ${tipCat(f)}. ` : ''}`; if (tp && !ch && !(back > 0)) return said.trim(); return `${said}Change: ${money(ch)} to ${acct(c.coin).name}${back > 0 ? `, ${money(back)} stays in ${acct(c.bill).name}` : ''}.`;
 }

@@ -1,4 +1,4 @@
-/* Suggestions under "Note" and "What for": notes used before, so the same thing is always written the same way. */
+/* Suggestions under "Note" and "What for", also of a scanned receipt: notes used before, so the same thing is always written the same way. */
 
 const usedNotes = () => cached('usedNotes', () => {
   const o = {}, lim = dstr(new Date(Date.now() - 400 * 864e5));
@@ -20,9 +20,10 @@ function noteIdeas(f) {
 const noteMark = (note, ws) => note.split(/(\s+)/).map(p => ws.some(w => norm(p).split(' ').some(x => x.startsWith(w))) ? `<b>${esc(p)}</b>` : esc(p)).join('');
 const noteField = f => `<div class="nw"><label>${f.type === 'person' ? 'What for' : 'Note'}<input id="fNote" maxlength="120" value="${esc(f.note)}" placeholder="${f.type === 'transfer' ? 'Optional' : f.type === 'person' ? 'For deposit, share of dinner…' : f.cat === 'Grab & taxi' || f.cat === 'Commute' ? 'Grab - SM to home' : 'What was it?'}" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="nsug" aria-autocomplete="list"></label><div id="nsug" role="listbox" aria-label="Notes you used before" hidden></div>${f.type === 'transfer' ? `<p id="nAuto" class="nauto" hidden>${icon('check')}The note you usually use for this</p>` : ''}</div>`;
 
+const NOTE_BOX = '#fNote,#scNote', noteAria = 'role="combobox" aria-expanded="false" aria-controls="nsug" aria-autocomplete="list"', noteList = '<div id="nsug" role="listbox" aria-label="Notes you used before" hidden></div>';
 let NS = { list: [], at: -1, off: false }; // off: closed by picking or Escape, until the next key
 function noteSync(scroll) {
-  const box = $('#nsug'), inp = $('#fNote'); if (!box) return;
+  const box = $('#nsug'), inp = $(NOTE_BOX); if (!box || !F) return;
   const on = document.activeElement === inp && !NS.off, r = on ? noteIdeas(F) : { q: [], list: [] };
   NS.list = r.list; if (NS.at >= r.list.length) NS.at = -1;
   box.hidden = !r.list.length; inp.setAttribute('aria-expanded', !box.hidden);
@@ -31,18 +32,21 @@ function noteSync(scroll) {
   if (scroll && !box.hidden) { const b = $('#box'), foot = b.querySelector('.foot')?.offsetHeight || 0, over = box.getBoundingClientRect().bottom - b.getBoundingClientRect().bottom + foot + 12; if (over > 0) b.scrollTop += Math.min(over, inp.getBoundingClientRect().top - b.getBoundingClientRect().top - 90) }
 }
 function notePick(i) {
-  const e = NS.list[i]; if (!e) return; NS = { list: [], at: -1, off: true }; $('#fNote').blur(); // first, so what was typed isn't read back over the pick
-  if (S.cats[F.type]) return ACT.usual({ v: e.note });
-  pull(); F.note = e.note; if (F.type === 'transfer' && !F.id && !F.to && acct(e.to) && !acct(e.to).archived) { F.to = e.to; if (acct(e.acct) && !acct(e.acct).archived) F.acct = e.acct } drawForm();
+  const e = NS.list[i], inp = $(NOTE_BOX); if (!e) return; NS = { list: [], at: -1, off: true };
+  const again = () => { const x = $(NOTE_BOX); if (!x) return; NS.keep = true; x.focus({ preventScroll: true }); NS.keep = false; x.setSelectionRange(x.value.length, x.value.length); noteSync() }; // the keyboard stays, to change a part of it
+  if (inp.id === 'scNote') { ACT.scanNote(e); return again() }
+  inp.value = e.note;
+  if (S.cats[F.type]) { ACT.usual({ v: e.note }); return again() }
+  pull(); F.note = e.note; if (F.type === 'transfer' && !F.id && !F.to && acct(e.to) && !acct(e.to).archived) { F.to = e.to; if (acct(e.acct) && !acct(e.acct).archived) F.acct = e.acct } drawForm(); again();
 }
-document.addEventListener('focusin', e => { if (e.target.id === 'fNote') { NS.off = false; NS.at = -1; noteSync(true) } });
-document.addEventListener('focusout', e => { if (e.target.id === 'fNote') setTimeout(noteSync, 0) });
+document.addEventListener('focusin', e => { if (e.target.matches?.(NOTE_BOX) && !NS.keep) { NS.off = false; NS.at = -1; noteSync(true) } });
+document.addEventListener('focusout', e => { if (e.target.matches?.(NOTE_BOX)) setTimeout(noteSync, 0) });
 document.addEventListener('pointerdown', e => { if (e.target.closest?.('#nsug') && e.pointerType === 'mouse') e.preventDefault() }); // the box keeps its cursor
 document.addEventListener('mousedown', e => { if (e.target.closest?.('#nsug')) e.preventDefault() });
 document.addEventListener('click', e => { const o = e.target.closest?.('.nso'); if (o) notePick(+o.dataset.i) });
-document.addEventListener('input', e => { if (e.target.id === 'fNote') { NS.off = false; NS.at = -1; noteSync(true) } });
+document.addEventListener('input', e => { if (e.target.matches?.(NOTE_BOX)) { NS.off = false; NS.at = -1; noteSync(true) } });
 document.addEventListener('keydown', e => {
-  if (e.target.id !== 'fNote' || $('#nsug').hidden) return;
+  if (!e.target.matches?.(NOTE_BOX) || $('#nsug').hidden) return;
   const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0, n = NS.list.length;
   if (d) { e.preventDefault(); NS.at = NS.at < 0 ? (d > 0 ? 0 : n - 1) : (NS.at + d + n) % n; noteSync() }
   else if (e.key === 'Enter' && NS.at >= 0) { e.preventDefault(); notePick(NS.at) }

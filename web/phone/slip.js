@@ -29,8 +29,29 @@ const Slip = (() => {
   /* two names of the same person, one or both with letters hidden: SAMPLE N. and Sa***e N */
   const same = (a, b) => { const w = s => s.toLowerCase().replace(/[^\p{L}*•\s]/gu, '').split(/\s+/).filter(Boolean), [x, y] = [w(a), w(b)]; if (!x.length || !y.length) return false; const fit = (p, q) => { const n = Math.min(p.search(/[*•]|$/), q.search(/[*•]|$/)); return n > 0 && p.slice(0, n) === q.slice(0, n) }; return fit(x[0], y[0]) && (x.length < 2 || y.length < 2 || x[x.length - 1][0] === y[y.length - 1][0]) && (x[0].slice(0, 2) === y[0].slice(0, 2)) };
 
+  /* A bank's text message about a card purchase. Other messages can be on the same screen: offers, transfers, codes. The lowest alert is the newest.
+     when: the line above it that tells the day, as { wd } (a weekday, 0 is Sunday), { ago } or { md: [month, day] } */
+  const SUM = '(?:php|₱|p)\\s?((?:\\d{1,3}(?:,\\s?\\d{3})+|\\d+)\\.\\d{2})', AT = '(?:at|to|with)\\s+(.{2,60}?)(?=[.;]\\s|[.;]?$|\\s(?:on|using|via|was|has|if|dated)\\b)';
+  const BOUGHT = [new RegExp(`\\b(?:transaction|purchase|payment|charge)\\s+(?:of|for|worth|amounting to)\\s+${SUM}\\s+(?:was\\s+\\w+\\s+)?${AT}`, 'gi'), new RegExp(`${SUM}\\s+(?:was |has been )?(?:charged|spent|used)\\b[^.]{0,80}?\\b${AT.replace('at|to|with', 'at')}`, 'gi')];
+  const WD = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], MO = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  function dayOf(t) {
+    const p = plain(t); if (p.length > 34 || !/\b\d{1,2} \d{2}\b/.test(p)) return null; if (/^today\b/.test(p)) return { ago: 0 }; if (/^yesterday\b/.test(p)) return { ago: 1 }; const m = p.match(/^(?:[a-z]+ )?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})\b/); if (m) return { md: [MO.indexOf(m[1]) + 1, +m[2]] };
+    const w = p.match(/^(sun|mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?)(?:day)?\b/); if (w) return { wd: WD.indexOf(w[1].slice(0, 3)) }; return /^\d{1,2} \d{2}( ?[ap]m)?$/.test(p) ? { ago: 0 } : null;
+  }
+  function message(rs, date) {
+    let all = ''; const at = []; rs.forEach((r, i) => { at.push([all.length, i]); all += r.t.replace(/\s+/g, ' ').trim() + ' ' }); const rowAt = x => at.filter(([a]) => a <= x).pop()[1], hits = [];
+    for (const re of BOUGHT) for (const m of all.matchAll(re)) {
+      const before = all.slice(Math.max(0, m.index - 220), m.index), near = before.split(/[.!?]\s|\[(?=\w)|\balert:/i).pop() + m[0], amt = +m[1].replace(/[,\s]/g, ''); if (!/\bcard\b/i.test(near) || /\b(declined|reversed|failed|not approved|unsuccessful|convert|installments?)\b/i.test(near + all.slice(m.index + m[0].length, m.index + m[0].length + 30)) || !(amt > 0)) continue;
+      const [a, b] = m[2].split(/\s*[*#]\s*/), who = b && !/\d/.test(b) && letters(b) > 2 && letters(a) < 9 && /^(paypal|sq|gcash|grab)$/i.test(a.trim()) ? b : a; hits.push({ x: m.index, amt, who: title(clean(who.replace(/\s+[A-Z\d]*\d[A-Z\d]*$/, ''))), no: near.match(/\bending\s+(?:in|with|on)?\s*\D{0,6}(\d{4})\b/i)?.[1] || '', app: appIn(before.slice(-90)), debit: /\bdebit card\b/i.test(near), near: near + all.slice(m.index + m[0].length).split(/[.;]\s/)[0] });
+    }
+    if (!hits.length) return null; const h = hits.sort((a, b) => b.x - a.x)[0], i = rowAt(h.x), app = h.app || rs.slice(0, 4).map(r => appIn(r.t)).find(Boolean) || '', d = date([{ t: h.near, w: ' ' + plain(h.near) + ' ', m: [] }]); let when = null; for (let k = i; k >= 0 && !when; k--) when = dayOf(rs[k].t);
+    const amtRow = rs.slice(i, i + 5).find(r => r.m.some(v => Math.abs(v - h.amt) < .011)) || rs[i];
+    return { sms: true, app, kind: 'buy', payee: h.who.slice(0, 60), no: '', total: h.amt, amt: h.amt, fee: 0, sure: true, maybe: [], date: d?.d || '', when, ref: '', wait: false, from: { name: '', app, no: h.no, all: h.debit ? 'debit card' : 'credit card' }, to: { name: '', app: '', no: '', all: '' }, mine: false, more: hits.length - 1, box: amtRow.box };
+  }
+
   function read(rows, date) {
     const rs = rows.map(r => ({ ...r, p: plain(r.t) })).filter(r => r.p || r.m.length), all = rs.map(r => r.p).join('\n'); if (rs.length < 4) return null;
+    const sms = message(rs, date); if (sms) return sms;
     let kind, at = -1; for (let i = 0; i < Math.min(9, rs.length) && at < 0; i++) for (const [re, k] of TITLE) if (re.test(rs[i].p) && !rs[i].m.length) { kind = k; at = i; break }
     const has = {}; rs.forEach((r, i) => { for (const k in L) if (has[k] === undefined && i !== at && L[k].test(r.p)) has[k] = i });
     const signs = ['fee', 'ref', 'from', 'to'].filter(k => has[k] !== undefined).length + /\b(my wallet|instapay|pesonet|sent via|completed|processing)\b/.test(all);
