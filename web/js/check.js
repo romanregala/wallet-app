@@ -28,6 +28,8 @@ function chkWhy(a, d) {
   if (dup) out.push({ t: `${esc(dup.note || dup.cat)} is recorded twice on ${day(dup.date)}.`, b: 'Open one of them', rec: dup.id });
   return out;
 }
+/* A card: an amount far below what's owed is probably one purchase, typed in the wrong place */
+const chkOne = (a, d) => { const owed = -balances()[a.id], v = r2(owed - d); return isCard(a) && v > 0 && v < owed * .6 ? v : 0 };
 function chkSay(a) {
   const b = balances()[a.id], d = CK.same.includes(a.id) ? 0 : chkGap(a), owe = isCard(a);
   return chkDone(a) ? `<span class="cka"><b class="num">${money(owe ? Math.abs(b) : b, a.cur)}</b> <span class="small ckm">Matches</span></span>` : d ? `<span class="small ckd">${money(Math.abs(d), a.cur)} ${owe ? (d < 0 ? 'more owed' : 'less owed') : d < 0 ? 'missing' : 'extra'}</span>` : `<span class="cka"><b class="num">${money(owe ? Math.abs(b) : b, a.cur)}</b>${owe ? ` <span class="small mut">${b > 0 ? 'overpaid' : 'owed'}</span>` : ''}</span>`;
@@ -35,13 +37,14 @@ function chkSay(a) {
 function chkRow(a) {
   const id = esc(a.id), ok = chkDone(a), open = CK.open === a.id, owe = isCard(a);
   return `<div class="ckr${ok ? ' ckok' : ''}"><div class="ckt">${acctIc(a)}<button type="button" class="ckn" data-a="chkOpen" data-id="${id}" aria-expanded="${open}"><span class="t">${esc(a.name)}</span>${chkSay(a)}</button>${ok || open ? '' : `<button type="button" class="ckb" data-a="chkOpen" data-id="${id}" aria-label="${esc(a.name)} is different">${icon('edit')}</button>`}<button type="button" class="ckb" data-a="chkSame" data-id="${id}" ${press(ok)} aria-label="${esc(a.name)} matches">${icon('check')}</button></div>
-    ${open ? `<div class="cko"><label>${owe ? 'What the bank says you owe' : a.kind === 'Cash' ? 'What you counted' : 'What the bank app shows'}<input id="ckV" data-id="${id}" inputmode="decimal" autocomplete="off" maxlength="40" placeholder="0.00" value="${esc(CK.real[a.id] || '')}"></label><div id="ckW">${chkFix(a)}</div></div>` : ''}</div>`;
+    ${open ? `<div class="cko"><label>${owe ? 'Everything you owe on this card (outstanding balance)' : a.kind === 'Cash' ? 'What you counted' : 'What the bank app shows'}<input id="ckV" data-id="${id}" inputmode="decimal" autocomplete="off" maxlength="40" placeholder="0.00" value="${esc(CK.real[a.id] || '')}"></label><div id="ckW">${chkFix(a)}</div></div>` : ''}</div>`;
 }
 function chkFix(a) {
   const d = CK.same.includes(a.id) ? null : chkGap(a), id = esc(a.id), off = `<button type="button" class="lnk" data-a="chkOff" data-id="${id}">Don’t ask about this account</button>`; if (d === null) return off;
   if (!d) return '<p class="ckm small">That matches.</p>';
-  const cur = a.cur || 'PHP', why = chkWhy(a, d);
+  const cur = a.cur || 'PHP', why = chkWhy(a, d), one = chkOne(a, d);
   return `<p class="ckg"><b class="num ${d < 0 ? 'out' : 'in'}">${money(Math.abs(d), cur)}</b> ${isCard(a) ? (d < 0 ? 'more owed than recorded' : 'less owed than recorded') : d < 0 ? 'less than recorded' : 'more than recorded'}</p>
+    ${one ? `<div class="ckw">${icon('spark')}<span>If ${money(one, cur)} is a single purchase, add it here. The box above is for everything you owe.<button type="button" class="b s p" data-a="chkBuy" data-id="${id}">Add the purchase</button></span></div>` : ''}
     ${why.map((w, i) => `<div class="ckw">${icon('spark')}<span>${w.t}<button type="button" class="b s p" data-a="chkDo" data-id="${id}" data-i="${i}">${w.b}</button></span></div>`).join('')}
     <div class="ckx"><button type="button" class="b" data-a="chkAdd" data-id="${id}">Add what’s missing</button><button type="button" class="b" data-a="chkFix" data-id="${id}">Just change the balance</button></div>`;
 }
@@ -65,6 +68,7 @@ Object.assign(ACT, {
   chkAll: () => { S.chk = { ...S.chk, off: [] }; ver++; saveS(); chkSheet() },
   chkDo: d => { const a = chkAt(d), w = chkWhy(a, chkGap(a))[d.i]; if (!w) return; if (w.f) openForm({ ...w.f, chk: true }, true); else if (w.plan) planSheet(w.plan); else openForm(T.get(w.rec)) },
   chkAdd: d => { const a = chkAt(d), g = chkGap(a); openForm({ type: g < 0 ? 'expense' : 'income', acct: a.id, amt: Math.abs(g), cur: a.cur || 'PHP', chk: true }, true) },
+  chkBuy: d => { const a = chkAt(d), v = chkOne(a, chkGap(a) || 0); if (!v) return; delete CK.real[a.id]; CK.open = ''; chkKeep(); openForm({ type: 'expense', acct: a.id, amt: v, cur: a.cur || 'PHP', chk: true }, true) },
   chkFix: d => { const a = chkAt(d), g = chkGap(a), add = x => { const n = acct(a.id); if (n) { n.opening = r2((+n.opening || 0) + x); saveS() } }; if (!g) return; add(g); CK.open = ''; chkKeep(); chkSheet(); toast(`${a.name} corrected, no record added`, () => { add(-g); if (!$('#sheet').hidden && $('.ckl')) chkSheet() }) },
   chkEnd: () => { const l = chkList(), n = l.filter(chkDone).length, m = chkRest().filter(chkDone).length; if (n) { S.chk = { ...S.chk, at: today() }; saveS() } closeSheet(); toast(!n ? m ? `${m} other account${m > 1 ? 's' : ''} checked` : 'Nothing was checked' : n === l.length ? 'All balances match' : `${n} of ${l.length} balances checked`) },
 });

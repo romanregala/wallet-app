@@ -1,10 +1,18 @@
 {
-  "code": 63,
-  "name": "1.63",
-  "news": "Check balances now has every account. Those you set aside or haven’t used lately are under “Other accounts”, and are optional. In 1.62: Fixed: picking an earlier note, like “Interest Earned”, no longer moves the record to another account when you’ve already chosen one. Check balances: the check mark can’t be ticked while the amount you typed is different. In 1.61: Check balances: an account you checked or corrected shows its balance and “Matches”, instead of an empty circle.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-63.apk",
-  "sha256": "898d15d7bfa1c65711e825af6b07a4e03725439e94cadce82ad762b9582ce47c",
+  "code": 64,
+  "name": "1.64",
+  "news": "Check balances: for a credit card, the box now says it’s for everything you owe. If you type a single purchase there, one tap adds it to the card. In 1.63: Check balances now has every account. Those you set aside or haven’t used lately are under “Other accounts”, and are optional. In 1.62: Fixed: picking an earlier note, like “Interest Earned”, no longer moves the record to another account when you’ve already chosen one. Check balances: the check mark can’t be ticked while the amount you typed is different.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-64.apk",
+  "sha256": "afc5bb6c06c6f8b38fc71adefccffaf20da18fdecf4cfa8f11f64008c3c851d0",
   "log": [
+    {
+      "code": 64,
+      "name": "1.64",
+      "date": "2026-12-31",
+      "news": [
+        "Check balances: for a credit card, the box now says it’s for everything you owe. If you type a single purchase there, one tap adds it to the card"
+      ]
+    },
     {
       "code": 63,
       "name": "1.63",
