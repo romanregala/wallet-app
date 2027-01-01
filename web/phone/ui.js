@@ -15,7 +15,7 @@ if (native) Phone.getUrl = async (url, as) => { const r = await capacitorExports
 
 /* ---- files ---- */
 if (native) Phone.share = async text => { Phone.trip(true); try { await PH.Wallet.share({ text }) } finally { Phone.tripOver() } };
-Phone.saveFile = async (name, data) => { if (native) { Phone.trip(true); const r = await PH.Wallet.saveFile({ name, data, type: /csv$/.test(name) ? 'text/csv' : 'application/json' }).finally(Phone.tripOver); if (!r.ok) throw 0; return } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000) };
+Phone.saveFile = async (name, data) => { if (native) { Phone.trip(true); const r = await PH.Wallet.saveFile({ name, data, type: /csv$/.test(name) ? 'text/csv' : /html$/.test(name) ? 'text/html' : 'application/json' }).finally(Phone.tripOver); if (!r.ok) throw 0; return } const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data])); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000) };
 if (native) ACT.rcShot = async () => {
   Phone.trip(true); let r; try { r = await PH.Camera.takePhoto({ quality: 90, correctOrientation: true, saveToGallery: false }) } catch (e) { if (!/cancel/i.test(e.message || '')) toast('The camera couldn’t open. ' + (e.message || '')); return } finally { Phone.tripOver() }
   const b = await (await fetch(r.webPath || capacitorExports.Capacitor.convertFileSrc(r.uri))).blob(); if (F) addPhotos([new File([b], 'photo.jpg', { type: 'image/jpeg' })]);

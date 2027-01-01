@@ -2,6 +2,7 @@
 
 /* What changed in the app, newest first. Add a line here with every update worth knowing. */
 const NEWS = [
+  ['family', '2027-01-01', 'A page for your family', 'In Insurance: who to call and what to do first. Save it as a page to print or give to someone you trust.'],
   ['insure', '2027-01-01', 'All your insurance in one place', 'Insurance, under More: what each policy covers, what you pay a year, and what’s left to do.'],
   ['bin', '2026-12-29', 'Bring back deleted records', 'They stay in Settings, Recently deleted, for 30 days.'],
   ['planner', '2026-12-29', 'Plan your salary', 'Planner, under More, divides it until the next payday. Change any part to fit you.'],
