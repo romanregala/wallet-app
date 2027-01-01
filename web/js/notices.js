@@ -2,6 +2,7 @@
 
 /* What changed in the app, newest first. Add a line here with every update worth knowing. */
 const NEWS = [
+  ['insure', '2027-01-01', 'All your insurance in one place', 'Insurance, under More: what each policy covers, what you pay a year, and what’s left to do.'],
   ['bin', '2026-12-29', 'Bring back deleted records', 'They stay in Settings, Recently deleted, for 30 days.'],
   ['planner', '2026-12-29', 'Plan your salary', 'Planner, under More, divides it until the next payday. Change any part to fit you.'],
   ...(window.Phone ? [['text', '2026-12-29', 'Pick your font and text size', 'In Settings, Theme and text. The text size is for the phone only.']] : []),
@@ -75,6 +76,7 @@ function notices() {
   const tu = lowTop(); if (tu.length) heads.push({ k: 'topup:' + tu.map(r => r.id).join(), i: 'topup', c: '#00707a', t: `${andList(tu.map(r => acct(r.id).name))} ${tu.length > 1 ? 'need' : 'needs'} a top-up`, x: 'Tap to see how much for each', at: 'data-a="topup"' });
   for (const p of sbSoon(14)) heads.push({ k: `renew:${p.id}:${p.next}`, i: 'cal', c: '#5a4fcf', t: `${p.name} renews ${p.days ? `in ${p.days} day${p.days > 1 ? 's' : ''}` : 'today'}`, x: `${money(p.php)} for a year. Still using it?`, at: 'data-a="subs"' });
   for (const x of sbUps()) heads.push({ k: `price:${x.a.id}`, i: 'up', c: '#c5221f', t: `${x.p.name} went up by ${money(x.up)}`, x: `${roundly(x.y)} more a year`, at: 'data-a="subs"' });
+  heads.push(...covBell());
   const ed = earnDue(); if (ed.length) heads.push({ k: 'int:' + ed.map(x => x.a.id + x.next).join(), i: 'chart', c: '#1d6fb8', t: `Did ${ed.length > 1 ? `interest arrive in ${andList(ed.map(x => x.a.name))}` : `your ${ed[0].a.name} interest arrive`}?`, x: 'Tap to confirm', at: 'data-a="earn"' });
   const vd = valDue(); if (vd.length) heads.push({ k: 'val:' + ym(today()) + vd.map(a => a.id).join(), i: 'chart', c: '#5a4fcf', t: `Update what ${andList(vd.map(a => a.name))} ${vd.length > 1 ? 'are' : 'is'} worth`, x: 'Type the value now, in pesos or dollars', at: 'data-a="earn"' });
   if (chkAge() >= CHK_DAYS) heads.push({ k: 'chk:' + (S.chk?.at || 'first'), i: 'check', c: '#007a44', t: 'Time to check your balances', x: S.chk?.at ? `Last checked ${chkAge()} days ago` : 'Compare Wallet with your bank apps once a week', at: 'data-a="check"' });

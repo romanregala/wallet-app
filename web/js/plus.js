@@ -38,6 +38,7 @@ const MORE = {
   },
   reports: () => { const o = flow(monthTx(thisMonth())).o; return o ? `Spent ${money(o)} this month` : 'Nothing spent yet this month' },
   planner: () => { const o = mpPlan(); return !o ? 'Divide your salary' : o.used ? `${roundly(Math.max(0, o.day - o.spent))} left for daily spending` : o.recent ? 'A plan for your salary' : `Next salary ${dayTxt(o.from)}` },
+  insure: () => { const l = S.policies.filter(polOn), n = covDo().length; return !l.length ? 'What covers you, and what it costs' : n ? `${nOf(n, 'thing')} to do` : `${l.length} ${l.length > 1 ? 'policies' : 'policy'}` },
   settings: () => window.Phone ? 'Themes, reminders, security' : 'Themes, categories, backup',
 };
 function moreMenu() {

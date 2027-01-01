@@ -1,10 +1,19 @@
 {
-  "code": 68,
-  "name": "1.68",
-  "news": "Undo works again after skipping a planned payment, and a change made in a window left open during a sync is no longer lost. In 1.67: Coins on a saved record: tap a cash expense to edit it, and “How did you pay?” is there too. So a ₱200 record can become ₱209 with ₱9 from your coins, without a second record. In 1.66: Regular transfers: Wallet reminds you to move money before a bill is due, like the rent, and stops when the bill ends, after a number of times, or when you remove it. Find it in Planned, or turn on Repeat this transfer under Details. New template: make one from + and Template, without adding a record first.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-68.apk",
-  "sha256": "45448452f784a52d0c21638db958cf6f5529f15a78cfbad2d7f21fa209f138b3",
+  "code": 69,
+  "name": "1.69",
+  "news": "Insurance, a new page under More: what each policy gives, what you pay a year as a chart, what would be paid if something happens, and a list of things to do. Add policies by typing them in, or all at once from a file with From a file. Your records and planned payments stay as they are. In 1.68: Undo works again after skipping a planned payment, and a change made in a window left open during a sync is no longer lost. In 1.67: Coins on a saved record: tap a cash expense to edit it, and “How did you pay?” is there too. So a ₱200 record can become ₱209 with ₱9 from your coins, without a second record.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-69.apk",
+  "sha256": "b9861c5ffed7be40a6f0f929bd4baeccc51304a7c64b8914bce3f9617aa79515",
   "log": [
+    {
+      "code": 69,
+      "name": "1.69",
+      "date": "2027-01-01",
+      "news": [
+        "Insurance, a new page under More: what each policy gives, what you pay a year as a chart, what would be paid if something happens, and a list of things to do",
+        "Add policies by typing them in, or all at once from a file with From a file. Your records and planned payments stay as they are"
+      ]
+    },
     {
       "code": 68,
       "name": "1.68",
