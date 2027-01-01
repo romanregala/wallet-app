@@ -3,7 +3,7 @@
   "name": "1.70",
   "news": "For your family, in Insurance: who to call for each policy, what to do first and where things are. Save it as a page to print or give to someone you trust. Passwords and PINs stay out of it. Each policy can have a contact person. In 1.69: Insurance, a new page under More: what each policy gives, what you pay a year as a chart, what would be paid if something happens, and a list of things to do. Add policies by typing them in, or all at once from a file with From a file. Your records and planned payments stay as they are. In 1.68: Undo works again after skipping a planned payment, and a change made in a window left open during a sync is no longer lost.",
   "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-70.apk",
-  "sha256": "cf569e2915047821b8e770f2ccc5a4761fd2b9ab8ff922932d17448350b66d0c",
+  "sha256": "47e466adbe46c6b83ca55e8ba624f5e7b1d73b26dda941630f41587f518f94b1",
   "log": [
     {
       "code": 70,

@@ -85,7 +85,7 @@ function covRead(text) {
   let o; try { o = JSON.parse(text) } catch (e) { return null } if (o?.wallet !== 'insurance') return null;
   const str = (s, n = 90) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : '', num = x => Number.isFinite(+x) && +x > 0 ? r2(+x) : 0, day = s => /^\d{4}-\d\d-\d\d$/.test(s) && !isNaN(new Date(s)) ? s : '', arr = (x, n = 20) => Array.isArray(x) ? x.slice(0, n) : [], lines = x => arr(x).map(s => str(s, 260)).filter(Boolean), id = s => /^[\w-]{1,40}$/.test(s) ? s : '';
   const policies = arr(o.policies, 40).map(x => ({ id: id(x?.id), name: str(x?.name, 60), co: str(x?.co, 60), kind: Object.hasOwn(COV_KIND, x?.kind) ? x.kind : 'other', st: ['on', 'paid', 'end'].includes(x?.st) ? x.st : 'on', plan: byId('plans', x?.plan)?.id || '', acct: acct(x?.acct)?.id || '', find: str(x?.find, 40), year: num(x?.year), no: str(x?.no, 40), who: str(x?.who), tel: str(x?.tel), start: day(x?.start), pay: day(x?.pay), until: day(x?.until), tip: str(x?.tip, 400), yes: lines(x?.yes), no2: lines(x?.no2), claim: lines(x?.claim), gives: arr(x?.gives).filter(g => COV_K.some(e => e[0] === g?.k)).map(g => ({ k: g.k, amt: num(g.amt), t: str(g.t, 200), ...(g.opt ? { opt: true } : {}), ...(g.fund ? { fund: true } : {}) })) })).filter(x => x.id && x.name);
-  return { policies, todo: arr(o.todo, 40).map(x => ({ id: id(x?.id), t: str(x?.t, 120), x: str(x?.x, 400), by: day(x?.by), p: id(x?.p) })).filter(x => x.id && x.t), family: o.family && typeof o.family === 'object' ? { where: lines(o.family.where).filter(x => !famSecret(x)), first: lines(o.family.first).filter(x => !famSecret(x)) } : null };
+  return { policies, todo: arr(o.todo, 40).map(x => ({ id: id(x?.id), t: str(x?.t, 120), x: str(x?.x, 400), by: day(x?.by), p: id(x?.p) })).filter(x => x.id && x.t), family: o.family && typeof o.family === 'object' ? { where: lines(o.family.where).filter(x => !famSecret(x)), first: lines(o.family.first).filter(x => !famSecret(x)), to: [str(o.family.to, 80)].filter(x => !famSecret(x))[0] || '' } : null };
 }
 let COVF = null;
 function covAsk(g) {
@@ -95,7 +95,7 @@ function covAsk(g) {
 function covAdd(g) {
   const was = [S.policies, S.insDo, S.family], ids = new Set(g.policies.map(p => p.id)), tid = new Set(g.todo.map(x => x.id)), done = new Set(S.insDo.filter(x => x.done).map(x => x.id));
   S.policies = [...S.policies.filter(p => !ids.has(p.id)), ...g.policies]; S.insDo = [...S.insDo.filter(x => !tid.has(x.id)), ...g.todo.map(x => done.has(x.id) ? { ...x, done: true } : x)];
-  if (g.family) S.family = { ...famOf(), ...(famOf().where.length || !g.family.where.length ? {} : { where: g.family.where }), ...(!S.family?.first && g.family.first.length ? { first: g.family.first } : {}) }; // what I wrote myself stays
+  if (g.family) S.family = { ...famOf(), ...(famOf().where.length || !g.family.where.length ? {} : { where: g.family.where }), ...(!S.family?.first && g.family.first.length ? { first: g.family.first } : {}), ...(famOf().to || !g.family.to ? {} : { to: g.family.to }) }; // what I wrote myself stays
   saveS(); return () => { [S.policies, S.insDo, S.family] = was; saveS(); render() };
 }
 const insFile = readFile; readFile = async f => { const text = await f.text(), g = text.length < 3e5 && covRead(text); return g ? covAsk(g) : insFile({ text: async () => text }) };
