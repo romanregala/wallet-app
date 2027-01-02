@@ -30,12 +30,14 @@ const press = v => `aria-pressed="${!!v}"`;
 let F = null, lastFocus = null;
 /* A window that others open from passes `again`, which shows it anew; whatever opens from it then gets a back arrow. */
 let TRAIL = [], BACK = null, LEAD = null; // the windows that led here, the one the arrow returns to, and a popup the next window comes from
+let turnedAt = 0; // when another window last took its place
 let SHOWN = ''; // the key of the window on screen
 function openSheet(title, html, key, again) {
   let y = 0; const last = TRAIL[TRAIL.length - 1]; if (!$('#sheet').hidden && last?.key === SHOWN) last.y = $('#box').scrollTop; // a window drawn again, or returned to, stays where it was
   if ($('#sheet').hidden) { lastFocus = document.activeElement; TRAIL = LEAD ? [LEAD] : [] } LEAD = null;
   if (key) { const i = TRAIL.findIndex(x => x.key === key); if (i >= 0) { y = TRAIL[i].y || 0; TRAIL.length = i } BACK = TRAIL[TRAIL.length - 1] || null; TRAIL.push({ key, again, title, y }) } else BACK = TRAIL[TRAIL.length - 1] || null; SHOWN = key || null;
   const turn = !$('#sheet').hidden && $('#shT')?.textContent !== title; $('#box').classList.remove('mine', 'padded', 'full'); $('#box').innerHTML = `<div class="shh">${BACK ? `<button type="button" class="b x" data-a="back" aria-label="Back to ${esc(BACK.title)}" title="Back to ${esc(BACK.title)}">${icon('back')}</button>` : ''}<h2 id="shT">${esc(title)}</h2><button class="b x" data-a="close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${html}`; $('#sheet').hidden = $('#sheet').inert = false; $('#box').scrollTop = y; document.body.style.overflow = 'hidden';
+  if (turn) turnedAt = Date.now();
   if (turn && !matchMedia('(prefers-reduced-motion:reduce)').matches) for (const e of $('#box').children) if (!e.matches('.shh')) e.animate([{ opacity: .45, transform: 'translateY(8px)' }, {}], { duration: 180, easing: 'ease-out' }); // another window in the same box; it never starts out blank, which looked like a flash
 }
 function goBack() {

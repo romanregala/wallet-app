@@ -39,12 +39,13 @@ const MORE = {
   reports: () => { const o = flow(monthTx(thisMonth())).o; return o ? `Spent ${money(o)} this month` : 'Nothing spent yet this month' },
   planner: () => { const o = mpPlan(); return !o ? 'Divide your salary' : o.used ? `${roundly(Math.max(0, o.day - o.spent))} left for daily spending` : o.recent ? 'A plan for your salary' : `Next salary ${dayTxt(o.from)}` },
   insure: () => { const l = S.policies.filter(polOn), n = covDo().length; return !l.length ? 'What covers you, and what it costs' : n ? `${nOf(n, 'thing')} to do` : `${l.length} ${l.length > 1 ? 'policies' : 'policy'}` },
+  moving: () => mvLine(),
   settings: () => window.Phone ? 'Themes, reminders, security' : 'Themes, categories, backup',
 };
 function moreMenu() {
   const d = $('#moreM'); if (d.open) return d.close();
-  d.innerHTML = `<div class="mop"><h2 class="vh">More</h2>${TABS.filter(t => !BAR.includes(t[0])).map(([k, n, i, c]) => `<button type="button" class="moi" data-go="${k}" style="--c:${c}"${tab === k ? ' aria-current="page"' : ''}><span class="moc">${icon(i)}</span><span><b>${n}</b><small>${MORE[k]()}</small></span></button>`).join('')}${mvOn() ? `<button type="button" class="moi" data-a="moving" style="--c:${MV_C}"><span class="moc">${icon('trip')}</span><span><b>${esc(S.move.t)}</b><small>${esc(mvLine())}</small></span></button>` : ''}${local.get('pl2-guide') ? '' : '<p class="moh">Hold an icon to see what its page is for</p>'}</div><div class="tb2">${tabBar(true)}</div>`; // the hint goes away once a guide has been opened
-  d.onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b && e.target.closest('.mop')) return; d.close(); if (b?.dataset.go) go(b.dataset.go); else if (b?.dataset.a === 'moving') ACT.moving() };
+  d.innerHTML = `<div class="mop"><h2 class="vh">More</h2>${pagesOn().filter(t => !BAR.includes(t[0])).map(([k, n, i, c]) => `<button type="button" class="moi" data-go="${k}" style="--c:${c}"${tab === k ? ' aria-current="page"' : ''}><span class="moc">${icon(i)}</span><span><b>${n}</b><small>${MORE[k]()}</small></span></button>`).join('')}${local.get('pl2-guide') ? '' : '<p class="moh">Hold an icon to see what its page is for</p>'}</div><div class="tb2">${tabBar(true)}</div>`; // the hint goes away once a guide has been opened
+  d.onclick = e => { e.stopPropagation(); const b = e.target.closest('button'); if (!b && e.target.closest('.mop')) return; d.close(); if (b?.dataset.go) go(b.dataset.go) };
   d.showModal(); d.querySelector('.moi').focus({ preventScroll: true });
 }
 ACT.more = moreMenu;

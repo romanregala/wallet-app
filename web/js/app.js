@@ -8,7 +8,7 @@ const tabBar = on => { // on: More's panel is open
   return `${TABS.filter(t => BAR.includes(t[0])).map(([k, n, i, c]) => `<button data-go="${k}" aria-label="${n}" ${at(c, !more && tab === k)}>${icon(i)}${n}</button>`).join('')}<button data-a="more" aria-label="${on ? 'Close more' : 'More'}" ${at('#c02a6b', more)}>${icon('more')}More</button>`;
 };
 const nav = () => {
-  $('#nav').innerHTML = TABS.map(([k, n, i, c]) => `<button data-go="${k}" style="--c:${c}"${tab === k ? ' aria-current="page"' : ''}>${icon(i)}${n}</button>`).join('');
+  $('#nav').innerHTML = pagesOn().map(([k, n, i, c]) => `<button data-go="${k}" style="--c:${c}"${tab === k ? ' aria-current="page"' : ''}>${icon(i)}${n}</button>`).join('');
   $('#tabs').innerHTML = tabBar();
 };
 /* The left menu on a computer can be hidden for more room. Remembered per device, as it depends on the screen. */
@@ -33,6 +33,7 @@ function render() {
   showEye(); showBell();
   showLook(); showSkin(); $('#fab').hidden = tab === 'settings' || !!V.ord;
   if (!ready || DR || HD) return; const el = document.activeElement, id = el && $('#view').contains(el) && el.id, sel = id && el.selectionStart, val = id && el.value, rev = $('#rev') && !$('#rev').hidden && $('#rev').innerHTML;
+  if (mvOn() !== !!$('#nav [data-go=moving]')) nav();
   $('#title').textContent = TABS.find(t => t[0] === tab)[1]; $('#view').innerHTML = VIEW[tab](); showSync(); selBar();
   if (tab === 'records') perShow(perAt ?? perPage(V.per)); else perAt = null; bulkBar();
   packWatch.disconnect(); pack(); document.querySelectorAll('.pack, .pack>*').forEach(e => packWatch.observe(e));
@@ -294,6 +295,6 @@ document.addEventListener('change', e => { const i = e.target.id, v = e.target.v
   if (/^v(type|acct|cat)$/.test(i)) { V[i.slice(1)] = v; V.n = 80; perDraw() } else if (i === 'trip') { S.trip = v; const l = labelOf(v); if (l?.to && l.to < today()) l.to = ''; saveS() } else if (i === 'tellSure') { S.tellSave = e.target.checked; saveS() } else if (e.target.dataset.rate) { if (+v > 0) { S.rates[e.target.dataset.rate] = +v; saveS() } } else if (i === 'file') { const f = e.target.files[0]; e.target.value = ''; if (f) readFile(f) } });
 document.addEventListener('keydown', e => { if ($('#sheet').hidden) { if (e.key === 'n' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && !e.metaKey && !e.ctrlKey && ready) { e.preventDefault(); ACT.add() } return } if (e.key === 'Escape') closeSheet(); if (e.key === 'Tab') { const l = $$('#box button,#box input,#box select').filter(x => x.offsetParent && !x.disabled), a = l[0], z = l[l.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus() } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus() } } });
 /* A tap beside the window closes it once the finger is up. Closing when it goes down would let the same tap land on what is behind. */
-let besideDown = false; $('#sheet').addEventListener('pointerdown', e => { besideDown = e.target.id === 'sheet' });
+let besideDown = false; $('#sheet').addEventListener('pointerdown', e => { besideDown = e.target.id === 'sheet' && Date.now() - turnedAt > 500 }); // the second tap of a double tap may land beside a window that just got smaller
 $('#sheet').addEventListener('click', e => { if (e.target.id !== 'sheet' || !besideDown) return; if (window.Phone?.scanning?.()) ACT.close(); else if (!(F && (F.amt || F.note))) closeSheet() });
 addEventListener('hashchange', () => { const t = location.hash.slice(1); if (t !== tab && TABS.some(x => x[0] === t)) go(t) });

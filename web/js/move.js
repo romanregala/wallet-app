@@ -19,21 +19,24 @@ function mvSum(m = S.move) {
 const mvNext = () => S.move.steps.filter(x => !x.done).sort((a, b) => (a.by || '9').localeCompare(b.by || '9'))[0];
 const mvLine = () => { const n = mvNext(); return n ? `Next: ${n.t}` : 'Every step is done' };
 const mvStep = x => `<label class="ck ind${x.done ? ' off' : ''}"><input type="checkbox" data-mvs="${esc(x.id)}"${x.done ? ' checked' : ''}><span><b>${esc(x.t)}</b>${x.by && !x.done ? `<small class="${x.by < today() ? 'out' : ''}">By ${pDate(x.by)}</small>` : ''}${x.x ? `<small>${esc(x.x)}</small>` : ''}</span></label>`;
-function moveSheet() {
-  const m = S.move; if (!mvOn()) return closeSheet(); const s = mvSum(), e = n => money(Math.round(n), m.cur).replace(/\.00$/, '');
-  openSheet(m.t, `${m.sub ? `<p class="small mut mvt">${esc(m.sub)}</p>` : ''}<div class="iph"><b class="num">${roundly(s.left)}</b><span class="small mut">${s.left ? `left for you to get ready${+m.help ? `, if you get ${e(m.help)} from others` : ''}` : 'You have everything ready'}</span></div>
+/* the page; the numbers are changed right on it. V.mvD: what is being typed, kept so a sync in between doesn't lose it */
+VIEW.moving = () => {
+  const m = S.move; if (!mvOn()) return `<section class="panel"><h2>No move here yet</h2><p class="mut" style="margin:8px 0 14px">It comes from a file. Open yours in <b>Insurance</b>, with <b>From a file</b>.</p><button type="button" class="b" data-go="insure">Open Insurance</button></section>`;
+  const s = mvSum(), e = n => money(Math.round(n), m.cur).replace(/\.00$/, ''), d = V.mvD, fld = (k, l, ph) => `<label>${esc(l)}<input id="mv_${k}" inputmode="decimal" maxlength="40" value="${esc(d[k])}" placeholder="${ph}"></label>`;
+  return `<div class="pack"><section class="panel"><h2>${esc(m.t)}</h2>${m.sub ? `<p class="small mut mvt">${esc(m.sub)}</p>` : ''}<div class="iph"><b class="num">${roundly(s.left)}</b><span class="small mut">${s.left ? `left for you to get ready${+m.help ? `, if you get ${e(m.help)} from others` : ''}` : 'You have everything ready'}</span></div>
    <span class="nbr"><i style="width:${s.got ? Math.max(2, s.pct) : 0}%"></i></span><p class="small mut nnt">${roundly(s.got)} ready of ${roundly(s.mine)}</p>
-   <div class="panel pof mvp">${m.costs.map(x => `<div><span>${esc(x.t)}${x.back ? '<small class="mvb">Paid back to you each month there</small>' : ''}</span><b>${e(x.amt)}</b></div>`).join('')}<div><span>In all</span><b>${e(s.all)}<small class="ifn">${roundly(s.all * s.r)}</small></b></div>${+m.help ? `<div><span>${esc(m.helpT || 'Help from others')}</span><b class="mva">−${e(m.help)}</b></div>` : ''}</div>
-   <p class="small mut nnt">1 ${esc(m.cur)} is counted as ₱${esc((+s.r).toFixed(2))}. Banks charge a bit more.</p><button type="button" class="b nrb" data-a="moveEdit">Update the numbers</button>
-   ${m.steps.length ? `<h3>Main steps</h3><div class="panel smp">${m.steps.map(mvStep).join('')}</div>` : ''}
-   ${m.know.length ? `<h3>Good to know</h3><ul class="faml">${m.know.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-   <div class="foot">${S.away.length ? '<button type="button" class="b" data-a="away">Insurance abroad</button>' : ''}${m.link ? `<a class="b p mvk" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">${esc(m.linkT || 'Open the full plan')}</a>` : ''}</div>`, 'move', moveSheet);
+   ${d ? `<form id="mvF">${fld('got', 'Ready so far, in pesos. Savings and loans you already have', '100,000')}${fld('help', `${m.helpT || 'Help from others'}, in ${m.cur}`, '0')}${fld('rate', `Pesos for 1 ${m.cur}`, '60')}<div class="foot"><button type="button" class="b" data-a="moveNo">Cancel</button><button class="b p">Save</button></div></form>` : '<button type="button" class="b nrb" data-a="moveEdit">Update the numbers</button>'}</section>
+   <section class="panel"><h2>What it costs</h2><div class="pof mvp">${m.costs.map(x => `<div><span>${esc(x.t)}${x.back ? '<small class="mvb">Paid back to you each month there</small>' : ''}</span><b>${e(x.amt)}</b></div>`).join('')}<div><span>In all</span><b>${e(s.all)}<small class="ifn">${roundly(s.all * s.r)}</small></b></div>${+m.help ? `<div><span>${esc(m.helpT || 'Help from others')}</span><b class="mva">−${e(m.help)}</b></div>` : ''}</div>
+   <p class="small mut">1 ${esc(m.cur)} is counted as ₱${esc((+s.r).toFixed(2))}. Banks charge a bit more.</p></section>
+   ${m.steps.length ? `<section class="panel"><h2>Main steps</h2>${m.steps.map(mvStep).join('')}</section>` : ''}
+   <section class="panel">${m.know.length ? `<h2>Good to know</h2><ul class="faml mvg">${m.know.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<div class="mpg">${S.away.length ? '<button type="button" class="b" data-a="away">Insurance abroad</button>' : ''}${m.link ? `<a class="b p mvk" href="${esc(m.link)}" target="_blank" rel="noopener noreferrer">${esc(m.linkT || 'Open the full plan')}</a>` : ''}</div></section></div>`;
+};
+function mvSave() {
+  const num = s => s ? calc(s) : 0, d = V.mvD, got = num(d.got), help = num(d.help), r = num(d.rate); if (!(got >= 0 && help >= 0 && r > 0)) return toast('Check the numbers');
+  V.mvD = null; S.move = { ...S.move, got, help, rate: r, mine: true }; saveS(); render(); toast('Updated');
 }
-function moveEdit() {
-  const m = S.move; ask('Update the numbers', [['got', 'Ready so far, in pesos. Savings and loans you already have', m.got || '', { num: 1, ph: '100,000' }], ['help', `${m.helpT || 'Help from others'}, in ${m.cur}`, m.help || '', { num: 1, ph: '0' }], ['rate', `Pesos for 1 ${m.cur}`, m.rate || rate(m.cur), { num: 1 }]], v => {
-    const num = s => s ? calc(s) : 0, got = num(v.got), help = num(v.help), r = num(v.rate); if (!(got >= 0 && help >= 0 && r > 0)) return toast('Check the numbers');
-    S.move = { ...S.move, got, help, rate: r, mine: true }; saveS(); render(); BACK ? goBack() : moveSheet(); toast('Updated');
-  });
-}
-Object.assign(ACT, { moving: moveSheet, moveEdit });
-document.addEventListener('change', e => { const id = e.target.dataset?.mvs; if (!id || !S.move) return; S.move = { ...S.move, steps: S.move.steps.map(x => x.id === id ? { ...x, done: e.target.checked } : x) }; saveS(); render(); moveSheet() });
+Object.assign(ACT, { moving: () => { if (!$('#sheet').hidden) closeSheet(); clearV(); go('moving') }, moveNo: () => { V.mvD = null; render() },
+  moveEdit: () => { const m = S.move, s = x => x ? String(x) : ''; V.mvD = { got: s(m.got), help: s(m.help), rate: s(m.rate || rate(m.cur)) }; render(); $('#mv_got').focus({ preventScroll: true }) } });
+document.addEventListener('input', e => { const k = /^mv_(\w+)$/.exec(e.target.id || '')?.[1]; if (k && V.mvD) V.mvD[k] = e.target.value.trim() });
+document.addEventListener('submit', e => { if (e.target.id === 'mvF') { e.preventDefault(); mvSave() } });
+document.addEventListener('change', e => { const id = e.target.dataset?.mvs; if (!id || !S.move) return; S.move = { ...S.move, steps: S.move.steps.map(x => x.id === id ? { ...x, done: e.target.checked } : x) }; saveS(); render() });

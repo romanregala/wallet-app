@@ -1,10 +1,19 @@
 {
-  "code": 72,
-  "name": "1.72",
-  "news": "Your move abroad at a glance, under More: what it costs in pesos, what’s ready, the main steps, and a link to your full plan. It comes from your insurance file. In 1.71: Do you need more?, in Insurance: what you have against what you would need. Recompute shows how that changes when prices rise faster or slower. Compare plans next to yours, and see what happens to each policy if you live abroad. Both come from your insurance file. The page for your family is now a fuller file to print: first steps, money to claim, accounts and bills by name, and papers and last steps. In 1.70: For your family, in Insurance: who to call for each policy, what to do first and where things are. Save it as a page to print or give to someone you trust. Passwords and PINs stay out of it. Each policy can have a contact person.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-72.apk",
-  "sha256": "dd64f504b5f9d2f0247dcb89c6e19d0d8a3fdca301164701160c147e216fde91",
+  "code": 73,
+  "name": "1.73",
+  "news": "Your move has its own page. Update the numbers works right on it, so you stay there. A quick second tap no longer closes a window that just opened. In 1.72: Your move abroad at a glance, under More: what it costs in pesos, what’s ready, the main steps, and a link to your full plan. It comes from your insurance file. In 1.71: Do you need more?, in Insurance: what you have against what you would need. Recompute shows how that changes when prices rise faster or slower. Compare plans next to yours, and see what happens to each policy if you live abroad. Both come from your insurance file. The page for your family is now a fuller file to print: first steps, money to claim, accounts and bills by name, and papers and last steps.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-73.apk",
+  "sha256": "3006073bc8a544bef3bf3cc041730c2a45fec4c03eb23de1a841193fef4e7814",
   "log": [
+    {
+      "code": 73,
+      "name": "1.73",
+      "date": "2027-01-02",
+      "news": [
+        "Your move has its own page. Update the numbers works right on it, so you stay there",
+        "A quick second tap no longer closes a window that just opened"
+      ]
+    },
     {
       "code": 72,
       "name": "1.72",

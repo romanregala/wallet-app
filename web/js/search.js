@@ -17,7 +17,7 @@ function searchAll(q) {
     templates: S.templates.filter(t => hit(t.name, 'template')),
     cats: [...S.cats.expense, ...S.cats.income].filter(c => hit(c)), labels: S.labels.map(l => l.name).filter(l => hit(l)),
     help: helpOn().filter(h => hit(h.t, h.x, h.words)),
-    places: [...TABS.filter(t => hit(t[1])).map(t => [t[1], '', t[0]]), ...PLACES.filter(p => hit(p[0], p[1])).map(p => [p[0], 'In Settings', 'settings'])],
+    places: [...pagesOn().filter(t => hit(t[1])).map(t => [t[1], '', t[0]]), ...PLACES.filter(p => hit(p[0], p[1])).map(p => [p[0], 'In Settings', 'settings'])],
     n: found.length, records: [...found.filter(own), ...found.filter(t => !own(t))].slice(0, 8),
   };
 }
