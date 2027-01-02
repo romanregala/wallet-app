@@ -110,9 +110,15 @@ const people = () => cached('ppl', () => {
 const circle = () => people().filter(p => !p.off && (p.kept || p.nw));
 const names = () => people().filter(p => !p.off).sort((a, b) => !!(b.kept || b.nw) - !!(a.kept || a.nw)).map(p => p.name);
 
-const budgetRange = b => { const t = today(); return b.period === 'year' ? [t.slice(0, 4) + '-01-01', t.slice(0, 4) + '-12-31'] : b.period === 'once' ? [b.from || '2000-01-01', b.until || '2999-12-31'] : [ym(t) + '-01', ym(t) + '-31'] };
-const inBudget = b => { const [x, y] = budgetRange(b); return t => t.type === 'expense' && t.date >= x && t.date <= y && (!b.cats?.length || b.cats.includes(t.cat)) && (b.label ? (t.labels || []).includes(b.label) : !b.noTrips || !t.labels?.length) }; // noTrips: labels are only for trips and projects
-const budgets = () => cached('bud', () => S.budgets.map(b => { const spent = r2(stat(b.label ? txs() : spend()).filter(inBudget(b)).reduce((a, t) => a + t.php, 0)); return { ...b, spent, left: r2(b.limit - spent) } }));
+const budgetRange = (b, t = b.arch || today()) => { return b.period === 'year' ? [t.slice(0, 4) + '-01-01', t.slice(0, 4) + '-12-31'] : b.period === 'once' ? [b.from || '2000-01-01', b.until || '2999-12-31'] : [ym(t) + '-01', ym(t) + '-31'] };
+const inBudget = (b, at) => { const [x, y] = budgetRange(b, at); return t => t.type === 'expense' && t.date >= x && t.date <= y && (!b.cats?.length || b.cats.includes(t.cat)) && (b.label ? (t.labels || []).includes(b.label) : !b.noTrips || !t.labels?.length) }; // noTrips: labels are only for trips and projects
+const budTx = (b, at) => stat(b.label ? txs() : spend()).filter(inBudget(b, at)); // at: a day in the month or year to look at
+const budSum = (b, at) => { const spent = r2(budTx(b, at).reduce((a, t) => a + t.php, 0)); return { spent, left: r2(b.limit - spent) } };
+const budsAll = () => cached('bud', () => S.budgets.map(b => ({ ...b, ...budSum(b) }))); // archived ones too
+const budgets = () => budsAll().filter(b => !b.arch);
+/* One between two dates, or for a trip, is done when the last day has passed or the trip was ended */
+const budDone = b => { if (b.period !== 'once') return false; if (b.until) return b.until < today(); const l = S.labels.find(l => l.name === b.label); return !l || !!l.off || !!l.to && l.to < today() };
+const budOn = () => budgets().filter(b => !budDone(b));
 
 const cardOwed = id => Math.max(-(balances()[id] || 0), 0);
 /* Credit cards. With a statement day and a due day set, what must be paid by the due date is what was on the last statement, less payments since.

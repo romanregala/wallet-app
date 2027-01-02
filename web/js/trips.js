@@ -40,7 +40,7 @@ function tripBanner() { // on Home, while a trip is set
 
 function tripSheet(name) {
   if (!labelOf(name)) return closeSheet();
-  const t = tripInfo(name), at = `data-v="${esc(name)}"`, cats = Object.entries(t.cats).sort((a, b) => b[1] - a[1]), ms = Object.entries(t.months).sort((a, b) => b[0].localeCompare(a[0])), bud = budgets().filter(b => b.label === name);
+  const t = tripInfo(name), at = `data-v="${esc(name)}"`, cats = Object.entries(t.cats).sort((a, b) => b[1] - a[1]), ms = Object.entries(t.months).sort((a, b) => b[0].localeCompare(a[0])), bud = budsAll().filter(b => b.label === name);
   const bar = (v, m) => `<div class="meter"><i style="width:${v / (m || 1) * 100}%;background:${esc(labColor(name))}"></i></div>`, mm = Math.max(...ms.map(m => m[1]), 1);
   const row = ([c, v]) => `<div class="item"><span class="row">${catIc(c)}<span style="flex:1"><span class="row"><b>${esc(c)}</b><span class="sp"></span><b class="num">${money(v)}</b></span>${bar(v, cats[0][1])}<span class="small mut">${Math.round(v / t.total * 100)}% of the total</span></span></span></div>`;
   openSheet(name, `<div class="pyh" style="--c:${esc(labColor(name))}"><div><b class="num">${money(t.total)}</b><span class="small mut">${esc(tripWhen(t))}, ${t.n.toLocaleString()} ${t.n === 1 ? 'expense' : 'expenses'}</span></div></div>

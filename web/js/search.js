@@ -14,7 +14,7 @@ function searchAll(q) {
     plans: plans().filter(p => hit(p.name, p.cat, p.person)).map(p => ({ ...p, date: p.next })),
     policies: S.policies.filter(p => hit(p.name, p.co, COV_KIND[p.kind][0], 'insurance')),
     buys: buyLists().flatMap(l => l.items.filter(x => hit(x.n, l.name, 'shopping list')).map(x => ({ ...x, l: l.name }))),
-    budgets: budgets().filter(b => hit(b.name, 'budget', b.label)), goals: S.goals.filter(g => hit(g.name, 'goal')),
+    budgets: budsAll().filter(b => hit(b.name, b.arch ? 'budget archive' : 'budget', b.label)), goals: S.goals.filter(g => hit(g.name, 'goal')),
     templates: S.templates.filter(t => hit(t.name, 'template')),
     cats: [...S.cats.expense, ...S.cats.income].filter(c => hit(c)), labels: S.labels.map(l => l.name).filter(l => hit(l)),
     help: helpOn().filter(h => hit(h.t, h.x, h.words)),

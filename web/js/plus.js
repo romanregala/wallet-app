@@ -31,7 +31,7 @@ addEventListener('scroll', () => {
 
 /* More: the pages that aren't in the bottom bar, each with a line on how things stand. The bar stays in view, as this opens above it. */
 const MORE = {
-  budgets: () => { const l = budgets().filter(b => b.period !== 'once' || b.until >= today()), over = l.filter(b => b.left < 0).length, near = l.filter(b => b.left >= 0 && b.spent >= b.limit * .8).length, ok = l.length - over - near; return l.length ? andList([over && `${over} over`, near && `${near} almost used up`, ok && `${ok} on track`].filter(Boolean)) : 'Set a limit for your spending' },
+  budgets: () => { const l = budOn(), over = l.filter(b => b.left < 0).length, near = l.filter(b => b.left >= 0 && b.spent >= b.limit * .8).length, ok = l.length - over - near; return l.length ? andList([over && `${over} over`, near && `${near} almost used up`, ok && `${ok} on track`].filter(Boolean)) : 'Set a limit for your spending' },
   people: () => {
     const t = debtSums(), does = t.owe && t.hold ? 'You owe or hold' : t.hold ? 'You hold' : 'You owe';
     return [t.owed > .5 && `You’re owed ${money(t.owed)}`, t.out > .5 && `${does} ${money(t.out)}`].filter(Boolean).join('. ') || 'Nothing owed';

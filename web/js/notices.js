@@ -2,6 +2,7 @@
 
 /* What changed in the app, newest first. Add a line here with every update worth knowing. */
 const NEWS = [
+  ['budarch', '2027-01-02', 'An archive for finished budgets', 'Budgets: tap one to see what you spent, month by month. When it’s done, tap Archive.'],
   ['buy', '2027-01-02', 'Shopping lists', 'Shopping, under More: paste a list from your notes, add up the cart, and save the trip as one expense. Set money aside for bigger things.'],
   ['abroad', '2027-01-02', 'Your move at a glance', 'What moving abroad costs in pesos, what’s ready and the main steps. Open your newest insurance file to add it under More.'],
   ['need', '2027-01-02', 'Do you need more insurance?', 'In Insurance: what you have against what you’d need, other plans to compare, and what happens if you live abroad.'],
@@ -84,7 +85,7 @@ function notices() {
   const ed = earnDue(); if (ed.length) heads.push({ k: 'int:' + ed.map(x => x.a.id + x.next).join(), i: 'chart', c: '#1d6fb8', t: `Did ${ed.length > 1 ? `interest arrive in ${andList(ed.map(x => x.a.name))}` : `your ${ed[0].a.name} interest arrive`}?`, x: 'Tap to confirm', at: 'data-a="earn"' });
   const vd = valDue(); if (vd.length) heads.push({ k: 'val:' + ym(today()) + vd.map(a => a.id).join(), i: 'chart', c: '#5a4fcf', t: `Update what ${andList(vd.map(a => a.name))} ${vd.length > 1 ? 'are' : 'is'} worth`, x: 'Type the value now, in pesos or dollars', at: 'data-a="earn"' });
   if (chkAge() >= CHK_DAYS) heads.push({ k: 'chk:' + (S.chk?.at || 'first'), i: 'check', c: '#007a44', t: 'Time to check your balances', x: S.chk?.at ? `Last checked ${chkAge()} days ago` : 'Compare Wallet with your bank apps once a week', at: 'data-a="check"' });
-  for (const b of budgets()) if (b.limit > 0 && (b.period !== 'once' || b.until >= today()) && b.spent >= b.limit * .9) { const over = b.left < 0; heads.push({ k: `bud:${b.id}:${budgetRange(b)[0]}:${over ? 'over' : 'near'}`, i: 'warn', c: over ? '#c5221f' : '#b26a00', t: over ? `${b.name} is ${money(-b.left)} over budget` : `${b.name} has ${money(b.left)} left`, x: `${money(b.spent)} of ${money(b.limit)}`, at: `data-a="budget" data-id="${esc(b.id)}"` }) }
+  for (const b of budOn()) if (b.limit > 0 && b.spent >= b.limit * .9) { const over = b.left < 0; heads.push({ k: `bud:${b.id}:${budgetRange(b)[0]}:${over ? 'over' : 'near'}`, i: 'warn', c: over ? '#c5221f' : '#b26a00', t: over ? `${b.name} is ${money(-b.left)} over budget` : `${b.name} has ${money(b.left)} left`, x: `${money(b.spent)} of ${money(b.limit)}`, at: `data-a="budget" data-id="${esc(b.id)}"` }) }
   return { pay, heads, news: NEWS.map(([id, d, t, x]) => ({ k: 'news:' + id, d, t, x })) };
 }
 const allNotices = n => [...n.pay, ...n.heads, ...n.news];

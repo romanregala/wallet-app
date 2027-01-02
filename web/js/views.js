@@ -92,11 +92,7 @@ const VIEW = {
     const l = filtered(), f = flow(V.acct ? l : stat(l));
     return `<div class="rsum"><span class="mut">${l.length.toLocaleString()} record${l.length === 1 ? '' : 's'}</span><b class="num in" aria-label="In ${money(f.i)}">+${money(f.i)}</b><b class="num out" aria-label="Out ${money(f.o)}">−${money(f.o)}</b>${V.q || V.per || V.type || V.acct || V.cat ? '<button class="b s" data-a="clear">Clear filters</button>' : ''}</div>${l.length ? dayList(l.slice(0, V.n)) : '<p class="empty">No records match. Try clearing a filter.</p>'}${l.length > V.n ? `<button class="b" style="width:100%;margin-top:14px" data-a="moreRecs">Show more</button>` : ''}`;
   },
-  budgets() {
-    const g = [['month', 'This month'], ['year', 'This year'], ['once', 'One-time']];
-    return `<div class="row sec"><button class="b p" data-a="budget">Add budget</button><button class="b" data-a="goal">Add goal</button>${hq('budget')}</div><div class="pack">${g.map(([k, n]) => { const l = budgets().filter(b => b.period === k); return l.length ? `<div class="panel" data-fold="bud-${k}"><div class="row"><h2>${n}</h2>${budPill(l.filter(b => b.left < 0).length)}</div>${l.map(budgetRow).join('')}</div>` : '' }).join('') || '<p class="empty" data-fold="bud-none">No budgets yet. A budget can cover several categories, a label, or a trip.</p>'}
-    <div class="panel" data-fold="bud-goals">${goalList()}</div></div>`;
-  },
+  budgets: () => budPage(),
   planned() {
     const l = plans().map(p => ({ ...p, date: p.next })), n30 = due(30), inn = p => p.type === 'income' || p.dir === 'in', o = n30.filter(p => !inn(p) && !p.mv).reduce((a, p) => a + p.php, 0), i = n30.filter(inn).reduce((a, p) => a + p.php, 0);
     const g = PLAN_GROUPS.map(([k, n]) => [k, n, l.filter(p => planGroup(p) === k)]).filter(x => x[2].length), on = g.find(x => x[0] === V.pg), fold = local.get('pl2-fold') || {}, wk = l.filter(p => p.days <= 7);
