@@ -48,7 +48,8 @@ function buyDone(d, t) {
 
 /* ---- the page ---- */
 const buyTick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
-const buyRow = x => `<div class="sgi${x.on ? ' off' : ''}"><button type="button" class="sgn" data-a="buyTick" data-id="${esc(x.id)}" aria-pressed="${!!x.on}"><span class="sgc">${x.on ? buyTick : ''}</span><span><span>${esc(x.n)}</span>${x.q ? ` <small>${esc(x.q)}</small>` : ''}</span></button><button type="button" class="sgp" data-a="buyEdit" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.n)}">${x.p ? `<b class="num">${buyAmt(x.p)}</b>` : 'Add price'}</button></div>`;
+const buyX = x => `<button type="button" class="sgx" data-a="buyDel" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.n)}" title="Remove"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`;
+const buyRow = x => `<div class="sgi${x.on ? ' off' : ''}"><button type="button" class="sgn" data-a="buyTick" data-id="${esc(x.id)}" aria-pressed="${!!x.on}"><span class="sgc">${x.on ? buyTick : ''}</span><span><span>${esc(x.n)}</span>${x.q ? ` <small>${esc(x.q)}</small>` : ''}</span></button><button type="button" class="sgp" data-a="buyEdit" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.n)}">${x.p ? `<b class="num">${buyAmt(x.p)}</b>` : 'Add price'}</button>${buyX(x)}</div>`;
 const buyAmt = n => money(n).replace(/\.00$/, '');
 const buyGroup = (k, name, l) => l.length ? `<section class="panel sgg"><h2>${buyPic(k)}${name}</h2>${l.map(buyRow).join('')}</section>` : '';
 function buyFits(x) { // can it be bought now? [words, tone]
@@ -57,7 +58,7 @@ function buyFits(x) { // can it be bought now? [words, tone]
 }
 function buyCard(x) {
   const f = buyFits(x), c = guessCat('expense', x.n) || 'Shopping';
-  return `<button type="button" class="panel sgb" data-a="buySee" data-id="${esc(x.id)}"><span class="sgt2">${catIc(c)}<span><b>${esc(x.n)}</b><small>${x.by ? `${x.by < today() ? 'Wanted by' : 'By'} ${pDate(x.by)}` : x.at === today() ? 'Added today' : `Added ${fdate(x.at, { month: 'short', day: 'numeric' })}`}${x.q ? `, ${esc(x.q)}` : ''}</small></span><b class="num">${x.p ? buyAmt(x.p) : ''}</b></span>${f ? `<span class="ntg ${f[1]}">${f[0]}</span>` : x.p ? '' : '<span class="sgq">Tap to add its price</span>'}</button>`;
+  return `<div class="sgk"><button type="button" class="panel sgb" data-a="buySee" data-id="${esc(x.id)}"><span class="sgt2">${catIc(c)}<span><b>${esc(x.n)}</b><small>${x.by ? `${x.by < today() ? 'Wanted by' : 'By'} ${pDate(x.by)}` : x.at === today() ? 'Added today' : `Added ${fdate(x.at, { month: 'short', day: 'numeric' })}`}${x.q ? `, ${esc(x.q)}` : ''}</small></span><b class="num">${x.p ? buyAmt(x.p) : ''}</b></span>${f ? `<span class="ntg ${f[1]}">${f[0]}</span>` : x.p ? '' : '<span class="sgq">Tap to add its price</span>'}</button>${buyX(x)}</div>`;
 }
 function buyBar(l) {
   const on = l.items.filter(x => x.on), off = l.items.filter(x => !x.on), none = off.filter(x => !x.p).length, all = l.items.length; if (!all) return '';
@@ -89,7 +90,7 @@ function buyForm(id) {
       saveS(); BACK ? goBack() : closeSheet(); if (to) toast(`Moved to ${to.name}`);
     }, () => buyDrop(id));
 }
-const buyDrop = id => { const { l, x } = buyItem(id); if (!x) return; sure(`Delete ${x.n}?`, `It leaves ${l.name}.${x.set ? ' The money set aside counts as safe to spend again.' : ''}`, 'Yes, delete', () => { const at = l.items.indexOf(l.items.find(y => y.id === id)), was = clone(x), k = l.id; l.items = l.items.filter(y => y.id !== id); saveS(); closeSheet(); toast('Deleted', () => { buyLists().find(y => y.id === k)?.items.splice(at, 0, was); saveS() }) }) };
+const buyDrop = id => { const { l, x } = buyItem(id); if (!x) return; sure(`Remove ${x.n}?`, `It leaves ${l.name}.${x.set ? ' The money set aside counts as safe to spend again.' : ''}`, 'Yes, remove', () => { const at = l.items.indexOf(l.items.find(y => y.id === id)), was = clone(x), k = l.id; l.items = l.items.filter(y => y.id !== id); saveS(); if (!$('#sheet').hidden) closeSheet(); toast('Removed', () => { buyLists().find(y => y.id === k)?.items.splice(at, 0, was); saveS() }) }) };
 function buySheet(id) { // one of the bigger things
   const { x } = buyItem(id); if (!x) return closeSheet(); const f = buyFits(x), s = safe(), set = +x.set || 0, at = `data-id="${esc(id)}"`, need = r2((x.p || 0) - set);
   openSheet(x.n, `<div class="iph"><b class="num">${x.p ? buyAmt(x.p) : 'No price yet'}</b>${f ? `<span class="ntg ${f[1]}">${f[0]}</span>` : ''}</div>
@@ -133,7 +134,7 @@ const buyAt = id => { V.buy = id; local.set('pl2-buy', id) };
 const buyText = l => `${l.name}\n${l.items.filter(x => !x.on).map(x => `- ${x.n}${x.q ? ' ' + x.q : ''}`).join('\n')}`; // without prices
 
 Object.assign(ACT, {
-  buyList: d => { buyAt(d.id); render() }, buyEdit: d => buyForm(d.id), buySee: d => buySheet(d.id), buyPaste: () => buyPaste(), buyFinish, buyNew: () => buyListForm(), buyListEdit: () => buyListForm(buyNow()),
+  buyList: d => { buyAt(d.id); render() }, buyEdit: d => buyForm(d.id), buySee: d => buySheet(d.id), buyDel: d => buyDrop(d.id), buyPaste: () => buyPaste(), buyFinish, buyNew: () => buyListForm(), buyListEdit: () => buyListForm(buyNow()),
   buyTick: d => { const { x } = buyItem(d.id); if (!x) return; if (x.on) delete x.on; else x.on = Date.now(); saveS() },
   buyIdea: d => { const l = buyNow(); buyAdd(l, [{ n: d.v, q: '', p: 0 }]); toast(`${d.v} added`) },
   buyYes: () => { const l = buyNow(), got = Buy.readAll($('#buyT').value, l.big); if (!got.length) return; const n = buyAdd(l, got); closeSheet(); toast(n < got.length ? `${n} added, ${got.length - n} already there` : `${nOf(n, 'item')} added`) },
