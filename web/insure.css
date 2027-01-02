@@ -12,3 +12,5 @@ label.ind{align-items:flex-start;padding:12px 0;gap:12px}label.ind+label.ind{bor
 .nbr{display:block;height:9px;border-radius:9px;background:var(--line);margin:10px 0 7px;overflow:hidden}.nbr i{display:block;height:100%;border-radius:9px;background:light-dark(#1d6fb8,#5aa6ea)}
 .ntg{display:inline-block;flex:none;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px}.ntg.g{background:light-dark(#d5eedd,#17402a);color:light-dark(#0b5c2e,#a5e6bf)}.ntg.y{background:light-dark(#ffe9bd,#4a3509);color:light-dark(#6f4600,#ffd98a)}.ntg.r{background:light-dark(#fbd6d2,#54201b);color:light-dark(#8d1a10,#ffb9b1)}
 .opr{padding:14px 0}.opr+.opr{border-top:1px solid var(--line)}.opr .ntg{margin-bottom:6px}.opr small{display:block;margin-top:3px;font-size:14.5px;line-height:1.42;color:var(--mut)}.nnt{margin:10px 4px 16px;line-height:1.45}.famp>.famb:first-child{border-top:0}.pof .ifn{display:block;font-size:13px;font-weight:500;color:var(--mut)}
+/* A move abroad (move.js) */
+.mvt{margin:0 0 10px}.mvp span{flex:0 1 auto;min-width:0}.mva{white-space:nowrap}.mvk{text-decoration:none}.mvb{display:block;font-size:12.5px}

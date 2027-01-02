@@ -54,7 +54,7 @@ function awaySheet() {
   openSheet('If you live abroad', `${S.away.map(o => `<h3>${esc(o.t)}</h3><ul class="faml">${o.x.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}${l.length ? `<h3>Each policy</h3>${l.map(p => `<details class="why"><summary><span class="mpi" style="${covC(p.kind)}">${icon(COV_KIND[p.kind][1])}</span>${esc(p.name)}<span class="sp"></span><span class="chev">${icon('chev')}</span></summary><ul class="faml">${p.away.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>`).join('')}` : ''}`, 'away', awaySheet);
 }
 const covLine = (a, i, c, t, x) => `<button type="button" class="line cki famb" data-a="${a}"><span class="ic" style="--c:${c}">${icon(i)}</span><span><span class="t">${t}</span><span class="small mut">${x}</span></span><span class="b s">Open</span></button>`;
-const covMore = () => (S.opts.length ? covLine('covOpt', 'umb', '#1d6fb8', 'Compare plans', 'What else you could get, next to yours') : '') + (S.away.length || S.policies.some(p => p.away?.length) ? covLine('away', 'home', '#00707a', 'If you live abroad', 'What still pays, and what to do before you go') : '');
+const covMore = () => (S.opts.length ? covLine('covOpt', 'umb', '#1d6fb8', 'Compare plans', 'What else you could get, next to yours') : '') + (S.away.length || S.policies.some(p => p.away?.length) ? covLine('away', 'home', '#00707a', 'If you live abroad', 'What still pays, and what to do before you go') : '') + (mvOn() ? covLine('moving', 'trip', MV_C, esc(S.move.t), 'What it costs, what’s ready, and the main steps') : '');
 /* read from a file, next to the policies; the same cleaning is done there */
 function coverRead(o, str, num, lines, id, arr, day) {
   const n = o.need; return {
