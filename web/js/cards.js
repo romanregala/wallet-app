@@ -62,6 +62,22 @@ function acctFlow(ids) {
   }
   return o;
 }
+/* ---- an account's own window: this month, the last months as a line, and what is coming ---- */
+const acctSeen = a => { const d = S.chk?.ok?.[a.id], n = d && dayGap(d, today()); return d ? `<span class="small mut" style="display:block">Checked ${n ? `${n} day${n > 1 ? 's' : ''} ago` : 'today'}, it matched</span>` : '' };
+/* The balance at the start of each of the last six months and now, in the account's own money, worked back through its records */
+function acctPast(a) {
+  const l = txs().filter(t => touches(t, a.id)), own = (v, c, php) => c === (a.cur || 'PHP') ? v : php / rate(a.cur), out = [balances()[a.id]], from = ym(l[l.length - 1]?.date || today()); let b = out[0], i = 0;
+  for (let k = 0, m = thisMonth(); k < 6 && m >= from; k++, m = addM(m, -1)) {
+    for (; i < l.length && l[i].date >= m; i++) { const t = l[i]; if (t.acct === a.id) b -= (t.type === 'income' || (t.type === 'person' || t.type === 'adjust') && t.dir === 'in' ? 1 : -1) * own(t.amt, t.cur || 'PHP', t.php); if (t.type === 'transfer' && t.to === a.id) b -= own(t.amt2 ?? t.amt, t.cur2 || t.cur || 'PHP', t.php) }
+    out.unshift(r2(b));
+  }
+  return out;
+}
+function acctGoing(a) {
+  const v = acctPast(a), hi = Math.max(...v), lo = Math.min(...v), n = v.length, d = due(30).filter(p => touches(p, a.id)), out = d.filter(p => p.acct === a.id && !planIn(p)).reduce((s, p) => s + p.php, 0), m = addM(thisMonth(), 2 - n);
+  const line = n > 2 && hi - lo > .5 && !hidden() ? `<svg class="acl" viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="From ${esc(money(v[0], a.cur))} at the start of ${mName(m, { month: 'long' })} to ${esc(money(v[n - 1], a.cur))} now"><polyline points="${v.map((x, i) => `${r2(4 + i / (n - 1) * 292)},${r2(64 - (x - lo) / (hi - lo) * 58)}`).join(' ')}"/></svg><div class="row acx"><span>Start of ${mName(m, { month: 'short' })}</span><span class="sp"></span><span>Now</span></div>` : '';
+  return `<div class="panel acg2">${flowBox([a])}${line}</div>${d.length ? `<div class="panel"><div class="row"><h2>Coming up</h2><span class="sp"></span>${out > 0 ? `<b class="num">${money(out)} out</b>` : ''}</div>${d.slice(0, 3).map(payRow).join('')}<p class="small mut">${d.length > 3 ? `And ${d.length - 3} more in the next 30 days` : 'In the next 30 days'}</p></div>` : ''}`;
+}
 const flowBox = l => { const f = acctFlow(new Set(l.map(a => a.id))), card = l.every(isCard), one = l.length === 1 && l[0].cur && l[0].cur !== 'PHP' ? l[0].cur : '', m = v => one ? money(v / rate(one), one) : money(v); return `<div class="selx"><span>${card ? 'Paid' : 'In'} this month<b class="num">${m(f.in)}</b></span><span>${card ? 'Spent' : 'Out'} this month<b class="num">${m(f.out)}</b></span></div>` };
 /* On a phone, the buttons of the selected account float above the + instead of sitting in the top box */
 function selBar() {

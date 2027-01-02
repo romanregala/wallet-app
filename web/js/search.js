@@ -11,14 +11,14 @@ function searchAll(q) {
     accounts: S.accounts.filter(a => hit(a.name, a.kind)).sort((a, b) => !!a.archived - !!b.archived),
     people: people().filter(p => !p.off && hit(p.name)),
     debts: debts().filter(d => hit(d.person, d.name)),
-    plans: plans().filter(p => hit(p.name, p.cat, p.person)).map(p => ({ ...p, date: p.next })),
+    plans: plans().filter(p => hit(p.name, p.cat, p.person)).map(p => ({ ...p, date: p.next })), ended: plansEnded().filter(p => hit(p.name, p.cat, p.person, 'finished')),
     policies: S.policies.filter(p => hit(p.name, p.co, COV_KIND[p.kind][0], 'insurance')),
     buys: buyLists().flatMap(l => l.items.filter(x => hit(x.n, l.name, 'shopping list')).map(x => ({ ...x, l: l.name }))),
-    budgets: budsAll().filter(b => hit(b.name, b.arch ? 'budget archive' : 'budget', b.label)), goals: S.goals.filter(g => hit(g.name, 'goal')),
+    budgets: budsAll().filter(b => hit(b.name, b.arch ? 'budget archive' : 'budget', b.label)), goals: S.goals.filter(g => hit(g.name, g.arch ? 'goal archive' : 'goal')),
     templates: S.templates.filter(t => hit(t.name, 'template')),
     cats: [...S.cats.expense, ...S.cats.income].filter(c => hit(c)), labels: S.labels.map(l => l.name).filter(l => hit(l)),
     help: helpOn().filter(h => hit(h.t, h.x, h.words)),
-    places: [...pagesOn().filter(t => hit(t[1])).map(t => [t[1], '', t[0]]), ...PLACES.filter(p => hit(p[0], p[1])).map(p => [p[0], 'In Settings', 'settings'])],
+    places: [...pagesOn().filter(t => hit(t[1])).map(t => [t[1], '', t[0]]), ...setAll().filter(x => hit(x[1], PLACES.find(p => p[0] === x[1])?.[1])).map(x => [x[1], 'In Settings', 'settings'])],
     n: found.length, records: [...found.filter(own), ...found.filter(t => !own(t))].slice(0, 8),
   };
 }
@@ -26,9 +26,9 @@ function searchHtml() {
   const r = searchAll(SQ); if (!r) return `<p class="mut" style="padding:8px 2px">Type a place, a person, an account, an amount or a month. You can combine them, such as “grab december” or “maya 250”.</p>`;
   const sec = (n, l, row, max = 4) => l.length ? `<section class="found"><h3>${n}</h3>${l.slice(0, max).map(row).join('')}${l.length > max ? `<p class="small mut">${l.length - max} more. Add another word to narrow it down.</p>` : ''}</section>` : '';
   const line = (at, t, s) => `<button class="line" ${at}><span><span class="t">${esc(t)}</span>${s ? `<span class="small mut">${esc(s)}</span>` : ''}</span></button>`;
-  const h = sec('Accounts', r.accounts, acctRow, 8) + sec('Debts', r.debts, debtRow) + sec('People', r.people, personRow) + sec('Planned payments', r.plans, payRow)
+  const h = sec('Accounts', r.accounts, acctRow, 8) + sec('Debts', r.debts, debtRow) + sec('People', r.people, personRow) + sec('Planned payments', r.plans, payRow) + sec('Finished payments', r.ended, endedRow)
     + (r.n ? `<section class="found"><div class="row"><h3>Records</h3><span class="mut small">${r.n.toLocaleString()} found</span></div>${r.records.map(t => txRow(t, true)).join('')}${r.n > r.records.length ? `<button class="b" style="width:100%;margin-top:12px" data-a="findAll">See all ${r.n.toLocaleString()} records</button>` : ''}</section>` : '')
-    + sec('Insurance', r.policies, polRow) + sec('Shopping', r.buys, x => line(`data-a="buyFind" data-id="${esc(x.id)}"`, x.n, x.l)) + sec('Budgets', r.budgets, budgetRow) + sec('Goals', r.goals, g => line(`data-a="goalSee" data-id="${esc(g.id)}"`, g.name, 'Goal'))
+    + sec('Insurance', r.policies, polRow) + sec('Shopping', r.buys, x => line(`data-a="buyFind" data-id="${esc(x.id)}"`, x.n, x.l)) + sec('Budgets', r.budgets, budgetRow) + sec('Goals', r.goals, g => line(`data-a="goalSee" data-id="${esc(g.id)}"`, g.name, g.arch ? 'Goal, in the archive' : 'Goal'))
     + (r.cats.length || r.labels.length ? `<section class="found"><h3>Categories and labels</h3><div class="chips">${r.cats.map(c => `<button class="chip" data-a="findIn" data-v="${esc(c)}">${pic(c)}${esc(c)}</button>`).join('')}${r.labels.map(l => `<button class="chip lab" ${labCss(l)} data-a="findIn" data-v="#${esc(l)}">${esc(l)}</button>`).join('')}</div></section>` : '')
     + sec('Templates', r.templates, t => line(`data-a="useTpl" data-id="${esc(t.id)}"`, t.name, 'Start a new record from it')) + sec('Help', r.help, h => line(`data-a="help" data-k="${h.k}"`, h.t, h.x), 3) + sec('Pages and settings', r.places, p => line(`data-a="findPlace" data-t="${p[2]}" data-v="${esc(p[0])}"`, p[0], p[1]));
   return h || `<p class="empty">Nothing found for “${esc(SQ)}”. Try fewer words or a different spelling.</p>`;

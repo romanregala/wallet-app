@@ -2,6 +2,7 @@
 
 /* What changed in the app, newest first. Add a line here with every update worth knowing. */
 const NEWS = [
+  ['catchup', '2027-01-02', 'Older pages, brought up to date', 'Goals can share one account, debts can have a pay-back date, finished payments keep their history, and an account’s window shows how it’s going.'],
   ['budarch', '2027-01-02', 'An archive for finished budgets', 'Budgets: tap one to see what you spent, month by month. When it’s done, tap Archive.'],
   ['buy', '2027-01-02', 'Shopping lists', 'Shopping, under More: paste a list from your notes, add up the cart, and save the trip as one expense. Set money aside for bigger things.'],
   ['abroad', '2027-01-02', 'Your move at a glance', 'What moving abroad costs in pesos, what’s ready and the main steps. Open your newest insurance file to add it under More.'],
@@ -53,7 +54,7 @@ const NEWS = [
 
 Object.assign(P, { bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 21h4', warn: 'M12 4L2.500 20h19zM12 10v4.500M12 17.200v.300' });
 const outgoing = p => !planIn(p) && p.php > 0;
-const soonPays = () => cached('soon', () => due(7).filter(outgoing));
+const soonPays = () => cached('soon', () => [...due(7).filter(outgoing), ...debtPays(7)].sort((a, b) => a.date.localeCompare(b.date)));
 /* Accounts whose balance does not cover what is due from them this week, in the order it falls due */
 const shortOf = () => cached('short', () => {
   const left = {}, low = {};
@@ -81,6 +82,7 @@ function notices() {
   const tu = lowTop(); if (tu.length) heads.push({ k: 'topup:' + tu.map(r => r.id).join(), i: 'topup', c: '#00707a', t: `${andList(tu.map(r => acct(r.id).name))} ${tu.length > 1 ? 'need' : 'needs'} a top-up`, x: 'Tap to see how much for each', at: 'data-a="topup"' });
   for (const p of sbSoon(14)) heads.push({ k: `renew:${p.id}:${p.next}`, i: 'cal', c: '#5a4fcf', t: `${p.name} renews ${p.days ? `in ${p.days} day${p.days > 1 ? 's' : ''}` : 'today'}`, x: `${money(p.php)} for a year. Still using it?`, at: 'data-a="subs"' });
   for (const x of sbUps()) heads.push({ k: `price:${x.a.id}`, i: 'up', c: '#c5221f', t: `${x.p.name} went up by ${money(x.up)}`, x: `${roundly(x.y)} more a year`, at: 'data-a="subs"' });
+  for (const d of debts()) if (d.open && !d.bill && d.left > 0 && d.by && d.by <= today()) heads.push({ k: `debt:${d.id}:${d.by}`, i: 'ppl', c: '#5a4fcf', t: `${d.person} still owes you ${money(d.left)}`, x: `${debtWhat(d)}, to pay back by ${byDay(d)}`, at: `data-a="debt" data-id="${esc(d.id)}"` });
   heads.push(...covBell());
   const ed = earnDue(); if (ed.length) heads.push({ k: 'int:' + ed.map(x => x.a.id + x.next).join(), i: 'chart', c: '#1d6fb8', t: `Did ${ed.length > 1 ? `interest arrive in ${andList(ed.map(x => x.a.name))}` : `your ${ed[0].a.name} interest arrive`}?`, x: 'Tap to confirm', at: 'data-a="earn"' });
   const vd = valDue(); if (vd.length) heads.push({ k: 'val:' + ym(today()) + vd.map(a => a.id).join(), i: 'chart', c: '#5a4fcf', t: `Update what ${andList(vd.map(a => a.name))} ${vd.length > 1 ? 'are' : 'is'} worth`, x: 'Type the value now, in pesos or dollars', at: 'data-a="earn"' });

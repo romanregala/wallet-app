@@ -6,7 +6,7 @@ const dueTxt = n => n < 0 ? `${-n} day${n < -1 ? 's' : ''} late` : n === 0 ? 'Du
 
 let PY = null; // what is being checked: { id, amt, acct, date, keep }
 function planSheet(id) {
-  const p = plans().find(x => x.id === id); if (!p) return closeSheet();
+  const p = plans().find(x => x.id === id); if (!p) return plansEnded().some(x => x.id === id) ? endedSheet(id) : closeSheet();
   PY = { id, amt: planAmt(p) ? String(r2(planAmt(p))) : '', acct: acct(p.acct) ? p.acct : '', date: today(), keep: false };
   const cc = isVaryCard(p), ci = cc && cardInfo(cc), inn = planIn(p), at = `data-id="${esc(id)}"`, to = p.type === 'transfer' && acct(p.to), cur = p.cur || 'PHP';
   const pct = to ? acctIc(to) : p.cat ? catIc(p.cat) : `<span class="ic" style="--c:#5a4fcf">${icon('ppl')}</span>`;
@@ -22,6 +22,15 @@ function planSheet(id) {
    </div>
    <div class="pya"><button class="b" data-a="skipNow" ${at}>${icon('skip')}Skip this one</button><button class="b" data-a="planDate" ${at}>${icon('cal')}Change ${p.mv ? '' : 'due '}date</button><button class="b" data-a="plan" ${at}>${icon('pen')}Edit plan</button></div>${moveLine(p)}${pastHtml(p)}`, 'plan:' + id, () => byId('plans', id) ? planSheet(id) : closeSheet());
   pySync();
+}
+/* One that has ended: what was paid in all, its history, and a way to start it again */
+const endedWhen = p => fdate(planEnds(p), { month: 'short', year: 'numeric' });
+const endedRow = p => `<button type="button" class="line" data-a="planSheet" data-id="${esc(p.id)}"><span class="ic" style="--c:#1b7a4b">${icon('check')}</span><span><span class="t">${esc(p.name)}</span><span class="small mut">Finished ${esc(endedWhen(p))}</span></span><b class="num mut">${money(total(planPast(p)))}</b></button>`;
+const endedBox = () => { const l = plansEnded(), fold = local.get('pl2-fold') || {}; return l.length ? `<details class="panel acg" data-fold="plan-ended"${fold['plan-ended'] ? ' open' : ''}><summary><h2>Finished</h2><span class="mut small">${l.length}</span><span class="sp"></span><span class="chev">${icon('chev')}</span></summary>${l.map(endedRow).join('')}</details>` : '' };
+function endedSheet(id) {
+  const p = byId('plans', id), l = planPast(p), to = p.type === 'transfer' && acct(p.to), at = `data-id="${esc(id)}"`;
+  openSheet(p.name, `<div class="pyh">${to ? acctIc(to) : p.cat ? catIc(p.cat) : `<span class="ic" style="--c:#5a4fcf">${icon('ppl')}</span>`}<div><b class="num">${money(total(l))}</b><span class="small mut">${planIn(p) ? 'Received' : p.mv ? 'Moved' : 'Paid'} in all, ${nOf(l.length, planIn(p) || p.mv ? 'time' : 'payment')}</span><span class="pil fin">Finished ${esc(endedWhen(p))}</span></div></div>
+   <div class="pya sec"><button type="button" class="b" data-a="planAgain" ${at}>${icon('swap')}Use again</button><button type="button" class="b" data-a="planDel" ${at}>${icon('bin')}Delete</button></div>${pastHtml(p)}`, 'plan:' + id, () => byId('plans', id) ? planSheet(id) : closeSheet());
 }
 /* What was paid before, newest first, with a total for each year. */
 let pastAll = '';

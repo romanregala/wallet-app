@@ -32,7 +32,7 @@ function mpBills(b) {
 /* Bigger payments after the next payday, spread over the salaries before them */
 const mpLater = b => mpDues().filter(p => mpOdd(p) && p.date >= b.until && p.php >= 1000).map(p => { const n = Math.max(1, paysUntil(mpDay(p.date, -1)) + (b.recent ? 1 : 0)), left = Math.max(0, r2(p.php - mpAside(mpKey(p), b.from))); return { key: mpKey(p), name: p.name, date: p.date, php: p.php, left, n, want: Math.ceil(left / n / 10) * 10 } }).filter(x => x.left > 0).slice(0, 4);
 const mpGoals = b => {
-  const l = S.goals.map(goalOf).filter(g => g.t > 0 && !g.done), open = l.filter(g => !g.each), share = Math.floor(b.amt * .1 / Math.max(1, open.length) / 100) * 100, pays = Math.max(1, payDays().length);
+  const l = goalsOn().map(goalOf).filter(g => g.t > 0 && !g.done), open = l.filter(g => !g.each), share = Math.floor(b.amt * .1 / Math.max(1, open.length) / 100) * 100, pays = Math.max(1, payDays().length);
   return l.map(g => { const own = g.a ? mpDues().filter(p => p.type === 'transfer' && p.to === g.a.id && p.date < b.until && (b.recent || p.date >= b.from)).reduce((s, p) => s + p.php, 0) : 0, want = g.each ? g.per === 'month' ? g.each / pays : g.each : share; return { id: g.x.id, name: g.x.name, g, want: Math.min(g.left, Math.max(0, Math.ceil((want - own) / 10) * 10)) } });
 };
 /* The whole plan. `ed` is what is being changed by hand; without it the plan in use counts, and else a suggestion:
@@ -62,10 +62,10 @@ function mpTips(o) {
   if (late.length) out.push({ i: 'warn', c: '#b3261e', t: 'Pay what’s late first', x: late.length > 2 ? `${late[0].name}, ${late[1].name} and ${late.length - 2} more` : andList(late.map(x => x.name)), go: 'planned' });
   if (o && o.short > 0 && worth().card < -.5) out.push({ i: 'bank', c: '#b26a00', t: 'Cards before savings', x: `You owe ${roundly(-worth().card)} on cards. Paying that down first avoids interest.`, go: 'planned' });
   if (min) out.push({ i: 'bank', c: '#b26a00', t: 'Pay the full card statement', x: `${min.name} is set to the minimum. Paying only that adds interest.`, go: 'planned' });
-  const f = S.goals.map(goalOf).find(g => /emergency/i.test(g.x.name)), saved = f ? f.v : live().filter(a => a.kind === 'Savings').reduce((a, x) => a + Math.max(0, balPhp(x)), 0), ms = [1, 2, 3, 4, 5, 6].map(k => addM(thisMonth(), -k)).filter(m => byMonth()[m]), month = middle(ms.map(m => total(stat(spentIn(m))))), n = month > 0 ? saved / month : 9;
+  const f = goalsOn().map(goalOf).find(g => /emergency/i.test(g.x.name)), saved = f ? f.v : live().filter(a => a.kind === 'Savings').reduce((a, x) => a + Math.max(0, balPhp(x)), 0), ms = [1, 2, 3, 4, 5, 6].map(k => addM(thisMonth(), -k)).filter(m => byMonth()[m]), month = middle(ms.map(m => total(stat(spentIn(m))))), n = month > 0 ? saved / month : 9;
   if (n < 3) out.push({ i: 'flag', c: '#6a3fc0', t: 'Build your emergency fund', x: `${f ? 'It covers' : 'Your savings cover'} ${n < .1 ? 'less than a week' : `${n.toFixed(1)} month${n.toFixed(1) === '1.0' ? '' : 's'}`} of spending. Three months is a common first goal.`, go: 'budgets' });
-  const loose = S.goals.map(goalOf).filter(g => g.t > 0 && !g.done && !g.each); if (loose.length) out.push({ i: 'cal', c: '#1b7a4b', t: `Pick a date for ${loose[0].x.name}`, x: 'Then the planner knows how much it needs each payday.', goal: loose[0].x.id });
-  else if (!S.goals.length) out.push({ i: 'flag', c: '#1b7a4b', t: 'Add a savings goal', x: 'The planner then sets money aside for it each payday.', go: 'budgets' });
+  const loose = goalsOn().map(goalOf).filter(g => g.t > 0 && !g.done && !g.each); if (loose.length) out.push({ i: 'cal', c: '#1b7a4b', t: `Pick a date for ${loose[0].x.name}`, x: 'Then the planner knows how much it needs each payday.', goal: loose[0].x.id });
+  else if (!goalsOn().length) out.push({ i: 'flag', c: '#1b7a4b', t: 'Add a savings goal', x: 'The planner then sets money aside for it each payday.', go: 'budgets' });
   return out.slice(0, 3);
 }
 

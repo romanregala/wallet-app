@@ -149,6 +149,9 @@ const planAmt = p => { const a = p.type === 'transfer' && acct(p.to); return a &
 const dayOff = (d, n) => dstr(new Date(Date.parse(d + 'T12:00') + n * 864e5));
 /* A regular transfer for a bill (moves.js) goes with that bill's due dates, `before` days earlier, and is gone when the bill is */
 const planLive = p => { const b = p.for && S.plans.find(q => q.id === p.for), at = p.at || p.next; return (!p.for || !!b && (!b.until || at <= b.until)) && (!p.until || at <= p.until) };
+/* Ended, by its own date or together with its bill. They leave Planned, and keep their history */
+const planEnds = p => [p.until, p.for && S.plans.find(q => q.id === p.for)?.until].filter(Boolean).sort()[0] || '';
+const plansEnded = () => S.plans.filter(p => !planLive(p) && planEnds(p)).sort((a, b) => planEnds(b).localeCompare(planEnds(a)));
 const planOn = (p, k) => p.for ? dayOff(stepDate(p.at, k * (+p.every || 1), p.unit), -p.before) : stepDate(p.next, k * (+p.every || 1), p.unit);
 const planStep = p => { const next = planOn(p, 1); if (p.for) p.at = stepDate(p.at, +p.every || 1, p.unit); p.next = next }; // on to the next time
 const plans = () => S.plans.filter(planLive).map(p => ({ ...p, php: planAmt(p) * rate(p.cur), days: dayGap(today(), p.next) })).sort((a, b) => a.next.localeCompare(b.next));
