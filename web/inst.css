@@ -5,3 +5,4 @@
 .inl{display:block;width:100%;border:0;background:none;color:var(--ink);text-align:left;padding:12px 0}.inl+.inl{border-top:1px solid var(--line)}.inl .row{flex-wrap:nowrap;align-items:baseline}.inl .row>b:first-child{min-width:0;overflow-wrap:anywhere}.inl .num small{font-weight:500;color:var(--mut)}.inl .row .num{white-space:nowrap}
 .indots{display:flex;gap:3px;margin:8px 0 6px}.indots i{flex:1;min-width:2px;height:6px;border-radius:4px;background:color-mix(in srgb,var(--ink) 18%,transparent)}.indots i.on{background:var(--green)}.inf{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.inf .b{flex:1 1 150px}
 .inb>.ck.sw{border-top:0;margin:0}.inb>.hq{top:14px}.inr{padding:6px 0}
+.inm.inu{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px}#inF{margin-bottom:6px}.inh{margin:0 0 12px}

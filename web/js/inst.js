@@ -6,7 +6,10 @@ const inFits = f => f.type === 'expense' && !f.from && !f.split?.length && !!acc
 const inOn = f => !!f.ins?.on && inFits(f);
 /* The first statement follows the card and the date until it is picked by hand */
 const inFrom = f => f.ins.from || inFirst(acct(f.acct), f.date || today());
-const inOf = t => t.inst ? { on: true, m: t.inst.m, fee: t.inst.fee || '', from: t.inst.from } : null;
+const inOf = t => t.inst ? { on: true, m: t.inst.m, fee: t.inst.pct || t.inst.fee || '', unit: t.inst.pct ? t.inst.per : '', from: t.inst.from } : null;
+/* The interest in pesos. It can be typed as pesos, as a percentage for each month (how banks put it: on the full price, every month) or as one for the whole time. */
+const IN_UNIT = [['', c => `${SYM[c] || c} in all`], ['mo', () => '% a month'], ['all', () => '% in all']];
+const inFee = (i, n) => { const v = calc(i.fee || '0') || 0; return i.unit ? r2(n * v / 100 * (i.unit === 'mo' ? +i.m || 0 : 1)) : v };
 function inCheck(m, from, date) {
   if (!(m >= 2 && m <= 60 && m % 1 === 0)) return 'Type 2 to 60 months'; if (from < date) return 'The first statement can’t be before you bought it'; return '';
 }
@@ -15,18 +18,21 @@ function inForm(f) {
   const i = f.ins || {}, own = i.m && !IN_MONTHS.includes(+i.m);
   return `<div class="inb" id="inB" hidden><label class="ck sw"><input type="checkbox" role="switch" id="inOn"${i.on ? ' checked' : ''}><span>Pay in installments<br><span class="small mut">The card takes it in monthly parts</span></span></label>${hq('inst')}
     <div id="inX"${i.on ? '' : ' hidden'}><span class="lb">Months</span><div class="inm">${IN_MONTHS.map(m => `<button type="button" data-a="inM" data-v="${m}" ${press(+i.m === m)}>${m}</button>`).join('')}<input id="inM" inputmode="numeric" maxlength="2" placeholder="Other" aria-label="Another number of months" value="${own ? esc(i.m) : ''}"></div>
-    <label>Interest or fee in all, if any<input id="inF" inputmode="decimal" maxlength="14" placeholder="0.00" value="${esc(i.fee || '')}"></label>
-    <div class="inr"><span>First on statement</span><button type="button" class="b s" data-a="inFrom">${icon('cal')}<span id="inD"></span></button></div><div class="inr"><span id="inEn">Each month</span><b class="num" id="inE"></b></div></div></div>`;
+    <span class="lb">Interest or fee, if any</span><div class="inm inu" role="group" aria-label="How the interest is given">${IN_UNIT.map(([k, n]) => `<button type="button" data-a="inU" data-v="${k}" ${press((i.unit || '') === k)}>${esc(n(f.cur))}</button>`).join('')}</div>
+    <input id="inF" inputmode="decimal" maxlength="14" aria-label="Interest or fee" placeholder="${i.unit ? '0' : '0.00'}" value="${esc(i.fee || '')}"><p class="small mut inh" id="inH"></p>
+    <div class="inr"><span>First on statement</span><button type="button" class="b s" data-a="inFrom">${icon('cal')}<span id="inD"></span></button></div><div class="inr" id="inTr" hidden><span id="inTn"></span><b class="num" id="inT"></b></div><div class="inr"><span>Each month</span><b class="num" id="inE"></b></div></div></div>`;
 }
 function inSync(f) {
   const b = $('#inB'); if (!b) return; b.hidden = !inFits(f); const sp = $('#rec [data-a=split]')?.closest('.sec'); if (sp) sp.hidden = inOn(f); if (b.hidden || !f.ins?.on) return;
-  const m = +f.ins.m, fee = calc(f.ins.fee || '0') || 0, n = calc(f.amt), ok = n > 0 && m >= 2 && m <= 60; $('#inD').textContent = inDay(inFrom(f));
-  $('#inE').textContent = ok ? money((n + fee) / m, f.cur) : '–'; $('#inEn').textContent = ok && fee ? `Each month, ${money(n + fee, f.cur)} in all` : 'Each month';
+  const m = +f.ins.m, n = calc(f.amt), fee = inFee(f.ins, n || 0), ok = n > 0 && m >= 2 && m <= 60; $('#inD').textContent = inDay(inFrom(f));
+  $('#inE').textContent = ok ? money((n + fee) / m, f.cur) : '–'; 
+  $('#inTr').hidden = !(ok && fee > 0); if (ok && fee > 0) { $('#inTn').textContent = `Total due, with ${money(fee, f.cur)} interest`; $('#inT').textContent = money(n + fee, f.cur) }
+  const h = $('#inH'), u = f.ins.unit; $('.inu button').textContent = IN_UNIT[0][1](f.cur); h.hidden = !u; if (u) h.textContent = !(n > 0) ? 'Type the amount first, then Wallet works out the rest' : u === 'mo' ? 'Of the full price, for each month. Banks often call this the add-on rate' : 'Of the full price, for all the months together';
 }
 /* Adds the installments to a record being saved. The interest becomes part of its amount. */
 function inBuild(f, t, rt, old, no) {
-  if (!inOn(f)) return; const m = +f.ins.m, from = inFrom(f), fee = f.ins.fee ? calc(f.ins.fee) : 0, w = !m ? 'Choose how many months' : inCheck(m, from, t.date); if (w) return no(w); if (!(fee >= 0)) return no('The interest is not a number');
-  if (fee) { t.amt = r2(t.amt + fee); t.php = old && old.amt === t.amt && old.cur === t.cur && !f.rateEd ? old.php : r2(t.amt * rt) } t.inst = { m, from, ...(fee ? { fee } : {}) };
+  if (!inOn(f)) return; const m = +f.ins.m, from = inFrom(f), v = f.ins.fee ? calc(f.ins.fee) : 0, fee = inFee(f.ins, t.amt), w = !m ? 'Choose how many months' : inCheck(m, from, t.date); if (w) return no(w); if (!(v >= 0)) return no('The interest is not a number'); if (f.ins.unit && v > 100) return no('The interest can’t be more than 100%');
+  if (fee) { t.amt = r2(t.amt + fee); t.php = old && old.amt === t.amt && old.cur === t.cur && !f.rateEd ? old.php : r2(t.amt * rt) } t.inst = { m, from, ...(fee ? { fee, ...(f.ins.unit ? { pct: v, per: f.ins.unit } : {}) } : {}) };
 }
 
 /* How many parts are paid: those on a statement so far, less the one on a statement that still waits for its payment */
@@ -70,7 +76,8 @@ function instDel() {
 }
 function inPayOff(x) { const a = acct(x.acct); openForm({ type: 'transfer', to: x.acct, acct: usualAcct('income'), amt: inLater(x), cur: a.cur || 'PHP', note: x.name + ', paid off early', po: x.id }, true) }
 Object.assign(ACT, {
-  inM: d => { pull(); F.ins = { ...F.ins, on: true, m: +d.v }; $('#inM').value = ''; for (const b of $$('.inm button')) b.setAttribute('aria-pressed', b.dataset.v === d.v); inSync(F) },
+  inM: d => { pull(); F.ins = { ...F.ins, on: true, m: +d.v }; $('#inM').value = ''; for (const b of $$('.inm:not(.inu) button')) b.setAttribute('aria-pressed', b.dataset.v === d.v); inSync(F) },
+  inU: d => { pull(); const was = F.ins.unit || ''; if (was === d.v) return; F.ins.unit = d.v; if (!was || !d.v) { F.ins.fee = ''; $('#inF').value = '' } $('#inF').placeholder = d.v ? '0' : '0.00'; for (const b of $$('.inu button')) b.setAttribute('aria-pressed', b.dataset.v === d.v); inSync(F); $('#inF').focus() },
   inFrom: () => { pull(); const f = F; pickDate('First on which statement?', 'The date of the first statement with a part of this.', inFrom(f), x => { if (F !== f) return; f.ins.from = x; inSync(f) }) },
   inOpen: d => T.has(d.id) ? ACT.edit(d) : (INE = null, instSheet('', d.id)), inAdd: d => { INE = null; instSheet(d.id) },
   inOff: d => { const l = inList(d.id).filter(x => inLater(x) > 0), a = acct(d.id); if (l.length === 1) return inPayOff(l[0]); topMenu('Pay off which one?', l.map(x => ['inOff1', 'card', '#5a4fcf', esc(x.name), `${money(inLater(x), a.cur)} still to come`, esc(x.id)])) },
@@ -80,4 +87,4 @@ Object.assign(ACT, {
 });
 document.addEventListener('submit', e => { if (e.target.id === 'insF') { e.preventDefault(); instSave() } });
 document.addEventListener('change', e => { if (e.target.id !== 'inOn' || !F) return; pull(); F.ins = { m: '', ...F.ins, on: e.target.checked }; $('#inX').hidden = !e.target.checked; inSync(F); if (e.target.checked) $('#inX').scrollIntoView({ block: 'nearest', behavior: 'smooth' }) });
-document.addEventListener('input', e => { if (!F || !/^in[MF]$/.test(e.target.id)) return; if (e.target.id === 'inM') for (const b of $$('.inm button')) b.setAttribute('aria-pressed', b.dataset.v === e.target.value); pull(); inSync(F) });
+document.addEventListener('input', e => { if (!F || !/^in[MF]$/.test(e.target.id)) return; if (e.target.id === 'inM') for (const b of $$('.inm:not(.inu) button')) b.setAttribute('aria-pressed', b.dataset.v === e.target.value); pull(); inSync(F) });

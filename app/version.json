@@ -1,10 +1,18 @@
 {
-  "code": 74,
-  "name": "1.74",
-  "news": "Shopping, a new page under More: type what you need or paste a whole list from your notes app. It’s grouped by part of the store, with the price you typed last time. In the store, tap what’s in the cart and the total adds up. Done saves the trip as one expense, and what you didn’t find stays on the list. To buy, for bigger things: see if one fits what’s safe to spend, or set money aside for it. In 1.73: Your move has its own page. Update the numbers works right on it, so you stay there. A quick second tap no longer closes a window that just opened. In 1.72: Your move abroad at a glance, under More: what it costs in pesos, what’s ready, the main steps, and a link to your full plan. It comes from your insurance file.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-74.apk",
-  "sha256": "901f4f457483ee15035c811694afb1541fb6333d481793fc4edef3048d54b8f7",
+  "code": 75,
+  "name": "1.75",
+  "news": "Installments: type the interest as a percentage, each month or in all, and Wallet works out the total due and each month’s part. In 1.74: Shopping, a new page under More: type what you need or paste a whole list from your notes app. It’s grouped by part of the store, with the price you typed last time. In the store, tap what’s in the cart and the total adds up. Done saves the trip as one expense, and what you didn’t find stays on the list. To buy, for bigger things: see if one fits what’s safe to spend, or set money aside for it. In 1.73: Your move has its own page. Update the numbers works right on it, so you stay there. A quick second tap no longer closes a window that just opened.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-75.apk",
+  "sha256": "42ecf55c05b22393c0f6cb8c878bd65f56438db33937ba05aa24891bb59a9769",
   "log": [
+    {
+      "code": 75,
+      "name": "1.75",
+      "date": "2027-01-02",
+      "news": [
+        "Installments: type the interest as a percentage, each month or in all, and Wallet works out the total due and each month’s part"
+      ]
+    },
     {
       "code": 74,
       "name": "1.74",
