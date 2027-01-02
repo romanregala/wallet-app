@@ -20,12 +20,14 @@ function nextPay() { // {date, guess}
   for (let k = 0; k < 3; k++) for (const d of days) { const x = onDay(addM(thisMonth(), k), d); if (x >= today() && (!last || dayGap(last, x) > 7)) return { date: x, guess: true } }
   return null;
 }
-/* Safe to spend: cash and banks that count in net, less card debt, money held for others and what is due before payday */
+/* money set aside for things not bought yet (the Shopping page, buy.js) */
+const buyAside = () => r2((S.buyL || []).reduce((a, l) => a + l.items.reduce((b, x) => b + (x.on ? 0 : +x.set || 0), 0), 0));
+/* Safe to spend: cash and banks that count in net, less card debt, money held for others, what is due before payday and what is set aside in Shopping */
 const safe = () => cached('safe', () => {
   const pay = nextPay(); if (!pay) return null; const w = worth(), days = Math.max(1, dayGap(today(), pay.date)), ours = id => { const a = acct(id); return !!a && !a.archived && !noNet(a) };
   const bills = due(days).filter(p => p.date < pay.date || p.date <= today()).filter(p => p.php > 0 && !planIn(p) && ours(p.acct) && !(p.type === 'transfer' && (ours(p.to) && acct(p.to).kind !== 'Savings' || isCard(acct(p.to) || {}))));
-  const sum = bills.reduce((a, p) => a + p.php, 0), later = r2(counted().filter(isCard).reduce((a, x) => a + (cardInfo(x).later || 0) * rate(x.cur), 0)), left = r2(w.day + w.card + later - w.held.sum - sum);
-  return { ...pay, later, days, bills, sum, left, day: Math.max(0, left / days), w };
+  const sum = bills.reduce((a, p) => a + p.php, 0), later = r2(counted().filter(isCard).reduce((a, x) => a + (cardInfo(x).later || 0) * rate(x.cur), 0)), aside = buyAside(), left = r2(w.day + w.card + later - w.held.sum - sum - aside);
+  return { ...pay, later, days, bills, sum, aside, left, day: Math.max(0, left / days), w };
 });
 
 const findings = m => cached('find' + m, () => {
@@ -88,7 +90,7 @@ function safeBox() {
 function safeSheet() {
   const s = safe(); if (!s) return; const w = s.w, row = (n, v, c = '') => `<div class="wl top"><span><b>${n}</b></span><b class="num ${c}">${money(v)}</b></div>`;
   openSheet('Safe to spend', `<div class="panel net"><span class="big num${s.left < 0 ? ' out' : ''}">${money(s.left)}</span><span class="gross">${s.date === today() ? 'Payday is expected today' : `${s.days} day${s.days > 1 ? 's' : ''} until payday, about ${roundly(s.day)} a day`}</span></div>
-   ${row('Cash and banks in net', w.day)}${w.card < 0 ? row(s.later ? 'Card debt, without later installments' : 'Card debt', r2(w.card + s.later), 'out') : ''}${w.held.sum ? row('Held for others', -w.held.sum, 'out') : ''}${row(`Due before payday (${s.bills.length})`, -s.sum, s.sum ? 'out' : '')}
+   ${row('Cash and banks in net', w.day)}${w.card < 0 ? row(s.later ? 'Card debt, without later installments' : 'Card debt', r2(w.card + s.later), 'out') : ''}${w.held.sum ? row('Held for others', -w.held.sum, 'out') : ''}${row(`Due before payday (${s.bills.length})`, -s.sum, s.sum ? 'out' : '')}${s.aside ? row('Set aside for things to buy', -s.aside, 'out') : ''}
    <p class="small mut" style="margin:10px 0 14px">Savings and accounts left out of net aren’t counted. Card payments aren’t taken off twice.</p>
    <div class="wl top"><span><b>Next payday</b><span class="small mut">${usualPay() ? `Usually ${roundly(usualPay())}. ` : ''}${s.guess ? 'Date guessed from past salaries' : 'Date set by you'}</span></span><button type="button" class="b ib" data-a="payday">${icon('cal')}${payTxt(s, { weekday: 'short', month: 'short', day: 'numeric' })}</button></div>
    ${s.bills.length ? `<h3 style="margin-top:16px">Due before payday</h3>${s.bills.map(payRow).join('')}` : ''}`, 'safe', safeSheet);

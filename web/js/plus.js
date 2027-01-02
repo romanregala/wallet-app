@@ -38,6 +38,7 @@ const MORE = {
   },
   reports: () => { const o = flow(monthTx(thisMonth())).o; return o ? `Spent ${money(o)} this month` : 'Nothing spent yet this month' },
   planner: () => { const o = mpPlan(); return !o ? 'Divide your salary' : o.used ? `${roundly(Math.max(0, o.day - o.spent))} left for daily spending` : o.recent ? 'A plan for your salary' : `Next salary ${dayTxt(o.from)}` },
+  buy: () => { const l = buyLists(), n = l.reduce((a, x) => a + x.items.filter(y => !y.on).length, 0), c = l.reduce((a, x) => a + x.items.filter(y => y.on).length, 0); return c ? `${c} in the cart, ${n} to get` : n ? `${nOf(n, 'thing')} to buy` : 'Groceries and things to buy' },
   insure: () => { const l = S.policies.filter(polOn), n = covDo().length; return !l.length ? 'What covers you, and what it costs' : n ? `${nOf(n, 'thing')} to do` : `${l.length} ${l.length > 1 ? 'policies' : 'policy'}` },
   moving: () => mvLine(),
   settings: () => window.Phone ? 'Themes, reminders, security' : 'Themes, categories, backup',

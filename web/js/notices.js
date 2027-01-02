@@ -2,6 +2,7 @@
 
 /* What changed in the app, newest first. Add a line here with every update worth knowing. */
 const NEWS = [
+  ['buy', '2027-01-02', 'Shopping lists', 'Shopping, under More: paste a list from your notes, add up the cart, and save the trip as one expense. Set money aside for bigger things.'],
   ['abroad', '2027-01-02', 'Your move at a glance', 'What moving abroad costs in pesos, what’s ready and the main steps. Open your newest insurance file to add it under More.'],
   ['need', '2027-01-02', 'Do you need more insurance?', 'In Insurance: what you have against what you’d need, other plans to compare, and what happens if you live abroad.'],
   ['family', '2027-01-01', 'A page for your family', 'In Insurance: who to call and what to do first. Save it as a page to print or give to someone you trust.'],

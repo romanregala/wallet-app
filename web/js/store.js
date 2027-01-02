@@ -15,7 +15,7 @@ const DEFAULTS = () => ({
   v: 2,
   accounts: [{ id: 'cash', name: 'Cash', kind: 'Cash', cur: 'PHP', opening: 0 }, { id: 'bank', name: 'Bank account', kind: 'Bank', cur: 'PHP', opening: 0 }],
   cats: clone(WalletImport.CATS), hiddenCats: { income: [], expense: [] }, alias: {}, labelAlias: {},
-  labels: [], people: [], templates: [], budgets: [], goals: [], plans: [], debts: [], bills: [], insts: [], policies: [], insDo: [], opts: [], away: [], rates: { USD: 58, AUD: 37 }, trip: '', tell: 'auto',
+  labels: [], people: [], templates: [], budgets: [], goals: [], plans: [], debts: [], bills: [], insts: [], policies: [], insDo: [], opts: [], away: [], buyL: [], buyK: {}, rates: { USD: 58, AUD: 37 }, trip: '', tell: 'auto',
 });
 let S = DEFAULTS(), T = new Map(), ready = false, mode = 'local', syncState = ['', 'Connecting…'];
 let hist = {}, over = new Map(), ver = 0;           // ver changes whenever entries or settings change; calculations cache on it
@@ -46,8 +46,9 @@ function upgrade(x) {
     x.v = 2;
   }
   const o = Object.assign(d, x);
-  for (const k of ['labels', 'people', 'templates', 'budgets', 'goals', 'plans', 'debts', 'bills', 'insts', 'policies', 'insDo', 'opts', 'away']) if (!Array.isArray(o[k])) o[k] = [];
-  for (const k of ['alias', 'labelAlias', 'rates']) o[k] = o[k] || {};
+  for (const k of ['labels', 'people', 'templates', 'budgets', 'goals', 'plans', 'debts', 'bills', 'insts', 'policies', 'insDo', 'opts', 'away', 'buyL']) if (!Array.isArray(o[k])) o[k] = [];
+  for (const l of o.buyL) if (!Array.isArray(l.items)) l.items = [];
+  for (const k of ['alias', 'labelAlias', 'rates', 'buyK']) o[k] = o[k] || {};
   o.hiddenCats = o.hiddenCats || { income: [], expense: [] };
   return o;
 }

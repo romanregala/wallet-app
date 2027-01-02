@@ -2,6 +2,7 @@
    person before it becomes a record. Nothing is saved without a tap. Leaving forgets the photos not yet saved. */
 let SCAN = null; const SCAN_MAX = 5; // { shots: [{ big, small, w, h, read }], i, n, busy }
 const scanPic = document.createElement('input'); Object.assign(scanPic, { type: 'file', accept: 'image/*', multiple: true, hidden: true, id: 'scanPic' }); document.body.append(scanPic);
+Phone.scanBuy = d => { if (SCAN) SCAN.buy = d }; // what was bought leaves the shopping list with the first receipt saved
 Phone.scanning = () => !!SCAN && !$('#sheet').hidden && !!$('.scn');
 
 async function scanAdd(files) {
@@ -182,7 +183,7 @@ function scanSave() {
   scanDone(b.add[0], commit(rec, null, b), b, f);
 }
 function scanDone(t, back, b, f) { // saved, here or as a split bill: the photo, the shop's name, and the next one
-  const s = SCAN, x = s.shots[s.i], sl = x.read.slip, taught = sl ? slipLearn(sl, f) : x.read.ride ? learnRide(x, f) : learnShop(x.read, f), items = sl || x.read.ride ? null : learnItems(x, f), undo = back && (() => { back(); items?.(); taught?.undo() }), before = s.undo; s.n++; s.undo = () => { undo(); delete waiting[t.id]; keepWaiting(); before?.() };
+  const s = SCAN, x = s.shots[s.i], unbuy = s.buy && buyDone(s.buy, t), sl = x.read.slip, taught = sl ? slipLearn(sl, f) : x.read.ride ? learnRide(x, f) : learnShop(x.read, f), items = sl || x.read.ride ? null : learnItems(x, f), undo = back && (() => { back(); unbuy?.(); items?.(); taught?.undo() }), before = s.undo; s.buy = null; s.n++; s.undo = () => { undo(); delete waiting[t.id]; keepWaiting(); before?.() };
   if (x.keep) { waiting[t.id] = [{ name: rcName(t), b64: x.small }]; keepWaiting(); setTimeout(() => sendReceipts(t.id), 1500) }
   toast(taught?.said ? `Saved. Next time, ${sl ? sl.payee : x.read.shop} is “${f.note.trim()}”` : b.bill ? 'Bill split and saved' : `${t.cat || t.person || 'Transfer'} ${money(b.n, f.cur)} saved${sl && b.add.length > 1 ? ', and the fee' : ''}`, s.undo && (() => { undo(); delete waiting[t.id]; keepWaiting() })); x.small = x.big = ''; s.i++; scanNext();
 }

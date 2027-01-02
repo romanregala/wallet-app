@@ -1,10 +1,20 @@
 {
-  "code": 73,
-  "name": "1.73",
-  "news": "Your move has its own page. Update the numbers works right on it, so you stay there. A quick second tap no longer closes a window that just opened. In 1.72: Your move abroad at a glance, under More: what it costs in pesos, what’s ready, the main steps, and a link to your full plan. It comes from your insurance file. In 1.71: Do you need more?, in Insurance: what you have against what you would need. Recompute shows how that changes when prices rise faster or slower. Compare plans next to yours, and see what happens to each policy if you live abroad. Both come from your insurance file. The page for your family is now a fuller file to print: first steps, money to claim, accounts and bills by name, and papers and last steps.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-73.apk",
-  "sha256": "3006073bc8a544bef3bf3cc041730c2a45fec4c03eb23de1a841193fef4e7814",
+  "code": 74,
+  "name": "1.74",
+  "news": "Shopping, a new page under More: type what you need or paste a whole list from your notes app. It’s grouped by part of the store, with the price you typed last time. In the store, tap what’s in the cart and the total adds up. Done saves the trip as one expense, and what you didn’t find stays on the list. To buy, for bigger things: see if one fits what’s safe to spend, or set money aside for it. In 1.73: Your move has its own page. Update the numbers works right on it, so you stay there. A quick second tap no longer closes a window that just opened. In 1.72: Your move abroad at a glance, under More: what it costs in pesos, what’s ready, the main steps, and a link to your full plan. It comes from your insurance file.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-74.apk",
+  "sha256": "901f4f457483ee15035c811694afb1541fb6333d481793fc4edef3048d54b8f7",
   "log": [
+    {
+      "code": 74,
+      "name": "1.74",
+      "date": "2027-01-02",
+      "news": [
+        "Shopping, a new page under More: type what you need or paste a whole list from your notes app. It’s grouped by part of the store, with the price you typed last time",
+        "In the store, tap what’s in the cart and the total adds up. Done saves the trip as one expense, and what you didn’t find stays on the list",
+        "To buy, for bigger things: see if one fits what’s safe to spend, or set money aside for it"
+      ]
+    },
     {
       "code": 73,
       "name": "1.73",

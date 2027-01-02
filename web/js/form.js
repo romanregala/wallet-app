@@ -172,12 +172,12 @@ function build(f, old) {
 }
 /* Stores what build() made, along with what comes with it: exchange rate, people, template, planned payment. Returns its undo. */
 function commit(f, old, { add, rt, bill, debts: ds, drop = [] }) {
-  const t = add[0], unbill = bill && billKeep({ bill, debts: ds }); let dirty = false; if (f.cur !== 'PHP' && S.rates[f.cur] !== rt && t.date >= dstr(new Date(Date.now() - 7 * 864e5))) { S.rates[f.cur] = rt; dirty = true }
+  const t = add[0], unbill = bill && billKeep({ bill, debts: ds }), unbuy = f.buy && !old && buyDone(f.buy, t); let dirty = false; if (f.cur !== 'PHP' && S.rates[f.cur] !== rt && t.date >= dstr(new Date(Date.now() - 7 * 864e5))) { S.rates[f.cur] = rt; dirty = true }
   if (f.asTpl && !f.id) { S.templates.push({ id: uid(), name: f.tplName || t.note || t.cat || t.person || (acct(t.to) ? 'To ' + acct(t.to).name : 'Template'), type: t.type, acct: t.acct, to: t.to, cat: t.cat, note: t.note, w: t.w, person: t.person, dir: t.dir, amt: '' }); dirty = true }
   const pl = f.plan && !old && S.plans.find(p => p.id === f.plan), was = pl && { next: pl.next, ...(pl.at ? { at: pl.at } : {}) }, step = pl && pl.next === f.planDate; if (step) { planStep(pl); dirty = true }
   for (const x of add) if (x.person) { const p = S.people.find(p => p.name === x.person); if (p?.off) { delete p.off; delete p.gone; dirty = true } }
   if (dirty) saveS(); putTx(add); if (drop.length) delTx(drop.map(x => x.id));
-  return () => { unbill?.(); if (old) { const more = add.slice(1).map(x => x.id); if (more.length) delTx(more); putTx([old, ...drop]) } else delTx(add.map(x => x.id)); if (step) { const p = S.plans.find(p => p.id === f.plan); if (p) { Object.assign(p, was); saveS() } } };
+  return () => { unbill?.(); unbuy?.(); if (old) { const more = add.slice(1).map(x => x.id); if (more.length) delTx(more); putTx([old, ...drop]) } else delTx(add.map(x => x.id)); if (step) { const p = S.plans.find(p => p.id === f.plan); if (p) { Object.assign(p, was); saveS() } } };
 }
 function saveForm(more) {
   pull(); const f = F, old = f.id && T.get(f.id); let b; try { b = build(f, old) } catch (e) { padMiss(f) || toast(e.message); return false }
