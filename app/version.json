@@ -1,10 +1,23 @@
 {
-  "code": 77,
-  "name": "1.77",
-  "news": "Budgets has an archive: put away a finished trip or any other budget, and still see what you spent. Use again brings it back. Tap a budget to see its records, where the money went, and earlier months. Edit is inside. The Budgets page shows what’s left this month in all, how much that is a day, and what you spent outside any budget. Trip budgets now show on Home and in the warnings too. In 1.76: Shopping: an × beside every item removes it, without opening it first. In 1.75: Installments: type the interest as a percentage, each month or in all, and Wallet works out the total due and each month’s part.",
-  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-77.apk",
-  "sha256": "010435d9b4b5ef7a6f4d8916b23ac61ea6e5d2e94840cbe622b1c8698be502dc",
+  "code": 78,
+  "name": "1.78",
+  "news": "Savings goals: when several follow one account, Divide it sets how much is for each, so none looks reached too early. Reached goals can go to the archive. Debts: what you borrowed now says You owe, and you can set a pay-back date. On that week it shows in Pay soon and the bell. New planned payment asks what it is first, then shows only the boxes it needs. Payments that have ended stay under Finished in Planned, with their history, and can be used again. An account’s window shows this month, the last six months as a line, and what’s coming up. Home’s Debts box includes split bills still to be paid, Search finds every Settings page, and a new card asks what you owe without a minus. In 1.77: Budgets has an archive: put away a finished trip or any other budget, and still see what you spent. Use again brings it back. Tap a budget to see its records, where the money went, and earlier months. Edit is inside. The Budgets page shows what’s left this month in all, how much that is a day, and what you spent outside any budget. Trip budgets now show on Home and in the warnings too. In 1.76: Shopping: an × beside every item removes it, without opening it first.",
+  "url": "https://raw.githubusercontent.com/romanregala/wallet-app/main/app/wallet-78.apk",
+  "sha256": "a6edd88c868f3ed0147f8efb8e9582b3371966f5a85890ce1bd64d0fdcb2532a",
   "log": [
+    {
+      "code": 78,
+      "name": "1.78",
+      "date": "2027-01-02",
+      "news": [
+        "Savings goals: when several follow one account, Divide it sets how much is for each, so none looks reached too early. Reached goals can go to the archive",
+        "Debts: what you borrowed now says You owe, and you can set a pay-back date. On that week it shows in Pay soon and the bell",
+        "New planned payment asks what it is first, then shows only the boxes it needs",
+        "Payments that have ended stay under Finished in Planned, with their history, and can be used again",
+        "An account’s window shows this month, the last six months as a line, and what’s coming up",
+        "Home’s Debts box includes split bills still to be paid, Search finds every Settings page, and a new card asks what you owe without a minus"
+      ]
+    },
     {
       "code": 77,
       "name": "1.77",
